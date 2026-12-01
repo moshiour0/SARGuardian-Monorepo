@@ -442,8 +442,16 @@ def main() -> int:
             ),
         ),
         (
+            # P0-6 (2026-12-01): the live science tree is promoted to the
+            # single canonical revision 006d4cd. The promotion source is
+            # the already-verified immutable 006d4cd snapshot; the preserved
+            # 9fcb543 snapshot (migration/source-snapshots/nisar-science/)
+            # stays in place as history and its nisar-science regression
+            # job keeps running against it. Overrides are not permitted
+            # for this label, so re-pointing the source is the conforming
+            # mechanism; science/nisar-core/ must equal this snapshot.
             "NISAR science promotion",
-            "migration/source-snapshots/nisar-science/",
+            "migration/source-snapshots/nisar-pins/006d4cd/",
             "science/nisar-core/",
             (),
         ),

@@ -12,6 +12,12 @@ replay is byte-identical to the reviewed source" invariant, and it touches
 decisions D-3 (P05023) and D-4 (paper claim): the replay is no longer
 author-exact for those two tools. Do NOT apply the retry edits to
 migration/source-snapshots/; snapshots are immutable.
+
+P0-6 promotion (2026-12-01): the expected science commit is 006d4cd, the
+single canonical science revision. The live-validation workflow must pin
+the same commit (SCIENCE_SOURCE_COMMIT); this validator requires the
+workflow text to contain it, so the two change together. The previous
+validation pin ab547e is an ancestor of 006d4cd, so nothing is lost.
 """
 
 from __future__ import annotations
@@ -27,7 +33,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = ROOT / ".github" / "workflows" / "sarguardian-live-validation.yml"
-EXPECTED_SCIENCE_COMMIT = "ab547ecc82bcc4d6ccef545a59852536c2beacc6"
+EXPECTED_SCIENCE_COMMIT = "006d4cd1485cf80e509eaf8717c12e9c6390ac09"
 EXPECTED_SOURCE_TOOL_BLOBS = {
     "download_nisar_product.py": "307d84c874d480b76a77070abae9390a7b6546b6",
     "drive_resumable_upload.py": "84a6b32c39d456644fe6af1a6d803b26de12b27b",
@@ -126,7 +132,7 @@ def main() -> int:
 
     encoded = json.dumps(processing, sort_keys=True)
     if EXPECTED_SCIENCE_COMMIT not in encoded:
-        fail("exact ab547 science pin is missing")
+        fail("exact 006d4cd science pin is missing")
     checkout_steps = [
         step for step in processing.get("steps", [])
         if isinstance(step, dict) and str(step.get("uses", "")).startswith("actions/checkout@")

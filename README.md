@@ -10,7 +10,7 @@ A controlled consolidation of SARGuardian's web application, active API, indepen
 |---|---|---|
 | [SARGuardian_Dynamic](https://github.com/moshiour0/SARGuardian_Dynamic) | React/Vite web app, active Firebase-authenticated FastAPI API, Supabase job persistence, deployment adapters | `dd64b7adc90594f1d7f316b352e39fbac2013cb6` |
 | [SARGuardian-backend](https://github.com/moshiour0/SARGuardian-backend) | Scientific processing workers, RiverShift GCOV engine, Find Displacements diagnostics, reusable Actions workflows | `97d849454918b1425ac41bb70e7a32d11cfd3833` |
-| [SARGuardian](https://github.com/moshiour0/SARGuardian) | NISAR science source used by pinned processing workflows | Current main at audit: `9fcb543ef28a7f6fe70a379aed9cfe3e43e277ec` |
+| [SARGuardian](https://github.com/moshiour0/SARGuardian) | NISAR science source used by pinned processing workflows | Canonical revision since the P0-6 promotion of 2026-12-01: `006d4cd1485cf80e509eaf8717c12e9c6390ac09` (live tree and runtime pin; audit-time value was `9fcb543ef28a7f6fe70a379aed9cfe3e43e277ec`, preserved as `migration/source-snapshots/nisar-science`) |
 
 The exact source trees have been imported under `migration/source-snapshots/` with their source commit histories preserved. See the [source-pin manifest](docs/migration/source-pins.json) and [source import report](docs/migration/source-import-report.md).
 
