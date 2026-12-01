@@ -1,0 +1,433 @@
+/**
+ * Flagged-area measurement math for the interactive Langtang map.
+ *
+ * Everything here is pure: no map, no network, no React. The estimator is
+ * the Stage 2 estimator, not a new one — see
+ * engines/find-displacements/stage2/stage2_flagged_velocity.py
+ * (_measure_goff_series, lines ~396-415):
+ *
+ *   - only pairs with status MEASURED or BELOW_FLOOR and a finite standard
+ *     error above zero enter the pool (a BELOW_FLOOR pair is reported with
+ *     its uncertainty, not as zero and not hidden);
+ *   - weights are w = 1 / se^2, pooled rate = sum(w * rate) / sum(w);
+ *   - pooled standard error = sqrt(1 / sum(w));
+ *   - 95% interval = rate +/- 1.96 * se.
+ *
+ * A drawn area aggregates the same way: every measured pair of every flagged
+ * polygon whose centroid falls inside the drawn area enters one pool. Each
+ * pair is a distinct product (a product belongs to exactly one series), so
+ * nothing is double-counted. GOFF and GUNW are never combined — GUNW has no
+ * velocity anywhere in run #16, so there is nothing to combine.
+ *
+ * A drawn area counts a flagged polygon by its centroid. That is a stated
+ * simplification: the per-pair rates were measured over the whole polygon,
+ * so a polygon that only partly overlaps the drawn area still contributes
+ * its whole-polygon rate. The panel always says how many polygons and pairs
+ * the number rests on.
+ */
+
+export type LonLat = [number, number];
+
+export type PairRateInput = {
+  rate_mm_day: number;
+  standard_error_mm_day: number;
+};
+
+export type PooledRate = {
+  rate_mm_day: number;
+  standard_error_mm_day: number;
+  ci_95pct_mm_day: [number, number];
+  pair_count: number;
+};
+
+export type PairRecord = {
+  product_id: string;
+  reference_date: string;
+  secondary_date: string;
+  span_days: number;
+  status: string;
+  interval_rate_mm_day?: number;
+  interval_rate_standard_error_mm_day?: number;
+  interval_rate_95pct_ci_mm_day?: [number, number];
+  reader_detect_floor_mm_day?: number;
+  inside_pixels?: number;
+};
+
+export type SeriesPooledRecord = {
+  estimator: string;
+  window: string;
+  pair_count: number;
+  rate_mm_day: number;
+  standard_error_mm_day: number;
+  ci_95pct_mm_day: [number, number];
+};
+
+export type GoffSeriesRecord = {
+  series_key: string[];
+  status: string;
+  home_series: boolean;
+  pooled: SeriesPooledRecord | null;
+  pairs: PairRecord[];
+};
+
+export type FlaggedPolygonRecord = {
+  candidate_id: string;
+  series_id: string | null;
+  status: 'MEASURED' | 'INVALID_FLAGGED_POLYGON';
+  error: string | null;
+  geometry: { type: 'Polygon'; coordinates: LonLat[][] };
+  centroid: { lon: number; lat: number };
+  area_km2: number;
+  pixels_approx: number;
+  pairs_with_candidate: number;
+  pair_persistence_median: number;
+  interpretation: string;
+  goff_series: GoffSeriesRecord[];
+  gunw_status: string[];
+};
+
+export type FlaggedAreasFile = {
+  schema_version: string;
+  provenance: {
+    run_id: number;
+    job_id: string;
+    science_revision: string;
+    science_revision_short: string;
+    flagging_policy_version: string;
+    flagging_policy_status: string;
+    stage2_status: string;
+    screen_status: string;
+    window: { start_date: string; end_date: string };
+    place_name: string;
+    artifact: string;
+    artifact_bytes: number;
+    artifact_sha256: string;
+    derived_from: string[];
+    derived_on: string;
+    coordinate_rounding: string;
+    dropped_fields: string;
+    counts: { polygons: number; measured: number; invalid: number };
+    honesty: {
+      movement_confirmed: boolean;
+      hazard_detected: boolean;
+      gunw: string;
+      detachment_coverage: string;
+      validation: string;
+    };
+  };
+  aoi_wkt: string;
+  polygons: FlaggedPolygonRecord[];
+};
+
+/** Display rule, not a science threshold: a rate above 1,000 mm/day is more
+ *  than a metre a day, sustained over days. No slope moves like that without
+ *  it being visible in the field; the offset tracker is picking up something
+ *  else (decorrelation, snow or ice, a bad granule). Such a rate is shown
+ *  with its interval but flagged as not credible ground motion. */
+export const IMPLAUSIBLE_RATE_MM_DAY = 1000;
+
+export function isImplausibleRate(rateMmDay: number): boolean {
+  return Number.isFinite(rateMmDay) && rateMmDay >= IMPLAUSIBLE_RATE_MM_DAY;
+}
+
+/** 1 mm/day sustained for a year is 365 mm/year = 36.5 cm/year. */
+export function mmDayToCmYear(rateMmDay: number): number {
+  return rateMmDay * 36.5;
+}
+
+/**
+ * The Stage 2 pooled estimator. Only entries with a finite rate and a finite
+ * standard error above zero enter the pool; anything else is ignored, never
+ * treated as zero. Returns null when nothing qualifies.
+ */
+export function poolIntervalRates(inputs: PairRateInput[]): PooledRate | null {
+  const usable = inputs.filter(
+    (input) =>
+      Number.isFinite(input.rate_mm_day)
+      && Number.isFinite(input.standard_error_mm_day)
+      && input.standard_error_mm_day > 0,
+  );
+  if (usable.length === 0) return null;
+  const weights = usable.map((input) => 1 / (input.standard_error_mm_day ** 2));
+  const totalWeight = weights.reduce((sum, weight) => sum + weight, 0);
+  const rate = usable.reduce(
+    (sum, input, index) => sum + (weights[index] ?? 0) * input.rate_mm_day,
+    0,
+  ) / totalWeight;
+  const standardError = Math.sqrt(1 / totalWeight);
+  return {
+    rate_mm_day: rate,
+    standard_error_mm_day: standardError,
+    ci_95pct_mm_day: [rate - 1.96 * standardError, rate + 1.96 * standardError],
+    pair_count: usable.length,
+  };
+}
+
+export type AreaPairCounts = {
+  measuredPairs: number;
+  belowFloorPairs: number;
+  noRatePairs: number;
+};
+
+/**
+ * The per-pair interval rates of one flagged polygon that enter a pool:
+ * pairs with status MEASURED or BELOW_FLOOR and a finite rate and standard
+ * error above zero — exactly the pairs Stage 2 pools per series. Pairs with
+ * any other status (for example INSUFFICIENT_INSIDE_SUPPORT) carry no rate
+ * and are counted, not pooled.
+ */
+export function collectMeasuredPairRates(polygon: FlaggedPolygonRecord): {
+  rates: PairRateInput[];
+  counts: AreaPairCounts;
+} {
+  const rates: PairRateInput[] = [];
+  const counts: AreaPairCounts = { measuredPairs: 0, belowFloorPairs: 0, noRatePairs: 0 };
+  for (const series of polygon.goff_series) {
+    for (const pair of series.pairs) {
+      if (pair.status === 'MEASURED' || pair.status === 'BELOW_FLOOR') {
+        if (
+          typeof pair.interval_rate_mm_day === 'number'
+          && Number.isFinite(pair.interval_rate_mm_day)
+          && typeof pair.interval_rate_standard_error_mm_day === 'number'
+          && Number.isFinite(pair.interval_rate_standard_error_mm_day)
+          && pair.interval_rate_standard_error_mm_day > 0
+        ) {
+          rates.push({
+            rate_mm_day: pair.interval_rate_mm_day,
+            standard_error_mm_day: pair.interval_rate_standard_error_mm_day,
+          });
+          if (pair.status === 'MEASURED') counts.measuredPairs += 1;
+          else counts.belowFloorPairs += 1;
+        } else {
+          counts.noRatePairs += 1;
+        }
+      } else {
+        counts.noRatePairs += 1;
+      }
+    }
+  }
+  return { rates, counts };
+}
+
+/**
+ * Ray-casting point-in-ring, with a point on an edge treated as inside —
+ * the same rule as landslide/engine/investigation.ts isPointInsidePolygon
+ * and engines/find-displacements/tools/measure_target_from_raster.py
+ * point_in_ring. The ring is [lon, lat] pairs; it need not be closed.
+ */
+export function pointInRing(longitude: number, latitude: number, ring: LonLat[]): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i, i += 1) {
+    const [xi, yi] = ring[i] ?? [0, 0];
+    const [xj, yj] = ring[j] ?? [0, 0];
+    const cross = (longitude - xi) * (yj - yi) - (latitude - yi) * (xj - xi);
+    const onSegment = Math.abs(cross) < 1e-10
+      && longitude >= Math.min(xi, xj) - 1e-10
+      && longitude <= Math.max(xi, xj) + 1e-10
+      && latitude >= Math.min(yi, yj) - 1e-10
+      && latitude <= Math.max(yi, yj) + 1e-10;
+    if (onSegment) return true;
+    const crosses = yi > latitude !== yj > latitude
+      && longitude < ((xj - xi) * (latitude - yi)) / (yj - yi || Number.EPSILON) + xi;
+    if (crosses) inside = !inside;
+  }
+  return inside;
+}
+
+/**
+ * Flagged polygons whose centroid falls inside the drawn ring. Invalid
+ * polygons are included in the count but never contribute a rate.
+ */
+export function polygonsInDrawnArea(
+  polygons: FlaggedPolygonRecord[],
+  ring: LonLat[],
+): FlaggedPolygonRecord[] {
+  if (ring.length < 3) return [];
+  return polygons.filter((polygon) => pointInRing(polygon.centroid.lon, polygon.centroid.lat, ring));
+}
+
+export type AreaAggregate = {
+  /** Flagged polygons whose centroid falls inside the drawn area. */
+  polygonCount: number;
+  measuredPolygonCount: number;
+  invalidPolygonCount: number;
+  pooled: PooledRate | null;
+  counts: AreaPairCounts;
+};
+
+/** Pool the flagged polygons inside a drawn area with the Stage 2 estimator. */
+export function aggregateDrawnArea(
+  polygons: FlaggedPolygonRecord[],
+  ring: LonLat[] | null,
+): AreaAggregate {
+  const empty: AreaAggregate = {
+    polygonCount: 0,
+    measuredPolygonCount: 0,
+    invalidPolygonCount: 0,
+    pooled: null,
+    counts: { measuredPairs: 0, belowFloorPairs: 0, noRatePairs: 0 },
+  };
+  if (!ring || ring.length < 3) return empty;
+  const inside = polygonsInDrawnArea(polygons, ring);
+  const rates: PairRateInput[] = [];
+  const counts: AreaPairCounts = { measuredPairs: 0, belowFloorPairs: 0, noRatePairs: 0 };
+  let measuredPolygonCount = 0;
+  let invalidPolygonCount = 0;
+  for (const polygon of inside) {
+    if (polygon.status === 'INVALID_FLAGGED_POLYGON') {
+      invalidPolygonCount += 1;
+      continue;
+    }
+    measuredPolygonCount += 1;
+    const collected = collectMeasuredPairRates(polygon);
+    rates.push(...collected.rates);
+    counts.measuredPairs += collected.counts.measuredPairs;
+    counts.belowFloorPairs += collected.counts.belowFloorPairs;
+    counts.noRatePairs += collected.counts.noRatePairs;
+  }
+  return {
+    polygonCount: inside.length,
+    measuredPolygonCount,
+    invalidPolygonCount,
+    pooled: poolIntervalRates(rates),
+    counts,
+  };
+}
+
+export type RelativeMovement = {
+  rate_mm_day: number;
+  standard_error_mm_day: number;
+  ci_95pct_mm_day: [number, number];
+  target_pair_count: number;
+  reference_pair_count: number;
+};
+
+/**
+ * Target minus reference, with uncertainty propagated as the square root of
+ * the sum of the two variances (the two pools rest on different polygons
+ * and pairs). Null when either side has no pooled rate — not measured is
+ * not zero, so a missing reference is never treated as a zero reference.
+ */
+export function relativeMovement(
+  target: PooledRate | null,
+  reference: PooledRate | null,
+): RelativeMovement | null {
+  if (!target || !reference) return null;
+  const rate = target.rate_mm_day - reference.rate_mm_day;
+  const standardError = Math.sqrt(
+    target.standard_error_mm_day ** 2 + reference.standard_error_mm_day ** 2,
+  );
+  return {
+    rate_mm_day: rate,
+    standard_error_mm_day: standardError,
+    ci_95pct_mm_day: [rate - 1.96 * standardError, rate + 1.96 * standardError],
+    target_pair_count: target.pair_count,
+    reference_pair_count: reference.pair_count,
+  };
+}
+
+/** True when a 95% interval lies entirely on one side of zero. */
+export function intervalExcludesZero(ci: [number, number]): boolean {
+  return ci[0] > 0 || ci[1] < 0;
+}
+
+export type AreaVerdict =
+  | { kind: 'no-measurement'; headline: string; explanation: string }
+  | { kind: 'moving'; headline: string; explanation: string }
+  | { kind: 'no-clear-movement'; headline: string; explanation: string }
+  | { kind: 'not-credible'; headline: string; explanation: string };
+
+/**
+ * The plain-language verdict for a drawn area. The verdict is about the
+ * measurement, not about the ground: "no clear movement" means the interval
+ * covers zero, not that the ground is still. A single pair behind the
+ * number is weak evidence and the explanation says so.
+ */
+export function verdictForDrawnArea(
+  aggregate: AreaAggregate,
+  referenceAggregate: AreaAggregate | null,
+): AreaVerdict {
+  const pooled = aggregate.pooled;
+  if (!pooled) {
+    return {
+      kind: 'no-measurement',
+      headline: 'Nothing measured here',
+      explanation: 'No measured flagged area falls inside the area you drew, so there is no velocity to show. That is not the same as zero movement — it means nothing was measured here.',
+    };
+  }
+  if (isImplausibleRate(pooled.rate_mm_day)) {
+    return {
+      kind: 'not-credible',
+      headline: 'Not credible as ground movement',
+      explanation: 'This rate is more than a metre a day, sustained over days. No slope moves like that without it being visible in the field. The satellite offset tracker is picking up something else here — decorrelation, snow or ice, or a bad granule — not a slope moving a metre a day. The number is shown with its interval, but do not quote it as ground movement.',
+    };
+  }
+  const singlePair = pooled.pair_count === 1;
+  const weakNote = singlePair
+    ? ' This rests on a single pair, so treat it as weak evidence.'
+    : '';
+  const relative = referenceAggregate ? relativeMovement(pooled, referenceAggregate.pooled) : null;
+  if (relative) {
+    if (intervalExcludesZero(relative.ci_95pct_mm_day)) {
+      return {
+        kind: 'moving',
+        headline: 'Moving faster than your reference area',
+        explanation: `The target area moves faster than the stable area you drew, by ${formatRate(relative.rate_mm_day)} mm/day (95% interval ${formatRate(relative.ci_95pct_mm_day[0])} to ${formatRate(relative.ci_95pct_mm_day[1])} mm/day).${weakNote}`,
+      };
+    }
+    return {
+      kind: 'no-clear-movement',
+      headline: 'No clear difference from your reference area',
+      explanation: `The difference between the two areas is ${formatRate(relative.rate_mm_day)} mm/day, but the 95% interval (${formatRate(relative.ci_95pct_mm_day[0])} to ${formatRate(relative.ci_95pct_mm_day[1])} mm/day) covers zero, so no difference is established. That does not prove the ground is still — only that this measurement cannot tell them apart.${weakNote}`,
+    };
+  }
+  if (intervalExcludesZero(pooled.ci_95pct_mm_day)) {
+    return {
+      kind: 'moving',
+      headline: 'Moving',
+      explanation: `This area moves at ${formatRate(pooled.rate_mm_day)} mm/day relative to the rest of the area (95% interval ${formatRate(pooled.ci_95pct_mm_day[0])} to ${formatRate(pooled.ci_95pct_mm_day[1])} mm/day). Draw a stable area to compare it with for a cleaner reading.${weakNote}`,
+    };
+  }
+  return {
+    kind: 'no-clear-movement',
+    headline: 'No clear movement',
+    explanation: `The measured rate is ${formatRate(pooled.rate_mm_day)} mm/day, but the 95% interval (${formatRate(pooled.ci_95pct_mm_day[0])} to ${formatRate(pooled.ci_95pct_mm_day[1])} mm/day) covers zero, so no movement is established. That does not prove the ground is still — only that this measurement cannot tell.${weakNote}`,
+  };
+}
+
+/** Two decimals, thousands separated, en-GB: 9256.6 -> "9,256.60". */
+export function formatRate(value: number): string {
+  return value.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+/** One decimal: 158.25 mm/day -> "577.7 cm/year". */
+export function formatCmYear(value: number): string {
+  return mmDayToCmYear(value).toLocaleString('en-GB', {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
+}
+
+/** The home-series pooled rate of a measured polygon, or null. */
+export function homeSeriesPooled(polygon: FlaggedPolygonRecord): SeriesPooledRecord | null {
+  const home = polygon.goff_series.find((series) => series.home_series);
+  return home?.pooled ?? null;
+}
+
+/** "20 Jun → 23 Aug 2026" style window label for the provenance header. */
+export function formatWindow(startDate: string, endDate: string): string {
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const read = (value: string): { day: number; month: string; year: string } | null => {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+    if (!match) return null;
+    return {
+      day: Number(match[3]),
+      month: months[Number(match[2]) - 1] ?? '',
+      year: match[1] ?? '',
+    };
+  };
+  const start = read(startDate);
+  const end = read(endDate);
+  if (!start || !end) return `${startDate} to ${endDate}`;
+  return `${start.day} ${start.month} → ${end.day} ${end.month} ${end.year}`;
+}

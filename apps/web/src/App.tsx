@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import type { Engine } from './data/engineData';
 import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
 import { hasActiveDisplacementJob } from './api/catalog';
@@ -9,7 +9,13 @@ import { parseDashboardView } from './dashboardDocument';
 import { LandslidePage } from '../landslide/ui/LandslidePage';
 import { RiverShiftPage } from './pages/RiverShiftPage';
 import { auth, firebaseConfigured, googleProvider, missingFirebaseConfig } from './firebase';
-import { isArchiveRoute, isDashboardRoute, isRiverShiftRoute, RIVER_SHIFT_PATH, isLandslideDisplacementRoute, isLandslideKnownPlaceAnalysisRoute, isLandslideKnownPlaceSetupAnalysisRoute, isLandslideKnownPlaceSetupRoute, isLandslideResultsRoute, isLandslideRoute, LANDSLIDE_DISPLACEMENT_PATH, LANDSLIDE_KNOWN_PLACE_PATH, LANDSLIDE_KNOWN_PLACE_SETUP_ANALYSIS_PATH, LANDSLIDE_KNOWN_PLACE_SETUP_PATH, LANDSLIDE_PATH, LANDSLIDE_RESULTS_PATH, navigatePath, normalizePathname } from './routing';
+import { isArchiveRoute, isDashboardRoute, isFlaggedAreasRoute, isRiverShiftRoute, RIVER_SHIFT_PATH, isLandslideDisplacementRoute, isLandslideKnownPlaceAnalysisRoute, isLandslideKnownPlaceSetupAnalysisRoute, isLandslideKnownPlaceSetupRoute, isLandslideResultsRoute, isLandslideRoute, LANDSLIDE_DISPLACEMENT_PATH, LANDSLIDE_KNOWN_PLACE_PATH, LANDSLIDE_KNOWN_PLACE_SETUP_ANALYSIS_PATH, LANDSLIDE_KNOWN_PLACE_SETUP_PATH, LANDSLIDE_PATH, LANDSLIDE_RESULTS_PATH, navigatePath, normalizePathname } from './routing';
+
+/** Lazy: the flagged-areas page bundles run #16's 60-polygon data file, which
+ *  no other page needs. Public route — the data is from a public run. */
+const FlaggedAreasPage = lazy(() => import('./pages/FlaggedAreasPage').then((module) => ({
+  default: module.FlaggedAreasPage,
+})));
 
 function App() {
   const [pathname, setPathname] = useState(() => normalizePathname(window.location.pathname));
@@ -184,6 +190,29 @@ function App() {
         onSignOut={handleSignOut}
         onOpenWorkspace={handleOpenWorkspace}
       />
+    );
+  }
+
+  if (isFlaggedAreasRoute(pathname)) {
+    return (
+      <Suspense
+        fallback={
+          <div className="home-page archive-page">
+            <main className="home-main archive-main">
+              <section className="archive-empty dashboard-route-status">
+                <p className="section-eyebrow">SARGUARDIAN · LANGTANG, GOSAIKUNDA-04</p>
+                <h1>Opening the flagged-areas map</h1>
+                <p role="status">Loading run #16&rsquo;s flagged areas…</p>
+                <a className="section-action secondary" href="/">
+                  Back to Home
+                </a>
+              </section>
+            </main>
+          </div>
+        }
+      >
+        <FlaggedAreasPage />
+      </Suspense>
     );
   }
 

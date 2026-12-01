@@ -41,6 +41,9 @@ export function HomeSections({ onOpenWorkspace }: {
           <h2 id="cases-title">Cases built on traceable evidence</h2>
           <p>Public case studies should be published only with a reproducible result bundle, source-data references and clear validation notes. This section will list those records when they are ready.</p>
           <p className="section-note">No demo detections, invented measurements or placeholder validation scores are presented as research results.</p>
+          <p>
+            <a className="section-action secondary" href="/flagged-areas">Explore the Langtang flagged areas — run #16 (exploratory; thresholds uncalibrated)</a>
+          </p>
         </div>
         <div className="cases-reference">
           <span className="reference-label">RESEARCH WORKFLOW</span>
