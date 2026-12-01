@@ -32,8 +32,12 @@ Contains:
 **Decision:** import workers and workflows as source-preserving units. Do not merge the backend `app/` service into the Dynamic API. First classify it by tracing inbound dispatches, callbacks, and external deployment use.
 
 ### NISAR science source
-Source: `moshiour0/SARGuardian`  
-Current main at audit: `9fcb543ef28a7f6fe70a379aed9cfe3e43e277ec`
+Source: `moshiour0/SARGuardian`
+Canonical revision since the P0-6 promotion of 2026-12-01:
+`006d4cd1485cf80e509eaf8717c12e9c6390ac09` (live tree
+`science/nisar-core/`, runtime pin, and live-validation pin). Audit-time
+value was `9fcb543ef28a7f6fe70a379aed9cfe3e43e277ec`, preserved as
+`migration/source-snapshots/nisar-science`.
 
 This source includes science modules such as:
 - `timeseries.py`

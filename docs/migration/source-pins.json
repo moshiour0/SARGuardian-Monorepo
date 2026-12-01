@@ -42,12 +42,12 @@
       "name": "nisar_science",
       "repository": "moshiour0/SARGuardian",
       "audited_default_branch": "main",
-      "audited_commit": "9fcb543ef28a7f6fe70a379aed9cfe3e43e277ec",
+      "audited_commit": "006d4cd1485cf80e509eaf8717c12e9c6390ac09",
       "role": [
         "pinned_nisar_science_source"
       ],
       "import_status": "verified",
-      "notes": "Current main is not a substitute for historically pinned revisions.",
+      "notes": "Canonical science revision since the P0-6 promotion of 2026-12-01 (previous live revision 9fcb543ef28a7f6fe70a379aed9cfe3e43e277ec, preserved as migration/source-snapshots/nisar-science). 006d4cd is a descendant of both 9fcb543 and the former validation pin ab547ecc82bcc4d6ccef545a59852536c2beacc6, and was already the runtime pin. Current main is not a substitute for historically pinned revisions.",
       "snapshot_paths": [
         "migration/source-snapshots/nisar-science",
         "migration/source-snapshots/nisar-pins/10639a9",
@@ -195,6 +195,18 @@
     }
   ],
   "integrity_rule": "Every imported snapshot must trace to an exact source tree SHA. Never advance pins without reviewed scientific regression and provenance update.",
+  "science_revision_promotion": {
+    "canonical_science_revision": "006d4cd1485cf80e509eaf8717c12e9c6390ac09",
+    "previous_live_revision": "9fcb543ef28a7f6fe70a379aed9cfe3e43e277ec",
+    "previous_validation_revision": "ab547ecc82bcc4d6ccef545a59852536c2beacc6",
+    "promoted_on": "2026-12-01",
+    "promoted_by_task": "P0-6 (robust implementation plan)",
+    "reason": "006d4cd is a descendant of both 9fcb543 and ab547e (325 commits past 9fcb543, 326 past ab547e) and was already the runtime pin (workflow SCIENCE_COMMIT) and the revision the workers run from; the live tree was older than the code that processed the jobs. Diff recorded module by module in the P0 work log (2026-12-01) and p0-6-science-revision-diff-note.md. All behavioural changes are fail-closed hardening, exact product identity, or provenance.",
+    "regression": "Promoted-tree science suite: 339 passed in science/nisar-core/tests (baseline on the 9fcb543 tree: 180 passed), Python 3.12, pinned requirements.txt, 2026-12-01. Snapshot integrity (tools/verify_source_snapshots.py) and live-validation contract (tools/validate_sarguardian_live_validation_workflow.py) re-run on the promoted branch; see the P0 work log for the tallies.",
+    "live_tree_source": "migration/source-snapshots/nisar-pins/006d4cd",
+    "preserved_previous_snapshot": "migration/source-snapshots/nisar-science",
+    "langtang_note": "Stage 1 figures 44.49 mm median / 3.708 mm/day (GOFF-001, 20 Jun-23 Aug 2026) were produced under 9fcb543 and are NOT inherited as validated under 006d4cd; the P2-1 pilot re-runs Langtang on the promoted revision."
+  },
   "snapshot_import": {
     "import_commit": "f4371f160efa6e32fce407a2909812a8545f2722",
     "method": "Exact Git tree imports. Source commit history is retained for the nine commit-backed snapshots; the divergent Known Place author-exact b825df code pin is additionally preserved as a separate exact tree snapshot with its commit SHA and tree SHA recorded.",
