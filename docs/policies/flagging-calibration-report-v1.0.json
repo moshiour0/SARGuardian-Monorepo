@@ -1,0 +1,115 @@
+{
+  "schema_version": "sarguardian-flagging-calibration-report/1.0",
+  "policy_version": "1.0",
+  "science_revision": "006d4cd1485cf80e509eaf8717c12e9c6390ac09",
+  "calibration_status": "NOT_CALIBRATED",
+  "criteria": {
+    "C1": {
+      "status": "NOT_RUN",
+      "evidence": null
+    },
+    "C2": {
+      "status": "NOT_RUN",
+      "evidence": {
+        "control": null,
+        "positive": null,
+        "note": null
+      }
+    },
+    "C3": {
+      "status": "OPEN_TARGET_NOT_APPROVED",
+      "evidence": {
+        "target_components": null,
+        "control_components": null
+      }
+    },
+    "C4": {
+      "status": "PARTIAL",
+      "evidence": {
+        "positive_job": {
+          "job_id": "3cb81f99-f23c-434f-973d-3706a56ff776",
+          "place": "Langtang, Gosaikunda-04",
+          "window": "2026-06-20 to 2026-08-23",
+          "github_run_id": "42446501203",
+          "state": "succeeded",
+          "stage": "completed",
+          "science_commit": "006d4cd1485cf80e509eaf8717c12e9c6390ac09",
+          "granule_counts": {
+            "GOFF": 12,
+            "GUNW": 11
+          },
+          "scientific_status": "PASS",
+          "pixel_stack_status": "WITHHELD_NO_COMPATIBLE_REPEATED_NETWORK",
+          "screen_mask_in_supabase": false,
+          "note": "Screen mask (persistent_candidate_mask.tif) is not stored in Supabase for this job; it lives only in the Drive result bundle. A positive-control re-run must store it with the job."
+        },
+        "positive_components": null
+      }
+    },
+    "C5": {
+      "status": "PASS",
+      "evidence": {
+        "product_count": 12,
+        "detect_floor_mm_day": {
+          "n": 12,
+          "missing": 0,
+          "min": 8.09,
+          "median": 20.115000000000002,
+          "max": 106.45,
+          "mean": 43.55833333333334,
+          "values": [
+            20.19,
+            19.09,
+            97.77,
+            80.26,
+            16.8,
+            106.45,
+            55.01,
+            13.07,
+            20.04,
+            8.55,
+            8.09,
+            77.38
+          ]
+        },
+        "range_mad_sigma_mm": {
+          "n": 12,
+          "median": 120.555,
+          "min": 52.26,
+          "max": 425.8
+        },
+        "azimuth_mad_sigma_mm": {
+          "n": 12,
+          "median": 418.435,
+          "min": 84.44,
+          "max": 831.2
+        },
+        "span_days": [
+          12.0,
+          24.0
+        ],
+        "valid_pixels_total": 958895
+      }
+    },
+    "C6": {
+      "status": "NOT_RUN",
+      "evidence": null
+    },
+    "C7": {
+      "status": "PASS",
+      "evidence": "Policy v1.0 matches a fresh read of run_aoi_wide_screen and build_aoi_spatial_candidate_report on 006d4cd1485cf80e509eaf8717c12e9c6390ac09; enforced by test_flagging_policy_matches_code."
+    }
+  },
+  "threshold_sensitivity": {
+    "status": "NOT_RUN",
+    "reason": "Threshold sensitivity needs at least two screen summaries from the same inputs at different threshold sets; only 0 supplied.",
+    "sets": []
+  },
+  "rerun_requirements": [
+    "Control run: one Find Displacements Stage 1 job per approved control polygon, same dates (2026-06-20 to 2026-08-23), same product types, same pinned science revision, policy v1.0 parameters. Retain screen-summary.json and persistent_candidate_mask.tif per control, with run status.",
+    "Positive-control re-run: the Langtang job configuration (AOI POLYGON((85.389754 28.359011, 85.20436 28.188479, 85.402114 28.081909, 85.731704 28.189689, 85.690505 28.296152, 85.389754 28.359011)), 2026-06-20 to 2026-08-23) under policy v1.0 on 006d4cd, with its screen mask stored in Supabase alongside the job (the historical job's mask is not in the database).",
+    "Reproducibility pair (C6): a second run of the control on the same inputs, code revision and parameters, with a mask comparison (identical mask SHA-256).",
+    "Pixel area (m2) of the mask raster grid, so flagged density can be reported per km2 as well as per valid pixel.",
+    "Owner-approved C3 target (criterion C3) recorded BEFORE the calibration run, not after seeing its results."
+  ]
+}

@@ -1,18 +1,84 @@
 from __future__ import annotations
 
+import inspect
 import json
+import math
 from pathlib import Path
 
 import numpy as np
+import pytest
 import rasterio
 from pyproj import Transformer
 from rasterio.transform import Affine
 
 from tools.aoi_wide_displacement_screen import (
+    FLAGGING_POLICY,
+    FLAGGING_POLICY_STATUS,
+    FLAGGING_POLICY_VERSION,
     _box_sum,
     _pair_offset_threshold_m,
+    policy_parameters,
     run_aoi_wide_screen,
 )
+
+
+def _repo_root() -> Path:
+    return Path(__file__).resolve().parents[4]
+
+
+def test_flagging_policy_matches_code() -> None:
+    """Frozen policy v1.0 JSON must equal the code that implements it.
+
+    The JSON artifact is the citable record; FLAGGING_POLICY is what runs.
+    Any drift between them is a policy defect, so this test fails on drift.
+    """
+    artifact = json.loads(
+        (_repo_root() / "docs" / "policies" / "flagging-policy-v1.0.json")
+        .read_text(encoding="utf-8")
+    )
+    assert artifact["version"] == FLAGGING_POLICY_VERSION == "1.0"
+    assert artifact["status"] == "FROZEN"
+    assert artifact["calibration_status"] == FLAGGING_POLICY_STATUS
+    assert artifact["science_revision_short"] == "006d4cd"
+    screen_params = artifact["screens"]["aoi_wide_displacement_screen"]["parameters"]
+    assert set(screen_params) == set(FLAGGING_POLICY)
+    for name, spec in screen_params.items():
+        assert FLAGGING_POLICY[name] == spec["value"], name
+    assert policy_parameters() == FLAGGING_POLICY
+    # The function defaults themselves must be the policy values, so a
+    # caller that passes nothing runs exactly the frozen rule.
+    signature = inspect.signature(run_aoi_wide_screen)
+    for name, value in FLAGGING_POLICY.items():
+        assert signature.parameters[name].default == value, name
+    # The corroborating candidate screen's recorded values must also match
+    # its implementation.
+    from dashboard.aoi_displacement_candidates import (
+        build_aoi_spatial_candidate_report,
+    )
+
+    candidate_params = artifact["screens"]["aoi_spatial_candidate_report"]["parameters"]
+    candidate_signature = inspect.signature(build_aoi_spatial_candidate_report)
+    assert candidate_signature.parameters["threshold_robust_z"].default == candidate_params["threshold_robust_z"]["value"]
+    assert candidate_signature.parameters["minimum_repeat_pairs"].default == candidate_params["minimum_repeat_pairs"]["value"]
+    assert candidate_signature.parameters["minimum_component_pixels"].default == candidate_params["minimum_component_pixels"]["value"]
+    assert candidate_signature.parameters["minimum_valid_pixels"].default == candidate_params["minimum_valid_pixels"]["value"]
+    assert candidate_signature.parameters["background_window_pixels"].default == candidate_params["background_window_pixels"]["value"]
+
+
+def test_screen_summary_records_flagging_policy(tmp_path: Path) -> None:
+    """A test run's output must reference the policy by name and version."""
+    rows = [
+        _write_goff(tmp_path, "GOFF-001", "20260620", "20260702", seed=1),
+        _write_goff(tmp_path, "GOFF-003", "20260702", "20260714", seed=2),
+    ]
+    result = run_aoi_wide_screen(
+        rows, tmp_path, tmp_path / "aoi-wide-displacement-screen", _aoi_wkt(),
+    )
+    policy = result["flagging_policy"]
+    assert policy["name"] == "SARGuardian Flagging Policy"
+    assert policy["version"] == "1.0"
+    assert policy["status"] == "UNCALIBRATED_EXPLORATORY"
+    assert result["method"]["policy_version"] == "1.0"
 
 
 def _write_goff(
@@ -23,6 +89,7 @@ def _write_goff(
     *,
     seed: int = 1,
     add_patch: bool = True,
+    add_outside_patch: bool = False,
     low_quality_patch: bool = False,
     patch_sign: float = 1.0,
     crid: str = "P05023",
@@ -38,6 +105,10 @@ def _write_goff(
     if add_patch:
         range_mm[45:66, 50:71] += 1000.0 * patch_sign
         azimuth_mm[45:66, 50:71] += 250.0 * patch_sign
+    if add_outside_patch:
+        # Opposite-sign patch outside any flag covering the inside patch.
+        range_mm[10:20, 10:20] -= 1000.0 * patch_sign
+        azimuth_mm[10:20, 10:20] -= 250.0 * patch_sign
     if low_quality_patch:
         corr[45:66, 50:71] = 0.1
     name = (
@@ -71,6 +142,90 @@ def _write_goff(
         "secondary_date": f"{secondary[:4]}-{secondary[4:6]}-{secondary[6:8]}",
         "valid_pixels": valid, "crid": crid,
         "exports": [{"relative_path": raster_rel}],
+    }
+
+
+def _write_gunw(
+    root: Path,
+    product_id: str,
+    reference: str,
+    secondary: str,
+    *,
+    seed: int = 1,
+    inside_offset_mm: float = 0.0,
+    outside_offset_mm: float = 0.0,
+    frame: str = "016",
+    transform: Affine | None = None,
+) -> dict:
+    """Write a synthetic 2-band GUNW export (LOS mm, coherence).
+
+    inside_offset_mm is added over the patch rows 45:66, cols 50:71;
+    outside_offset_mm over rows 10:20, cols 10:20.
+    """
+    width, height = 120, 100
+    transform = transform or Affine(80.0, 0.0, 500000.0, 0.0, -80.0, 3100000.0)
+    rng = np.random.default_rng(seed)
+    los_mm = rng.normal(0.0, 4.0, (height, width)).astype(np.float32)
+    coherence = np.full((height, width), 0.9, dtype=np.float32)
+    los_mm[45:66, 50:71] += inside_offset_mm
+    los_mm[10:20, 10:20] += outside_offset_mm
+    name = (
+        f"NISAR_L2_PR_GUNW_023_098_A_{frame}_024_4000_SH_"
+        f"{reference}T233921_{reference}T233956_"
+        f"{secondary}T233920_{secondary}T233955_P05023_N_F_J_001.h5"
+    )
+    out_dir = root / "product-data" / product_id
+    out_dir.mkdir(parents=True, exist_ok=True)
+    raster_rel = f"product-data/{product_id}/GUNW_{reference}_{secondary}_PR.tif"
+    raster_path = root / raster_rel
+    with rasterio.open(
+        raster_path, "w", driver="GTiff", width=width, height=height, count=2,
+        dtype="float32", crs="EPSG:32645", transform=transform, nodata=np.nan,
+    ) as ds:
+        ds.write(los_mm, 1)
+        ds.write(coherence, 2)
+        ds.set_band_description(1, "LOS displacement (mm)")
+        ds.set_band_description(2, "coherence")
+        ds.update_tags(
+            aoi_mask_applied="true", grid_policy="common_aoi_lattice",
+            correlation_min="0.3", crid="P05023", source=name,
+            reference=reference, secondary=secondary, export_status="WRITTEN",
+        )
+    return {
+        "id": product_id, "product_type": "GUNW", "granule_name": name,
+        "reference_date": f"{reference[:4]}-{reference[4:6]}-{reference[6:8]}",
+        "secondary_date": f"{secondary[:4]}-{secondary[4:6]}-{secondary[6:8]}",
+        "valid_pixels": int(np.isfinite(los_mm).sum()), "crid": "P05023",
+        "exports": [{"relative_path": raster_rel}],
+    }
+
+
+def _patch_polygon_wkt(margin_px: int = 1) -> str:
+    """WKT for a polygon covering the synthetic patch (rows 45:66, cols 50:71)."""
+    transform = Affine(80.0, 0.0, 500000.0, 0.0, -80.0, 3100000.0)
+    x0 = transform.c + (50 - margin_px) * 80
+    x1 = transform.c + (71 + margin_px) * 80
+    y0 = transform.f - (66 + margin_px) * 80
+    y1 = transform.f - (45 - margin_px) * 80
+    project = Transformer.from_crs("EPSG:32645", "EPSG:4326", always_xy=True)
+    corners = [(x0, y1), (x1, y1), (x1, y0), (x0, y0), (x0, y1)]
+    coords_wgs = [project.transform(x, y) for x, y in corners]
+    return "POLYGON ((" + ", ".join(f"{lon:.9f} {lat:.9f}" for lon, lat in coords_wgs) + "))"
+
+
+def _flagged_feature(candidate_id: str = "GOFF_PR_P05023_A098_F016_BW4000_SH-C001") -> dict:
+    ring_text = _patch_polygon_wkt().removeprefix("POLYGON ((").removesuffix("))")
+    ring = [
+        [float(part) for part in item.split()]
+        for item in ring_text.split(",")
+    ]
+    return {
+        "type": "Feature",
+        "properties": {
+            "candidate_id": candidate_id,
+            "series_id": "GOFF_PR_P05023_A098_F016_BW4000_SH",
+        },
+        "geometry": {"type": "Polygon", "coordinates": [ring]},
     }
 
 
@@ -209,6 +364,151 @@ def test_different_bandwidths_have_distinct_output_series_ids(tmp_path: Path) ->
     assert len({series["series_id"] for series in result["series"]}) == 2
 
 
+def test_noise_only_control_flags_nothing(tmp_path: Path) -> None:
+    """Synthetic stable ground through the real screen must flag nothing.
+
+    This is a control test of the screening machinery, not a real control
+    run: pure-noise GOFF rasters carry no coherent patch. It exercises the
+    same code path the real stable-ground control will use, and it must
+    return zero candidates rather than a spurious flag.
+    """
+    rows = [
+        _write_goff(tmp_path, "GOFF-001", "20260620", "20260702", seed=11, add_patch=False),
+        _write_goff(tmp_path, "GOFF-003", "20260702", "20260714", seed=12, add_patch=False),
+    ]
+    result = run_aoi_wide_screen(
+        rows, tmp_path, tmp_path / "aoi-wide-displacement-screen", _aoi_wkt(),
+    )
+    assert result["status"] == "COMPLETED_EXPLORATORY_RANKING"
+    assert result["candidate_count"] == 0
+    from calibration.calibrate_flagging import control_metrics
+
+    metrics = control_metrics(result, label="synthetic-control")
+    assert metrics["candidate_components"] == 0
+    assert metrics["persistent_pixels"] == 0
+    assert metrics["flagged_fraction_of_valid_pixels"] == 0.0
+    assert metrics["denominator"].startswith("valid AOI pixels")
+
+
+def test_control_metrics_counts_flagged_and_reports_denominator(tmp_path: Path) -> None:
+    from calibration.calibrate_flagging import control_metrics
+
+    rows = [
+        _write_goff(tmp_path, "GOFF-001", "20260620", "20260702", seed=1),
+        _write_goff(tmp_path, "GOFF-003", "20260702", "20260714", seed=2),
+    ]
+    result = run_aoi_wide_screen(
+        rows, tmp_path, tmp_path / "aoi-wide-displacement-screen", _aoi_wkt(),
+    )
+    metrics = control_metrics(result, label="synthetic-positive")
+    assert metrics["candidate_components"] >= 1
+    assert metrics["persistent_pixels"] > 0
+    assert metrics["flagged_area_km2"] is None  # no pixel area supplied: not guessed
+    assert "km2 not computed" in metrics["denominator"]
+
+
+def test_summarize_reader_floors_uses_only_supplied_values() -> None:
+    from calibration.calibrate_flagging import summarize_reader_floors
+
+    summary = summarize_reader_floors([
+        {"detect_floor_mm_day": 20.0, "range_mad_sigma_mm": 80.0,
+         "azimuth_mad_sigma_mm": 340.0, "span_days": 12, "valid_px": 100},
+        {"detect_floor_mm_day": 40.0, "range_mad_sigma_mm": 160.0,
+         "azimuth_mad_sigma_mm": 400.0, "span_days": 12, "valid_px": 200},
+        {"span_days": 24, "valid_px": 50},  # missing floor/sigmas: counted, not filled
+    ])
+    floors = summary["detect_floor_mm_day"]
+    assert floors["n"] == 2 and floors["missing"] == 1
+    assert floors["min"] == 20.0 and floors["max"] == 40.0
+    assert floors["median"] == 30.0
+    assert summary["valid_pixels_total"] == 350
+    assert summary["span_days"] == [12.0, 24.0]
+
+
+def test_threshold_sensitivity_needs_two_sets(tmp_path: Path) -> None:
+    from calibration.calibrate_flagging import threshold_sensitivity
+
+    rows = [
+        _write_goff(tmp_path, "GOFF-001", "20260620", "20260702", seed=1),
+        _write_goff(tmp_path, "GOFF-003", "20260702", "20260714", seed=2),
+    ]
+    result = run_aoi_wide_screen(
+        rows, tmp_path, tmp_path / "aoi-wide-displacement-screen", _aoi_wkt(),
+    )
+    one = threshold_sensitivity([{"label": "v1.0", "screen_summary": result}])
+    assert one["status"] == "NOT_RUN"
+    two = threshold_sensitivity([
+        {"label": "v1.0", "screen_summary": result},
+        {"label": "v1.0-repeat", "screen_summary": result},
+    ])
+    assert two["status"] == "MEASURED"
+    assert len(two["sets"]) == 2
+
+
+def test_calibration_report_marks_uncalibrated_without_control() -> None:
+    from calibration.calibrate_flagging import calibration_report, evaluate_threshold_set
+
+    report = calibration_report(
+        policy_version="1.0", science_revision="006d4cd",
+        control=None, positive=None, positive_floors=None,
+        sensitivity=None, target_components=None,
+        control_job=None, positive_job=None,
+    )
+    assert report["calibration_status"] == "NOT_CALIBRATED"
+    assert report["criteria"]["C1"]["status"] == "NOT_RUN"
+    assert report["criteria"]["C3"]["status"] == "OPEN_TARGET_NOT_APPROVED"
+    assert report["criteria"]["C7"]["status"] == "PASS"
+    assert report["rerun_requirements"], "report must state what a re-run must supply"
+    evaluation = evaluate_threshold_set(
+        {"candidate_components": 0, "run_status": "COMPLETED_EXPLORATORY_RANKING"},
+        {"candidate_components": 2, "run_status": "EXPLORATORY_RANKING_ONLY"},
+        target_components=0,
+    )
+    assert evaluation["calibrated"] is True
+    assert evaluate_threshold_set(
+        {"candidate_components": 1, "run_status": "COMPLETED_EXPLORATORY_RANKING"},
+        {"candidate_components": 2, "run_status": "EXPLORATORY_RANKING_ONLY"},
+        target_components=0,
+    )["calibrated"] is False
+
+
+def test_propose_control_polygons_synthetic() -> None:
+    """Control proposal from synthetic terrain: single-ring, inside, valid."""
+    from calibration.stable_ground_control import (
+        propose_control_polygons,
+        validate_control_polygon,
+    )
+
+    # 10x10 grid, 0.003-degree spacing, centred near (28.30, 85.50).
+    terrain: list[dict[str, object]] = []
+    for i in range(10):
+        for j in range(10):
+            terrain.append({
+                "lat": 28.28 + i * 0.003,
+                "lon": 85.48 + j * 0.003,
+                "elev_m": 4000.0 + i * 10.0,
+                "slope_deg": 30.0 + (i + j) % 10,
+            })
+    aoi_wkt = (
+        "POLYGON((85.47 28.27, 85.47 28.32, 85.52 28.32, 85.52 28.27, 85.47 28.27))"
+    )
+    scars = [{"lat": 28.20, "lon": 85.40, "area_km2": 1.0}]
+    proposals = propose_control_polygons(
+        aoi_wkt, terrain, scars, [],
+        scar_buffer_m=1000.0, river_buffer_m=500.0,
+        min_cells=5, max_polygons=1,
+    )
+    assert len(proposals) == 1
+    proposal = proposals[0]
+    assert proposal["status"] == "PROPOSED"
+    assert len(proposal["geometry"]["coordinates"]) == 1
+    assert proposal["area_km2"] > 0
+    assert validate_control_polygon(
+        proposal["geometry"], aoi_wkt, terrain, scars, [],
+    ) == []
+    assert proposal["aoi_wkt"].startswith("POLYGON((")
+
+
 def test_pair_threshold_uses_reader_floor_and_elapsed_days() -> None:
     identity = {
         "reference_date": "2026-06-20",
@@ -225,3 +525,199 @@ def test_pair_threshold_uses_reader_floor_and_elapsed_days() -> None:
     )
     assert fallback_threshold == 0.25
     assert fallback_floor is None
+
+
+# ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# Stage 2 — flagged-only velocity (P1-3)
+# ---------------------------------------------------------------------------
+
+from stage2.stage2_flagged_velocity import (
+    run_stage2,
+    validate_flagged_polygon,
+)
+
+
+def test_stage2_goff_rate_reflects_inside_patch_only(tmp_path: Path) -> None:
+    """An opposite-sign patch outside the flag must not enter the rate."""
+    rows = [
+        _write_goff(tmp_path, "prod-goff-a", "20260620", "20260702", seed=1,
+                    add_outside_patch=True),
+        _write_goff(tmp_path, "prod-goff-b", "20260702", "20260714", seed=2,
+                    add_outside_patch=True),
+    ]
+    out = run_stage2([_flagged_feature()], rows, tmp_path,
+                     tmp_path / "stage2", _aoi_wkt())
+    assert out["status"] == "COMPLETED"
+    assert len(out["polygons"]) == 1
+    goff = out["polygons"][0]["goff"][0]
+    assert goff["status"] == "MEASURED"
+    pooled = goff["pooled_interval_rate"]
+    assert pooled is not None
+    rate = pooled["rate_mm_day"]
+    assert rate > 50.0, rate
+    assert rate < 120.0, rate
+    ci = pooled["ci_95pct_mm_day"]
+    assert ci[0] > 0.0, ci
+    assert pooled["standard_error_mm_day"] > 0.0
+    # The outside patch is -1000 mm; if it leaked in, the median would
+    # collapse toward zero or turn negative.
+    assert goff["pairs"][0]["inside_range_median_mm"] > 900.0
+
+
+def test_stage2_uncertainty_always_present_or_withheld(tmp_path: Path) -> None:
+    rows = [
+        _write_goff(tmp_path, "prod-goff-a", "20260620", "20260702", seed=3),
+    ]
+    out = run_stage2([_flagged_feature()], rows, tmp_path,
+                     tmp_path / "stage2", _aoi_wkt())
+    goff = out["polygons"][0]["goff"][0]
+    assert goff["status"] == "MEASURED"
+    for pair in goff["pairs"]:
+        se = pair["interval_rate_standard_error_mm_day"]
+        assert math.isfinite(se) and se > 0.0
+        lo, hi = pair["interval_rate_95pct_ci_mm_day"]
+        assert math.isfinite(lo) and math.isfinite(hi) and lo < hi
+    pooled = goff["pooled_interval_rate"]
+    assert pooled is not None
+    assert math.isfinite(pooled["standard_error_mm_day"])
+    assert pooled["standard_error_mm_day"] > 0.0
+
+
+def test_stage2_noise_only_control_is_consistent_with_zero(tmp_path: Path) -> None:
+    rows = [
+        _write_goff(tmp_path, "prod-goff-a", "20260620", "20260702", seed=4,
+                    add_patch=False),
+        _write_goff(tmp_path, "prod-goff-b", "20260702", "20260714", seed=5,
+                    add_patch=False),
+    ]
+    out = run_stage2([_flagged_feature()], rows, tmp_path,
+                     tmp_path / "stage2", _aoi_wkt())
+    goff = out["polygons"][0]["goff"][0]
+    assert goff["status"] == "MEASURED"
+    # The pooled rate is a magnitude, so it is non-negative by construction
+    # and a noise-only rate is a small positive number, not zero. The signed
+    # per-component medians are the quantities tested against zero.
+    for pair in goff["pairs"]:
+        for component, se_key in (
+            ("relative_range_median_mm", "relative_range_standard_error_mm"),
+            ("relative_azimuth_median_mm", "relative_azimuth_standard_error_mm"),
+        ):
+            value = pair[component]
+            se = pair[se_key]
+            assert abs(value) < 1.96 * se, (component, value, se)
+    pooled = goff["pooled_interval_rate"]
+    assert pooled is not None
+    assert pooled["rate_mm_day"] < 1.0, pooled["rate_mm_day"]
+
+
+def test_stage2_gunw_withheld_without_repeated_network(tmp_path: Path) -> None:
+    rows = [
+        _write_gunw(tmp_path, "prod-gunw-a", "20260620", "20260702", seed=6,
+                    inside_offset_mm=12.0),
+        _write_gunw(tmp_path, "prod-gunw-b", "20260702", "20260714", seed=7,
+                    inside_offset_mm=12.0, frame="017"),
+    ]
+    out = run_stage2([_flagged_feature()], rows, tmp_path,
+                     tmp_path / "stage2", _aoi_wkt())
+    gunw = out["polygons"][0]["gunw"]
+    assert gunw, "expected one GUNW series per frame"
+    for series in gunw:
+        assert series["status"].startswith("WITHHELD"), series
+        assert not any(
+            net.get("status") == "MEASURED" for net in series["networks"]
+        )
+        assert not any(
+            "velocity_mm_day" in component
+            for net in series["networks"]
+            for component in net["components"]
+        )
+
+
+def test_stage2_gunw_ols_velocity_inside_only(tmp_path: Path) -> None:
+    rows = [
+        _write_gunw(tmp_path, "prod-gunw-a", "20260620", "20260702", seed=8,
+                    inside_offset_mm=10.0, outside_offset_mm=-40.0),
+        _write_gunw(tmp_path, "prod-gunw-b", "20260702", "20260714", seed=9,
+                    inside_offset_mm=20.0, outside_offset_mm=-40.0),
+        _write_gunw(tmp_path, "prod-gunw-c", "20260714", "20260726", seed=10,
+                    inside_offset_mm=30.0, outside_offset_mm=-40.0),
+        _write_gunw(tmp_path, "prod-gunw-d", "20260620", "20260714", seed=11,
+                    inside_offset_mm=25.0, outside_offset_mm=-40.0),
+    ]
+    out = run_stage2([_flagged_feature()], rows, tmp_path,
+                     tmp_path / "stage2", _aoi_wkt())
+    gunw = out["polygons"][0]["gunw"][0]
+    assert gunw["status"] == "MEASURED", gunw
+    assert gunw["networks"]
+    net = gunw["networks"][0]
+    assert net["status"] == "MEASURED"
+    assert net["components"]
+    comp = net["components"][0]
+    assert comp["status"] == "MEASURED"
+    velocity = comp["velocity_mm_day"]
+    # Cumulative roughly 0, 10, 30, 60 mm over 0, 12, 24, 36 days.
+    assert 1.0 < velocity < 2.5, velocity
+    assert comp["velocity_standard_error_mm_day"] > 0.0
+    lo, hi = comp["velocity_95pct_ci_mm_day"]
+    assert lo > 0.0, (lo, hi)
+    assert len(comp["cumulative_mm"]) == 4
+
+
+def test_stage2_mask_raster_contains_only_inside_pixels(tmp_path: Path) -> None:
+    rows = [_write_goff(tmp_path, "prod-goff-a", "20260620", "20260702", seed=12)]
+    out = run_stage2([_flagged_feature()], rows, tmp_path,
+                     tmp_path / "stage2", _aoi_wkt())
+    polygon = out["polygons"][0]
+    assert polygon["mask_rasters"]
+    mask_info = polygon["mask_rasters"][0]
+    assert mask_info["sha256"]
+    mask_path = tmp_path / "stage2" / mask_info["path"]
+    assert mask_path.is_file()
+    with rasterio.open(mask_path) as ds:
+        mask = ds.read(1)
+    assert mask[55, 60] == 1
+    assert mask[15, 15] == 0
+    assert set(np.unique(mask).tolist()) <= {0, 1, 255}
+
+
+def test_stage2_no_flagged_polygons_measures_nothing(tmp_path: Path) -> None:
+    out = run_stage2([], [], tmp_path, tmp_path / "stage2", _aoi_wkt())
+    assert out["status"] == "NO_FLAGGED_POLYGONS"
+    assert out["polygons"] == []
+
+
+def test_stage2_rejects_invalid_flagged_polygons() -> None:
+    holed = {
+        "type": "Feature",
+        "properties": {"candidate_id": "X"},
+        "geometry": {
+            "type": "Polygon",
+            "coordinates": [
+                [[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]],
+                [[0.2, 0.2], [0.8, 0.2], [0.8, 0.8], [0.2, 0.8], [0.2, 0.2]],
+            ],
+        },
+    }
+    with pytest.raises(ValueError, match="EXACTLY_ONE_RING"):
+        validate_flagged_polygon(holed["geometry"])
+    unclosed = {
+        "type": "Feature",
+        "properties": {"candidate_id": "Y"},
+        "geometry": {
+            "type": "Polygon",
+            "coordinates": [[[0, 0], [1, 0], [1, 1], [0, 1]]],
+        },
+    }
+    with pytest.raises(ValueError, match="MUST_BE_CLOSED"):
+        validate_flagged_polygon(unclosed["geometry"])
+    multi = {
+        "type": "Feature",
+        "properties": {"candidate_id": "Z"},
+        "geometry": {
+            "type": "MultiPolygon",
+            "coordinates": [[[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]]],
+        },
+    }
+    with pytest.raises(ValueError, match="SINGLE_POLYGON"):
+        validate_flagged_polygon(multi["geometry"])

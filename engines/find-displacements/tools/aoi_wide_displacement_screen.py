@@ -21,6 +21,32 @@ from rasterio.features import geometry_mask, shapes
 from rasterio.warp import transform_geom
 
 SCHEMA = "sarguardian-find-displacements-aoi-screen/1.0"
+
+# Frozen flagging policy v1.0 (docs/policies/flagging-policy-v1.0.md).
+# These are the thresholds as implemented, frozen as a versioned record.
+# They are UNCALIBRATED code defaults, not calibrated values: no
+# stable-ground control has been run against them yet. Any change to a
+# value here is a policy change and must issue a new policy version;
+# see docs/policies/flagging-policy-v1.0.json, which must match this dict
+# exactly (enforced by test_flagging_policy_matches_code).
+FLAGGING_POLICY_NAME = "SARGuardian Flagging Policy"
+FLAGGING_POLICY_VERSION = "1.0"
+FLAGGING_POLICY_STATUS = "UNCALIBRATED_EXPLORATORY"
+FLAGGING_POLICY = {
+    "minimum_pairs": 2,
+    "minimum_component_pixels": 10,
+    "local_window_px": 41,
+    "direction_window_px": 5,
+    "minimum_offset_anomaly_m": 0.25,
+    "minimum_robust_z": 4.0,
+    "minimum_directional_coherence": 0.75,
+    "minimum_cross_pair_directional_coherence": 0.75,
+}
+
+
+def policy_parameters() -> dict[str, object]:
+    """Return the frozen v1.0 flagging parameters as run_aoi_wide_screen kwargs."""
+    return dict(FLAGGING_POLICY)
 GRANULE_ID = re.compile(
     r"NISAR_L2_(?P<processing>PR|UR|OD)_GOFF_(?P<granule>\d{3})_"
     r"(?P<track>\d{3})_(?P<direction>[AD])_(?P<frame>\d{3})_"
@@ -365,16 +391,21 @@ def run_aoi_wide_screen(
     out_dir: Path,
     aoi_wkt: str,
     *,
-    minimum_pairs: int = 2,
-    minimum_component_pixels: int = 10,
-    local_window_px: int = 41,
-    direction_window_px: int = 5,
-    minimum_offset_anomaly_m: float = 0.25,
-    minimum_robust_z: float = 4.0,
-    minimum_directional_coherence: float = 0.75,
-    minimum_cross_pair_directional_coherence: float = 0.75,
+    minimum_pairs: int = FLAGGING_POLICY["minimum_pairs"],
+    minimum_component_pixels: int = FLAGGING_POLICY["minimum_component_pixels"],
+    local_window_px: int = FLAGGING_POLICY["local_window_px"],
+    direction_window_px: int = FLAGGING_POLICY["direction_window_px"],
+    minimum_offset_anomaly_m: float = FLAGGING_POLICY["minimum_offset_anomaly_m"],
+    minimum_robust_z: float = FLAGGING_POLICY["minimum_robust_z"],
+    minimum_directional_coherence: float = FLAGGING_POLICY["minimum_directional_coherence"],
+    minimum_cross_pair_directional_coherence: float = FLAGGING_POLICY["minimum_cross_pair_directional_coherence"],
 ) -> dict[str, Any]:
-    """Scan the entire submitted AOI without requiring any local target polygon."""
+    """Scan the entire submitted AOI without requiring any local target polygon.
+
+    Threshold defaults are the frozen flagging policy v1.0
+    (FLAGGING_POLICY); overriding them runs a different rule than the
+    policy records, and the summary records the values actually used.
+    """
     if minimum_pairs < 2 or minimum_component_pixels < 1:
         raise ValueError("TEMPORAL_AND_COMPONENT_GATES_INVALID")
     if local_window_px < 3 or local_window_px % 2 != 1:
@@ -683,10 +714,18 @@ def run_aoi_wide_screen(
         "schema_version": SCHEMA,
         "status": status,
         "purpose": "FIND_DISPLACEMENTS_AOI_WIDE",
+        "flagging_policy": {
+            "name": FLAGGING_POLICY_NAME,
+            "version": FLAGGING_POLICY_VERSION,
+            "status": FLAGGING_POLICY_STATUS,
+            "note": "Thresholds are frozen as implemented and uncalibrated; "
+                    "see docs/policies/flagging-policy-v1.0.md.",
+        },
         "target_required": False,
         "target_coordinates_used": False,
         "aoi_wkt": aoi_wkt,
         "method": {
+            "policy_version": FLAGGING_POLICY_VERSION,
             "family": "GOFF_ONLY", "series_grouping": ["processing", "track", "direction", "frame", "bandwidth", "polarization", "CRID"],
             "local_window_px": local_window_px, "direction_window_px": direction_window_px,
             "minimum_offset_anomaly_m_floor_m": minimum_offset_anomaly_m,

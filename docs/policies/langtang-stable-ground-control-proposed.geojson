@@ -1,0 +1,250 @@
+{
+  "type": "FeatureCollection",
+  "properties": {
+    "schema_version": "sarguardian-stable-ground-control-proposal/1.0",
+    "status": "PROPOSED",
+    "aoi": "Langtang, Gosaikunda-04 (job 3cb81f99-f23c-434f-973d-3706a56ff776)",
+    "dates": "2026-06-20 to 2026-08-23",
+    "science_revision": "006d4cd",
+    "method": "Qualifying terrain-grid cells: inside the AOI, slope inside the grid interquartile range, at least the scar buffer from every DETACHMENT-like scar, at least the river buffer from the dam-site river corridor. Polygons are unions of qualifying grid cells (8-connected clusters).",
+    "note": "PROPOSED, not approved. The owner must approve the exact polygons before any control run (flagging policy v1.0, D3)."
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "control_id": "LANGTANG-CONTROL-01",
+        "status": "PROPOSED",
+        "aoi_wkt": "POLYGON((85.541610 28.271190, 85.541610 28.268190, 85.538610 28.268190, 85.538610 28.265190, 85.529610 28.265190, 85.529610 28.262190, 85.532610 28.262190, 85.532610 28.259190, 85.535610 28.259190, 85.535610 28.253190, 85.532610 28.253190, 85.532610 28.244190, 85.535610 28.244190, 85.535610 28.250190, 85.544610 28.250190, 85.544610 28.253190, 85.547610 28.253190, 85.547610 28.259190, 85.550610 28.259190, 85.550610 28.265190, 85.547610 28.265190, 85.547610 28.268190, 85.544610 28.268190, 85.544610 28.271190, 85.541610 28.271190))",
+        "area_km2": 3.033,
+        "grid_cells": 31,
+        "mean_slope_deg": 37.3,
+        "mean_elev_m": 5299.0,
+        "nearest_scar_m": 1128.0,
+        "slope_band_deg": [
+          27.7,
+          44.9
+        ],
+        "rationale": "Inside the Langtang job AOI; slope inside the terrain-grid interquartile range; at least 1000 m beyond the mapped edge of every DETACHMENT-like scar and 500 m from the dam-site river corridor; boundary is the union of the qualifying grid cells.",
+        "validation_problems": []
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              85.54160999999999,
+              28.27119
+            ],
+            [
+              85.54160999999999,
+              28.26819
+            ],
+            [
+              85.53860999999999,
+              28.26819
+            ],
+            [
+              85.53860999999999,
+              28.26519
+            ],
+            [
+              85.52960999999999,
+              28.26519
+            ],
+            [
+              85.52960999999999,
+              28.26219
+            ],
+            [
+              85.53260999999999,
+              28.26219
+            ],
+            [
+              85.53260999999999,
+              28.25919
+            ],
+            [
+              85.53560999999999,
+              28.25919
+            ],
+            [
+              85.53560999999999,
+              28.25319
+            ],
+            [
+              85.53260999999999,
+              28.25319
+            ],
+            [
+              85.53260999999999,
+              28.24419
+            ],
+            [
+              85.53560999999999,
+              28.24419
+            ],
+            [
+              85.53560999999999,
+              28.25019
+            ],
+            [
+              85.54460999999999,
+              28.25019
+            ],
+            [
+              85.54460999999999,
+              28.25319
+            ],
+            [
+              85.54760999999999,
+              28.25319
+            ],
+            [
+              85.54760999999999,
+              28.25919
+            ],
+            [
+              85.55060999999999,
+              28.25919
+            ],
+            [
+              85.55060999999999,
+              28.26519
+            ],
+            [
+              85.54760999999999,
+              28.26519
+            ],
+            [
+              85.54760999999999,
+              28.26819
+            ],
+            [
+              85.54460999999999,
+              28.26819
+            ],
+            [
+              85.54460999999999,
+              28.27119
+            ],
+            [
+              85.54160999999999,
+              28.27119
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "control_id": "LANGTANG-CONTROL-02",
+        "status": "PROPOSED",
+        "aoi_wkt": "POLYGON((85.490610 28.328190, 85.490610 28.325190, 85.493610 28.325190, 85.493610 28.322190, 85.496610 28.322190, 85.496610 28.319190, 85.499610 28.319190, 85.499610 28.316190, 85.502610 28.316190, 85.502610 28.325190, 85.505610 28.325190, 85.505610 28.322190, 85.508610 28.322190, 85.508610 28.319190, 85.526610 28.319190, 85.526610 28.322190, 85.520610 28.322190, 85.520610 28.325190, 85.517610 28.325190, 85.517610 28.328190, 85.490610 28.328190))",
+        "area_km2": 2.543,
+        "grid_cells": 26,
+        "mean_slope_deg": 36.8,
+        "mean_elev_m": 3803.0,
+        "nearest_scar_m": 4304.0,
+        "slope_band_deg": [
+          27.7,
+          44.9
+        ],
+        "rationale": "Inside the Langtang job AOI; slope inside the terrain-grid interquartile range; at least 1000 m beyond the mapped edge of every DETACHMENT-like scar and 500 m from the dam-site river corridor; boundary is the union of the qualifying grid cells.",
+        "validation_problems": []
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              85.49061,
+              28.32819
+            ],
+            [
+              85.49061,
+              28.32519
+            ],
+            [
+              85.49361,
+              28.32519
+            ],
+            [
+              85.49361,
+              28.32219
+            ],
+            [
+              85.49661,
+              28.32219
+            ],
+            [
+              85.49661,
+              28.31919
+            ],
+            [
+              85.49961,
+              28.31919
+            ],
+            [
+              85.49961,
+              28.31619
+            ],
+            [
+              85.50261,
+              28.31619
+            ],
+            [
+              85.50261,
+              28.32519
+            ],
+            [
+              85.50561,
+              28.32519
+            ],
+            [
+              85.50561,
+              28.32219
+            ],
+            [
+              85.50861,
+              28.32219
+            ],
+            [
+              85.50861,
+              28.31919
+            ],
+            [
+              85.52661,
+              28.31919
+            ],
+            [
+              85.52661,
+              28.32219
+            ],
+            [
+              85.52061,
+              28.32219
+            ],
+            [
+              85.52061,
+              28.32519
+            ],
+            [
+              85.51761,
+              28.32519
+            ],
+            [
+              85.51761,
+              28.32819
+            ],
+            [
+              85.49061,
+              28.32819
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}
