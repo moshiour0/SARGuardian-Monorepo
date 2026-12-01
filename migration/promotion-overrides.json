@@ -6,17 +6,18 @@
       "source_path": "migration/source-snapshots/dynamic/Backend/.env.example",
       "destination_path": "apps/api/.env.example",
       "source_blob_sha": "767a78697c484b572612a5807d1fc98d4de69460",
-      "destination_blob_sha": "93bfdcd633d1ae800ed413d191d1161c66c1d0c8",
+      "destination_blob_sha": "0fa30e26d20ecedf1946e6d1247de67c519e1565",
       "mode": "100644",
       "object_type": "blob",
-      "reason": "Retain legacy-compatible defaults while documenting the exact Monorepo Preview-only displacement, generic Known Place, author-exact P05023 and RiverShift workflow destinations. All API processing flags remain false by default.",
+      "reason": "P0-5 monorepo cutover (D-1): Find Displacements and RiverShift active targets now point at moshiour0/SARGuardian-Monorepo on main (Find Displacements uses the root dashboard workflow sarguardian-aoi-wkt-dashboard.yml); Known Place stays on the Backend dispatcher, blocked on D-2 (PR #85). All API processing flags remain false by default.",
       "implementation_commits": [
         "088dddb2c0b66f28328a7f8373390b6679fdff3a",
         "3e8c6ff40fffca44447e7f98fef8383b5f638360",
         "f336dc770d03c94560c41b4880fccbdff1c8c350",
         "be0df97974ff199ef1d247e49099964025789624",
         "6b814c23c2b93aa2fda9ee1b99ec84582f061a67",
-        "017642df1e121c5b82f57dcfe7be165195d96431"
+        "017642df1e121c5b82f57dcfe7be165195d96431",
+        "8ed85ad938cce1823aaaa9a311ca08ca6b5db734"
       ],
       "verification_paths": [
         "apps/api/tests/test_config.py",
@@ -28,15 +29,16 @@
       "source_path": "migration/source-snapshots/dynamic/Backend/app/config.py",
       "destination_path": "apps/api/app/config.py",
       "source_blob_sha": "b2fed548e2a33c85707c01e8dfed3d7de89953ca",
-      "destination_blob_sha": "57e48ec42e217ffc5355cd6b07306fa8e2406659",
+      "destination_blob_sha": "425bf9420f00e3911c4c1dabf6cf8eb435e35cfd",
       "mode": "100644",
       "object_type": "blob",
-      "reason": "Add separate generic and author-exact Known Place workflow destinations with legacy Backend defaults, plus strict repository, workflow filename and branch/ref validation for RiverShift dispatch targets.",
+      "reason": "P0-5 monorepo cutover (D-1): Find Displacements defaults now target moshiour0/SARGuardian-Monorepo with the root dashboard workflow sarguardian-aoi-wkt-dashboard.yml, and the RiverShift default now targets the monorepo; Known Place generic and author-exact defaults stay on the Backend dispatcher, blocked on D-2 (PR #85). Dispatch switches stay false by default.",
       "implementation_commits": [
         "ff86cce2363c7aac7d0a41e6bf534f05d0f9ff3b",
         "1f6ed9adc873167bcae6dd65605274f1114d09b9",
         "50638a7e0a4ca6add8f56df57706007cc2cdd978",
-        "04563332b71bac770dacb1cbbbc325900b48e501"
+        "04563332b71bac770dacb1cbbbc325900b48e501",
+        "8ed85ad938cce1823aaaa9a311ca08ca6b5db734"
       ],
       "verification_paths": [
         "apps/api/tests/test_config.py"
@@ -66,14 +68,15 @@
       "source_path": "migration/source-snapshots/dynamic/Backend/tests/test_config.py",
       "destination_path": "apps/api/tests/test_config.py",
       "source_blob_sha": "17dd98c0fe943c7d8551663c1aa702f0ab7e5687",
-      "destination_blob_sha": "7a26278564d03691292fe27a39a6be21ff988d8a",
+      "destination_blob_sha": "90348bdbe36a81048c6d7c04ab180add8868f931",
       "mode": "100644",
       "object_type": "blob",
-      "reason": "Add regression coverage for Known Place legacy defaults and independent destinations, plus rejection of unsafe Known Place and RiverShift repository, workflow filename and branch/ref settings.",
+      "reason": "P0-5 monorepo cutover (D-1): assert the Find Displacements and RiverShift monorepo defaults (dashboard workflow for Find Displacements) and that Known Place defaults remain on the Backend dispatcher, blocked on D-2 (PR #85); dispatch switches stay false by default.",
       "implementation_commits": [
         "41c3f15e2d4da58026b2e2229f8ad09c33919671",
         "db07a956493dc3eb4d09aa772e29642b4ae2c971",
-        "9f93dc1dd2681bd459ab91752e1bb38d8857d3a4"
+        "9f93dc1dd2681bd459ab91752e1bb38d8857d3a4",
+        "8ed85ad938cce1823aaaa9a311ca08ca6b5db734"
       ],
       "verification_paths": [
         "apps/api/tests/test_config.py"
