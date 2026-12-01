@@ -604,6 +604,12 @@ jobs:
           REQUEST_FINGERPRINT: ${{ inputs.request_fingerprint }}
           PIPELINE_RESULT: ${{ needs.dashboard.result }}
           RUNNING_REPORTED: ${{ needs.report-running.outputs.reported }}
+          NEED_REPORT_RUNNING: ${{ needs.report-running.result }}
+          NEED_MANIFEST: ${{ needs.manifest.result }}
+          NEED_PROCESS_PRODUCTS: ${{ needs.process-products.result }}
+          NEED_RETRY_PLAN: ${{ needs.retry-plan.result }}
+          NEED_RETRY_PRODUCTS: ${{ needs.retry-products.result }}
+          NEED_DASHBOARD: ${{ needs.dashboard.result }}
         shell: bash
         run: |
           set -euo pipefail
@@ -618,7 +624,22 @@ jobs:
           state=failed
           stage=failed
           error_code=GITHUB_ACTIONS_WORKER_FAILED
-          error_message='The AOI science workflow did not complete successfully.'
+          # P0-1: name the failed needs instead of one generic sentence. The
+          # error_code is unchanged so stored-job dashboards and tests keep
+          # matching; only the message now carries the diagnosis.
+          failed_needs=()
+          for pair in "report-running:$NEED_REPORT_RUNNING" "manifest:$NEED_MANIFEST" "process-products:$NEED_PROCESS_PRODUCTS" "retry-plan:$NEED_RETRY_PLAN" "retry-products:$NEED_RETRY_PRODUCTS" "dashboard:$NEED_DASHBOARD"; do
+            name="${pair%%:*}"
+            result="${pair#*:}"
+            if [[ "$result" == "failure" || "$result" == "cancelled" ]]; then
+              failed_needs+=("$name=$result")
+            fi
+          done
+          if [[ "${#failed_needs[@]}" -gt 0 ]]; then
+            error_message="The AOI science workflow did not complete successfully. Failed jobs: ${failed_needs[*]}. Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          else
+            error_message='The AOI science workflow did not complete successfully.'
+          fi
           summary_args=()
 
           if [[ "$PIPELINE_RESULT" == "success" ]]; then
