@@ -404,7 +404,18 @@ def main() -> int:
             "Dynamic frontend promotion",
             "migration/source-snapshots/dynamic/Frontend/",
             "apps/web/",
-            (),
+            # Monorepo-only additions for the interactive flagged-areas map
+            # (PR #20): run #16 data derived from the verified artifact, the
+            # client-side Stage 2 aggregation module, and the flagged-areas
+            # page. They have no counterpart in the frozen Frontend snapshot
+            # and are reviewed by the new flaggedAreas tests and the routing
+            # test (apps/web/src/flaggedAreas/*.test.ts,
+            # apps/web/src/routing.test.ts).
+            (
+                "src/data/langtangRun46733755242FlaggedAreas.json",
+                "src/flaggedAreas/",
+                "src/pages/FlaggedAreasPage.",
+            ),
         ),
         (
             "Dynamic active API promotion",

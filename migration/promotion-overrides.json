@@ -177,10 +177,10 @@
       "source_path": "migration/source-snapshots/dynamic/Frontend/src/App.tsx",
       "destination_path": "apps/web/src/App.tsx",
       "source_blob_sha": "f11f9197bd5abf4befe21203517338e6bc3a1ad3",
-      "destination_blob_sha": "e87c3b2e0d33a180a1b053f2cd910969fee067ff",
+      "destination_blob_sha": "32b79efa88510691ea9455fb24198c2f0c6968d5",
       "mode": "100644",
       "object_type": "blob",
-      "reason": "Expose authenticated API readiness after sign-in and use a boolean-only, thirty-second active-job guard rather than repeatedly downloading the full displacement job list.",
+      "reason": "Expose authenticated API readiness after sign-in and use a boolean-only, thirty-second active-job guard rather than repeatedly downloading the full displacement job list. Flagged-areas page (PR #20): also render the public /flagged-areas route with a lazy-loaded page so run #16's 60-polygon data file is not bundled into the main app.",
       "implementation_commits": [
         "0403c800e5d37642725880f8b37a6e6ef0c03ee2",
         "9214fc17b2625e6432c0c5cc58300557ab2c116a",
@@ -188,10 +188,13 @@
         "2c0f775c525f4e072cac2c8b1a82873a14aa66f1",
         "ff4637abdf62afc9d559d822c7c8526fb441e028",
         "da5934fe1f7ba3e3d5eea61067ac5a8a7a14c652",
-        "b5ee6154dfa136c858204195ac549dd08f16f871"
+        "b5ee6154dfa136c858204195ac549dd08f16f871",
+        "26fe9916b7bd68c06744275343ce50da525106cd",
+        "4487a9240370833c240ec5a6ad96388c8abf523c"
       ],
       "verification_paths": [
-        "apps/web/src/api/catalog.test.ts"
+        "apps/web/src/api/catalog.test.ts",
+        "apps/web/src/routing.test.ts"
       ]
     },
     {
@@ -869,6 +872,57 @@
       "verification_paths": [
         "apps/api/tests/test_main.py"
       ]
+    },
+    {
+      "source_path": "migration/source-snapshots/dynamic/Frontend/src/pages/HomeSections.tsx",
+      "destination_path": "apps/web/src/pages/HomeSections.tsx",
+      "source_blob_sha": "f5d6f1f01f1a94b90b8da0ff9ae05855143db112",
+      "destination_blob_sha": "f42d733c708702b75976573e43341d82edec32c5",
+      "mode": "100644",
+      "object_type": "blob",
+      "reason": "Flagged-areas page (PR #20): link the Langtang flagged-areas map from the Home cases section, labelled exploratory with uncalibrated thresholds.",
+      "implementation_commits": [
+        "26fe9916b7bd68c06744275343ce50da525106cd",
+        "4487a9240370833c240ec5a6ad96388c8abf523c"
+      ],
+      "verification_paths": [
+        "apps/web/src/routing.test.ts"
+      ],
+      "promotion_scope": "Dynamic frontend promotion"
+    },
+    {
+      "source_path": "migration/source-snapshots/dynamic/Frontend/src/routing.test.ts",
+      "destination_path": "apps/web/src/routing.test.ts",
+      "source_blob_sha": "bdacc8df528a01434bc00f0b404e6f1059e95b56",
+      "destination_blob_sha": "d50b8affde2f1ac90b474695262d2e40ed49c952",
+      "mode": "100644",
+      "object_type": "blob",
+      "reason": "Flagged-areas page (PR #20): test that /flagged-areas is recognised as its own public route and not a landslide route.",
+      "implementation_commits": [
+        "26fe9916b7bd68c06744275343ce50da525106cd",
+        "4487a9240370833c240ec5a6ad96388c8abf523c"
+      ],
+      "verification_paths": [
+        "apps/web/src/routing.test.ts"
+      ],
+      "promotion_scope": "Dynamic frontend promotion"
+    },
+    {
+      "source_path": "migration/source-snapshots/dynamic/Frontend/src/routing.ts",
+      "destination_path": "apps/web/src/routing.ts",
+      "source_blob_sha": "2bcf532275a3ee21c05d51a60941e87e4e860ce3",
+      "destination_blob_sha": "e2fbc61cccc5697fa834444ac141107a8a2fbbeb",
+      "mode": "100644",
+      "object_type": "blob",
+      "reason": "Flagged-areas page (PR #20): add the public /flagged-areas route (FLAGGED_AREAS_PATH and isFlaggedAreasRoute) alongside the existing public routes.",
+      "implementation_commits": [
+        "26fe9916b7bd68c06744275343ce50da525106cd",
+        "4487a9240370833c240ec5a6ad96388c8abf523c"
+      ],
+      "verification_paths": [
+        "apps/web/src/routing.test.ts"
+      ],
+      "promotion_scope": "Dynamic frontend promotion"
     }
   ]
 }
