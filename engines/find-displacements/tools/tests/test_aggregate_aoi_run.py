@@ -58,6 +58,26 @@ def test_goff_stats_match_granule_without_suffix_and_keep_only_layer2():
 
 
 
+def test_stage2_is_wired_after_the_screen_and_fail_closed():
+    source = (Path(__file__).resolve().parents[1] / "aggregate_aoi_run.py").read_text(encoding="utf-8")
+    assert "from stage2.stage2_flagged_velocity import run_stage2" in source
+    assert "run_stage2(" in source
+    assert '"stage2_flagged_velocity":stage2' in source
+    assert '"STAGE2_FLAGGED_VELOCITY_FAILED"' in source
+    assert "FIND_DISPLACEMENTS_STAGE2_STATUS=" in source
+    # A Stage 2 failure is appended to errors, so the run becomes PARTIAL
+    # and the Assemble gate exits 1: a green outer job is invalid if a
+    # required inner stage failed.
+    stage2_block = source[source.index("from stage2.stage2_flagged_velocity"):source.index("# Point-buffered common-reference processing")]
+    assert 'errors.append({' in stage2_block
+    assert '"problem": "STAGE2_FLAGGED_VELOCITY_FAILED"' in stage2_block
+    # Zero flagged polygons is not a failure and measures nothing.
+    assert '"status": "NOT_RUN_SCREEN_UNAVAILABLE"' in source
+    stage2_source = (Path(__file__).resolve().parents[1].parent / "stage2" / "stage2_flagged_velocity.py").read_text(encoding="utf-8")
+    assert '"NO_FLAGGED_POLYGONS"' in stage2_source
+    assert "This is not a measurement of zero motion." in stage2_source
+
+
 def test_find_displacements_screen_is_target_free_and_family_separated():
     source = (Path(__file__).resolve().parents[1] / "aggregate_aoi_run.py").read_text(encoding="utf-8")
     screen = (Path(__file__).resolve().parents[1] / "aoi_wide_displacement_screen.py").read_text(encoding="utf-8")

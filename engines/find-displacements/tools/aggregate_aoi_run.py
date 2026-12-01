@@ -647,6 +647,68 @@ def aggregate(args: argparse.Namespace) -> dict[str, Any]:
     print("FIND_DISPLACEMENTS_AOI_WIDE_STATUS=" + str(aoi_wide_screen.get("status", "UNKNOWN")))
     print("FIND_DISPLACEMENTS_AOI_WIDE_CANDIDATES=" + str(aoi_wide_screen.get("candidate_count", 0)))
 
+    # Stage 2: flagged-only velocity. It takes the screen's flagged polygons
+    # and measures velocity only inside them, with uncertainty mandatory.
+    # A Stage 2 failure is a pipeline failure (the summary becomes PARTIAL);
+    # zero flagged polygons is not a failure and measures nothing.
+    try:
+        repo_root = str(Path(__file__).resolve().parents[1])
+        if repo_root not in sys.path:
+            sys.path.insert(0, repo_root)
+        from stage2.stage2_flagged_velocity import run_stage2
+        screen_geojson = out / "aoi-wide-displacement-screen" / "candidates.geojson"
+        if screen_geojson.is_file():
+            flagged_features = json.loads(screen_geojson.read_text(encoding="utf-8")).get("features") or []
+        else:
+            flagged_features = []
+        policy_version = str(
+            (aoi_wide_screen.get("flagging_policy") or {}).get("version") or "1.0"
+        )
+        if screen_geojson.is_file():
+            stage2 = run_stage2(
+                flagged_features, result_rows, out,
+                out / "stage2-flagged-velocity",
+                str(manifest.get("aoi_wkt") or ""),
+                policy_version=policy_version,
+                originating_job_id=str(manifest.get("run_id") or ""),
+                science_revision=str(manifest.get("science_commit") or ""),
+            )
+        else:
+            stage2 = {
+                "schema_version": "sarguardian-find-displacements-stage2-flagged-velocity/1.0",
+                "status": "NOT_RUN_SCREEN_UNAVAILABLE",
+                "contract_version": "1.0",
+                "flagging_policy_version": policy_version,
+                "science_revision": str(manifest.get("science_commit") or ""),
+                "screen_status": str(aoi_wide_screen.get("status", "UNKNOWN")),
+                "polygons": [],
+                "warnings": [
+                    "The Stage 1 screen produced no candidate file, so no "
+                    "flagged-only velocity was measured. This is not a "
+                    "measurement of zero motion.",
+                ],
+            }
+        print("FIND_DISPLACEMENTS_STAGE2_STATUS=" + str(stage2.get("status", "UNKNOWN")))
+        print("FIND_DISPLACEMENTS_STAGE2_POLYGONS=" + str(len(stage2.get("polygons") or [])))
+    except Exception as exc:
+        stage2 = {
+            "schema_version": "sarguardian-find-displacements-stage2-flagged-velocity/1.0",
+            "status": "FAILED",
+            "contract_version": "1.0",
+            "flagging_policy_version": "1.0",
+            "science_revision": str(manifest.get("science_commit") or ""),
+            "polygons": [],
+            "error": type(exc).__name__ + ":" + str(exc)[:350],
+            "warnings": [
+                "Stage 2 failed; no flagged-only velocity was measured. "
+                "This must not be interpreted as no displacement.",
+            ],
+        }
+        errors.append({
+            "problem": "STAGE2_FLAGGED_VELOCITY_FAILED",
+            "detail": type(exc).__name__ + ":" + str(exc)[:400],
+        })
+
     # Point-buffered common-reference processing is optional and only runs
     # when the caller explicitly supplied an in-AOI target. The AOI-wide
     # Find Displacements candidate screen and pixel inversion below do not need it.
@@ -823,6 +885,7 @@ def aggregate(args: argparse.Namespace) -> dict[str, Any]:
         "screen_outlier_pixels_total":sum(int(x.get("screen_outlier_pixels") or 0) for x in result_rows),
         "science_diagnostics":science_diagnostics,
         "aoi_wide_displacement_screen":aoi_wide_screen,
+        "stage2_flagged_velocity":stage2,
         "aoi_displacement_candidates":aoi_displacement_candidates,
         "aoi_relative_pixel_timeseries":aoi_relative_pixel_timeseries,
         "science_pipeline":science_pipeline,

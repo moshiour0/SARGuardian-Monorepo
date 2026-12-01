@@ -640,6 +640,71 @@
       "verification_paths": [
         "engines/find-displacements/tools/tests/test_aggregate_aoi_run.py"
       ]
+    },
+    {
+      "promotion_scope": "Find Displacements tools promotion",
+      "source_path": "migration/source-snapshots/backend-main/tools/aggregate_aoi_run.py",
+      "destination_path": "engines/find-displacements/tools/aggregate_aoi_run.py",
+      "source_blob_sha": "c6606dc5d2f5ef81f5422aba2636a4eb6b28f17b",
+      "destination_blob_sha": "dfc23996a29aa2164a5f67ab06680e345d77d12b",
+      "mode": "100644",
+      "object_type": "blob",
+      "reason": "P1 Stage 2: run the flagged-only velocity measurement after the Stage 1 screen and carry stage2_flagged_velocity in the run summary; a Stage 2 failure is appended to errors so the run becomes PARTIAL (fail-closed, Assemble gate exits 1). Zero flagged polygons measures nothing and is not a failure.",
+      "implementation_commits": [
+        "c6add322614b81fcd607111378de0434ddd2da88"
+      ],
+      "verification_paths": [
+        "engines/find-displacements/tools/tests/test_aggregate_aoi_run.py",
+        "engines/find-displacements/tools/tests/test_aoi_wide_displacement_screen.py"
+      ]
+    },
+    {
+      "promotion_scope": "Find Displacements tools promotion",
+      "source_path": "migration/source-snapshots/backend-main/tools/aoi_wide_displacement_screen.py",
+      "destination_path": "engines/find-displacements/tools/aoi_wide_displacement_screen.py",
+      "source_blob_sha": "cea9a8bd7f95a3107f3aec0bbc66f9bdce253141",
+      "destination_blob_sha": "0728b6563b42edfbc98e6c874bdfdec75e835572",
+      "mode": "100644",
+      "object_type": "blob",
+      "reason": "P1 flagging policy v1.0: thresholds are now sourced from a frozen FLAGGING_POLICY dict (version 1.0, status UNCALIBRATED_EXPLORATORY) and the screen summary records the policy version and status. No threshold value changed.",
+      "implementation_commits": [
+        "c6add322614b81fcd607111378de0434ddd2da88"
+      ],
+      "verification_paths": [
+        "engines/find-displacements/tools/tests/test_aoi_wide_displacement_screen.py"
+      ]
+    },
+    {
+      "promotion_scope": "Find Displacements tools promotion",
+      "source_path": "migration/source-snapshots/backend-main/tools/tests/test_aggregate_aoi_run.py",
+      "destination_path": "engines/find-displacements/tools/tests/test_aggregate_aoi_run.py",
+      "source_blob_sha": "5701d8806101ac664760544631879fb1f45f338f",
+      "destination_blob_sha": "5b895d369a281a7e613433fb80c0c4c4c50856a9",
+      "mode": "100644",
+      "object_type": "blob",
+      "reason": "P1 Stage 2 wiring test: assert run_stage2 is called after the screen, stage2_flagged_velocity is in the summary, a Stage 2 failure is appended to errors (fail-closed), and zero flagged polygons measures nothing.",
+      "implementation_commits": [
+        "c6add322614b81fcd607111378de0434ddd2da88"
+      ],
+      "verification_paths": [
+        "engines/find-displacements/tools/tests/test_aggregate_aoi_run.py"
+      ]
+    },
+    {
+      "promotion_scope": "Find Displacements tools promotion",
+      "source_path": "migration/source-snapshots/backend-main/tools/tests/test_aoi_wide_displacement_screen.py",
+      "destination_path": "engines/find-displacements/tools/tests/test_aoi_wide_displacement_screen.py",
+      "source_blob_sha": "5a3666c0b430758f7f21c00f75d1a791a9cee545",
+      "destination_blob_sha": "eb0b4aa1f6f5acff3fc97eb1a321d3bcaf4be052",
+      "mode": "100644",
+      "object_type": "blob",
+      "reason": "P1 tests: flagging-policy conformance (JSON matches code), calibration machinery (noise-only control flags nothing, control metrics, reader-floor summary, threshold sensitivity, uncalibrated report, proposed control polygons), and Stage 2 (flagged-only GOFF rate, uncertainty always present, noise-only control consistent with zero, GUNW withheld without a repeated network, GUNW OLS inside-only, mask audit, no-flagged-polygons, polygon validation).",
+      "implementation_commits": [
+        "c6add322614b81fcd607111378de0434ddd2da88"
+      ],
+      "verification_paths": [
+        "engines/find-displacements/tools/tests/test_aoi_wide_displacement_screen.py"
+      ]
     }
   ]
 }
