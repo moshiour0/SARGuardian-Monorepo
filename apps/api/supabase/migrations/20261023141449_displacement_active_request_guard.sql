@@ -1,3 +1,10 @@
+-- STALE COPY - DO NOT USE FOR MIGRATIONS.
+-- This file is a stale copy of the canonical migration
+-- infrastructure/supabase/migrations/20261106000856_20261023141449_displacement_active_request_guard.sql, kept only so the
+-- app folder does not silently diverge further. The canonical set
+-- (12 files) is the only migration source and matches the live
+-- database exactly. See docs/known-place-requests-ddl.md for the
+-- two-copy resolution.
 -- One account may have only one live workflow for one immutable AOI/date
 -- request. Terminal records remain available as account history.
 begin;

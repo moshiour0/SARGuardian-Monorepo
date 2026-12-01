@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { resolveApiBaseUrl } from './apiOrigin';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -608,7 +609,7 @@ describe('API base URL environment fallback', () => {
   });
 
   it('uses the deployed API origin outside development when no override exists', () => {
-    expect(resolveApiBaseUrl(undefined, false)).toBe('https://sarguardian-backend-api.vercel.app');
+    expect(resolveApiBaseUrl(undefined, false)).toBe('https://sar-guardian-monorepo-api.vercel.app');
   });
 
   it('prefers an explicit project environment override in every environment', () => {
@@ -617,6 +618,26 @@ describe('API base URL environment fallback', () => {
   });
 
   it('rejects an explicitly configured empty or whitespace-only URL by using the environment fallback', () => {
-    expect(resolveApiBaseUrl('   ', false)).toBe('https://sarguardian-backend-api.vercel.app');
+    expect(resolveApiBaseUrl('   ', false)).toBe('https://sar-guardian-monorepo-api.vercel.app');
+  });
+
+  it('never routes the production path to the legacy API origin', () => {
+    const sources = ['apiOrigin.ts', 'catalog.ts', 'knownPlace.ts'].map((name) =>
+      readFileSync(new URL(`./${name}`, import.meta.url), 'utf-8'),
+    );
+    for (const source of sources) {
+      expect(source).not.toContain('sarguardian-backend-api.vercel.app');
+    }
+    expect(resolveApiBaseUrl(undefined, false)).not.toContain('sarguardian-backend-api');
+  });
+
+  it('keeps localhost out of the production path', () => {
+    const knownPlace = readFileSync(new URL('./knownPlace.ts', import.meta.url), 'utf-8');
+    expect(knownPlace).not.toContain('localhost:8000');
+    const apiOrigin = readFileSync(new URL('./apiOrigin.ts', import.meta.url), 'utf-8');
+    const localhostLines = apiOrigin.split('\n').filter((line) => line.includes('localhost:8000'));
+    expect(localhostLines).toHaveLength(1);
+    expect(localhostLines[0]).toContain('localhost:8000');
+    expect(resolveApiBaseUrl(undefined, false)).not.toContain('localhost');
   });
 });

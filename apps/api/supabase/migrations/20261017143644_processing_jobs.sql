@@ -1,3 +1,10 @@
+-- STALE COPY - DO NOT USE FOR MIGRATIONS.
+-- This file is a stale copy of the canonical migration
+-- infrastructure/supabase/migrations/20261106000844_20261017143644_processing_jobs.sql, kept only so the
+-- app folder does not silently diverge further. The canonical set
+-- (12 files) is the only migration source and matches the live
+-- database exactly. See docs/known-place-requests-ddl.md for the
+-- two-copy resolution.
 -- SARGuardian Dynamic durable job metadata schema.
 -- Stores ASF preflight manifests and job metadata only; it does not dispatch work.
 --

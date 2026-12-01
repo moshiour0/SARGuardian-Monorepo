@@ -22,6 +22,7 @@ client = TestClient(app)
 
 def setup_function() -> None:
     app.dependency_overrides.clear()
+    main_module.reset_rate_limits()
 
 
 def teardown_function() -> None:
@@ -1322,3 +1323,138 @@ def test_known_place_dispatch_persists_owner_mapping_before_github_dispatch(monk
     assert events[0] == ("persist", "test-user", "generic", "dispatching")
     assert events[1] == ("dispatch", request_id)
     assert events[2] == ("update", "test-user", "generic", "dispatched")
+
+
+# ---------------------------------------------------------------------------
+# P1-8 — rate limiting and dashboard HTML trust boundary
+# ---------------------------------------------------------------------------
+
+
+def test_rate_limit_returns_429_with_retry_after(monkeypatch) -> None:
+    monkeypatch.setitem(main_module.RATE_LIMITS, "public", 3)
+    for _ in range(3):
+        assert client.get("/health").status_code == 200
+    limited = client.get("/health")
+    assert limited.status_code == 429
+    assert "Rate limit exceeded" in limited.json()["detail"]
+    assert limited.headers["retry-after"].isdigit()
+    assert int(limited.headers["retry-after"]) >= 1
+
+
+def test_rate_limit_sliding_window_counts_and_resets() -> None:
+    limiter = main_module._SlidingWindowRateLimiter()
+    assert limiter.allow("key", 2, 60.0)[0] is True
+    assert limiter.allow("key", 2, 60.0)[0] is True
+    allowed, retry_after = limiter.allow("key", 2, 60.0)
+    assert allowed is False
+    assert retry_after > 0
+    limiter.reset()
+    assert limiter.allow("key", 2, 60.0)[0] is True
+
+
+def test_rate_limit_callback_is_keyed_per_job_not_per_ip() -> None:
+    from fastapi.requests import Request
+
+    def callback_request(job_id: str) -> Request:
+        return Request({
+            "type": "http",
+            "method": "POST",
+            "path": f"/api/displacement-jobs/{job_id}/callback",
+            "headers": [],
+            "query_string": b"",
+            "client": ("203.0.113.7", 1234),
+        })
+
+    job_a = "11111111-1111-1111-1111-111111111111"
+    job_b = "22222222-2222-2222-2222-222222222222"
+    class_a, key_a = main_module._rate_limit_class_and_key(callback_request(job_a))
+    class_b, key_b = main_module._rate_limit_class_and_key(callback_request(job_b))
+    assert class_a == "callback"
+    assert class_b == "callback"
+    assert key_a != key_b
+    _, key_a_again = main_module._rate_limit_class_and_key(callback_request(job_a))
+    assert key_a == key_a_again
+    health_class, _ = main_module._rate_limit_class_and_key(Request({
+        "type": "http", "method": "GET", "path": "/health",
+        "headers": [], "query_string": b"", "client": ("203.0.113.7", 1234),
+    }))
+    assert health_class == "public"
+
+
+def test_dashboard_html_response_carries_header_csp_and_frame_denial(monkeypatch) -> None:
+    from types import SimpleNamespace
+    from uuid import uuid4
+
+    job_id = uuid4()
+    payload = _dashboard_zip_with_oversized_legacy_data()
+    artifact = {
+        "path": "aoi-derived-results.zip",
+        "kind": "aoi_derived_result_bundle",
+        "sha256": hashlib.sha256(payload).hexdigest(),
+        "bytes": len(payload),
+        "drive_file_id": "private-drive-file-id",
+    }
+
+    class Store:
+        def get_displacement_job(self, owner_uid, requested_job_id):
+            if owner_uid != "test-user":
+                return None
+            return {
+                "id": str(job_id),
+                "owner_uid": owner_uid,
+                "state": "succeeded",
+                "result_summary": {
+                    "web_dashboard": {"status": "PASS", "schema_version": "sarguardian-web-dashboard/1.0"},
+                    "artifacts": [artifact],
+                },
+            }
+
+    monkeypatch.setattr(main_module, "get_job_store", lambda: Store())
+    callback_secret = "test-" + "secret"
+    monkeypatch.setattr(main_module, "get_settings", lambda: SimpleNamespace(displacement_callback_secret=callback_secret, public_api_url="https://api.example.test"))
+    def download_bundle_to_disk(_drive_id, destination, *, max_bytes=None):
+        Path(destination).write_bytes(payload)
+        return {"bytes": len(payload), "sha256": hashlib.sha256(payload).hexdigest()}
+
+    monkeypatch.setattr(main_module, "download_private_result_to_path", download_bundle_to_disk)
+
+    maps_key = "test-maps-key-" + "0123456789"
+    response = authenticated_client().get(f"/api/displacement-jobs/{job_id}/dashboard", headers={"X-SARGuardian-Google-Maps-Key": maps_key})
+    assert response.status_code == 200
+    header_csp = response.headers["content-security-policy"]
+    assert "frame-ancestors 'none'" in header_csp
+    assert "'unsafe-eval'" not in header_csp
+    assert response.headers["x-frame-options"] == "DENY"
+    assert "'unsafe-eval'" not in response.text
+    assert "Content-Security-Policy" in response.text
+
+
+def test_app_migration_copies_carry_pointer_headers_to_canonical_set() -> None:
+    # P1-6: the app-folder migration files are stale copies, not a migration
+    # source. Each must carry a pointer header naming its canonical file, so
+    # no reader mistakes the copy for the migration source.
+    repo_root = Path(main_module.__file__).resolve().parents[3]
+    expected = {
+        "20261017143644_processing_jobs.sql": "20261106000844_20261017143644_processing_jobs.sql",
+        "20261022203034_displacement_jobs.sql": "20261106000850_20261022203034_displacement_jobs.sql",
+        "20261023141449_displacement_active_request_guard.sql": "20261106000856_20261023141449_displacement_active_request_guard.sql",
+        "20261024111404_scientific_request_contract.sql": "20261106000901_20261024111404_scientific_request_contract.sql",
+        "20261027003643_place_target_contract.sql": "20261106000905_20261027003643_place_target_contract.sql",
+        "20261103100000_river_shift_jobs.sql": "20261106000909_20261103100000_river_shift_jobs.sql",
+        "20261104120000_river_shift_analysis_modes.sql": "20261106000923_20261104120000_river_shift_analysis_modes.sql",
+    }
+    for name, canonical in expected.items():
+        text = (repo_root / "apps" / "api" / "supabase" / "migrations" / name).read_text(encoding="utf-8")
+        assert text.startswith("-- STALE COPY - DO NOT USE FOR MIGRATIONS."), name
+        assert f"infrastructure/supabase/migrations/{canonical}" in text, name
+        assert (repo_root / "infrastructure" / "supabase" / "migrations" / canonical).is_file(), canonical
+
+
+def test_api_supabase_config_points_at_live_project() -> None:
+    # P1-6: the app Supabase config must name the live project, not the
+    # stale placeholder. The infrastructure copy is a promoted file and is
+    # intentionally left unchanged (snapshot re-import is an owner call).
+    repo_root = Path(main_module.__file__).resolve().parents[3]
+    text = (repo_root / "apps" / "api" / "supabase" / "config.toml").read_text(encoding="utf-8")
+    assert 'project_id = "qbmhpdprvxssqinnommz"' in text
+    assert "sarguardian-dynamic" not in text
