@@ -83,10 +83,22 @@ def test_enabled_displacement_actions_requires_server_only_settings() -> None:
         raise AssertionError("enabled Actions integration unexpectedly accepted missing settings")
 
 
-def test_river_shift_actions_are_disabled_by_default_and_target_backend_worker() -> None:
+def test_displacement_actions_default_to_monorepo_dashboard_workflow() -> None:
+    # P0-5 monorepo cutover (D-1): the Find Displacements defaults target the
+    # monorepo root dashboard workflow, and the dispatch switch stays off until
+    # the gate is enabled with a specific approval.
+    settings = config.get_settings({})
+    assert settings.displacement_actions_enabled is False
+    assert settings.github_actions_repository == "moshiour0/SARGuardian-Monorepo"
+    assert settings.github_actions_workflow == "sarguardian-aoi-wkt-dashboard.yml"
+    assert settings.github_actions_ref == "main"
+
+
+def test_river_shift_actions_are_disabled_by_default_and_target_monorepo_worker() -> None:
+    # P0-5 monorepo cutover (D-1): RiverShift defaults target the monorepo.
     settings = config.get_settings({})
     assert settings.river_shift_actions_enabled is False
-    assert settings.river_shift_github_actions_repository == "moshiour0/SARGuardian-backend"
+    assert settings.river_shift_github_actions_repository == "moshiour0/SARGuardian-Monorepo"
     assert settings.river_shift_github_actions_workflow == "river-shift-gcov-process.yml"
     assert settings.river_shift_github_actions_ref == "main"
 
@@ -126,6 +138,8 @@ def test_enabled_river_shift_actions_accept_valid_https_callback_configuration()
 
 
 def test_known_place_workflow_targets_keep_backend_compatibility_defaults() -> None:
+    # Known Place stays on the Backend dispatcher: blocked on D-2 (backend PR #85,
+    # draft and unmerged). Do not retarget these defaults until D-2 is decided.
     settings = config.get_settings({})
     assert settings.known_place_github_actions_repository == "moshiour0/SARGuardian-backend"
     assert settings.known_place_github_actions_workflow == "know-place-aoi-dispatcher.yml"

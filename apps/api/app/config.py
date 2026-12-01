@@ -101,12 +101,20 @@ def get_settings(environ: Mapping[str, str] | None = None) -> RuntimeSettings:
         preflight_ttl_seconds=_bounded_int(values, "PREFLIGHT_TTL_SECONDS", DEFAULT_PREFLIGHT_TTL_SECONDS, 60, 604_800),
         displacement_actions_enabled=_flag(values, "DISPLACEMENT_ACTIONS_ENABLED", False),
         github_actions_token=values.get("GITHUB_ACTIONS_TOKEN", "").strip(),
-        github_actions_repository=values.get("GITHUB_ACTIONS_REPOSITORY", "").strip(),
-        github_actions_workflow=values.get("GITHUB_ACTIONS_WORKFLOW", "sarguardian-displacement.yml").strip(),
+        # P0-5 monorepo cutover (D-1): Find Displacements defaults now target the
+        # monorepo root dashboard workflow. The monorepo root has no
+        # sarguardian-displacement.yml (it exists only as the apps/ delegating
+        # wrapper, which is not API-dispatchable from the repo root), so the
+        # workflow default moves with the repository default; displacements.py
+        # already selects the dashboard input schema by workflow filename.
+        github_actions_repository=values.get("GITHUB_ACTIONS_REPOSITORY", "moshiour0/SARGuardian-Monorepo").strip(),
+        github_actions_workflow=values.get("GITHUB_ACTIONS_WORKFLOW", "sarguardian-aoi-wkt-dashboard.yml").strip(),
         github_actions_ref=values.get("GITHUB_ACTIONS_REF", "main").strip(),
         displacement_callback_secret=values.get("DISPLACEMENT_CALLBACK_SECRET", "").strip(),
         # Keep the working backend dispatch target as the compatibility default.
         # Production cutover to Monorepo root workflows is an explicit env change.
+        # Known Place cutover remains blocked on D-2 (backend PR #85, draft and
+        # unmerged); do not retarget these defaults until D-2 is decided.
         known_place_github_actions_repository=values.get(
             "KNOWN_PLACE_GITHUB_ACTIONS_REPOSITORY", "moshiour0/SARGuardian-backend"
         ).strip(),
@@ -126,7 +134,10 @@ def get_settings(environ: Mapping[str, str] | None = None) -> RuntimeSettings:
         displacement_dispatch_timeout_seconds=_bounded_int(values, "DISPLACEMENT_DISPATCH_TIMEOUT_SECONDS", DEFAULT_DISPLACEMENT_DISPATCH_TIMEOUT_SECONDS, 300, 86_400),
         river_shift_actions_enabled=_flag(values, "RIVERSHIFT_ACTIONS_ENABLED", False),
         river_shift_github_actions_token=values.get("RIVERSHIFT_GITHUB_ACTIONS_TOKEN", values.get("GITHUB_ACTIONS_TOKEN", "")).strip(),
-        river_shift_github_actions_repository=values.get("RIVERSHIFT_GITHUB_ACTIONS_REPOSITORY", "moshiour0/SARGuardian-backend").strip(),
+        # P0-5 monorepo cutover (D-1): RiverShift defaults now target the monorepo
+        # root river-shift-gcov-process.yml workflow. The enable flag stays false;
+        # the gate is enabled only with a specific approval.
+        river_shift_github_actions_repository=values.get("RIVERSHIFT_GITHUB_ACTIONS_REPOSITORY", "moshiour0/SARGuardian-Monorepo").strip(),
         river_shift_github_actions_workflow=values.get("RIVERSHIFT_GITHUB_ACTIONS_WORKFLOW", "river-shift-gcov-process.yml").strip(),
         river_shift_github_actions_ref=values.get("RIVERSHIFT_GITHUB_ACTIONS_REF", "main").strip(),
         river_shift_callback_secret=values.get("RIVERSHIFT_CALLBACK_SECRET", "").strip(),
