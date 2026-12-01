@@ -697,3 +697,31 @@ def test_displacement_workflow_preserves_account_callbacks_around_streaming_batc
     assert "uses: ./.github/workflows/sarguardian-aoi-wkt-dashboard.yml" in workflow
     assert "PROGRESS_REPORTED: ${{ needs.process-dynamic-aoi.outputs.progress_reported }}" in workflow
     assert "--result-summary" in workflow
+
+
+def test_rate_limit_does_not_break_worker_callback_retries(monkeypatch) -> None:
+    # A worker retrying a callback sends the same signed payload again; the
+    # duplicate is accepted (same sequence, same run, same stage). The
+    # per-job callback limit must not turn those legitimate retries into
+    # 429s, while still engaging past its budget.
+    store = DisplacementStore()
+    api = client(monkeypatch, store)
+    created = api.post("/api/displacement-jobs", json=payload()).json()
+    monkeypatch.setitem(main_module.RATE_LIMITS, "callback", 5)
+    monkeypatch.setattr(
+        main_module,
+        "get_settings",
+        lambda: type("Settings", (), {"displacement_callback_secret": "test-" + "secret"})(),
+    )
+    body = json.dumps({
+        "state": "running", "sequence": 1, "stage": "initializing",
+        "github_run_id": "123", "github_run_url": "https://github.com/example/run/123",
+    }).encode()
+    signature = "sha256=" + hmac.new(b"test-" + b"secret", body, hashlib.sha256).hexdigest()
+    headers = {"Content-Type": "application/json", "X-SARGuardian-Signature": signature}
+    url = f"/api/displacement-jobs/{created['id']}/callback"
+    for _ in range(5):
+        response = api.post(url, content=body, headers=headers)
+        assert response.status_code == 200, response.text
+        assert response.json()["job_status"] == "running"
+    assert api.post(url, content=body, headers=headers).status_code == 429

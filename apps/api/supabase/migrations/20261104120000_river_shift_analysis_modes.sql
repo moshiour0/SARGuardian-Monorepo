@@ -1,3 +1,10 @@
+-- STALE COPY - DO NOT USE FOR MIGRATIONS.
+-- This file is a stale copy of the canonical migration
+-- infrastructure/supabase/migrations/20261106000923_20261104120000_river_shift_analysis_modes.sql, kept only so the
+-- app folder does not silently diverge further. The canonical set
+-- (12 files) is the only migration source and matches the live
+-- database exactly. See docs/known-place-requests-ddl.md for the
+-- two-copy resolution.
 -- Add two explicit RiverShift analysis modes while preserving existing Event-Based jobs.
 begin;
 alter table public.river_shift_jobs

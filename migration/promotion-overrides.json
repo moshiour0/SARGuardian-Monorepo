@@ -261,15 +261,16 @@
       "source_path": "migration/source-snapshots/dynamic/Backend/app/main.py",
       "destination_path": "apps/api/app/main.py",
       "source_blob_sha": "27316589dbfd4213f16c0de9ebd22beb8434ccae",
-      "destination_blob_sha": "9e4891845bb4130113140a842961d4a49ef43243",
+      "destination_blob_sha": "4f48bf353499944fd4bff61ab70692d446dcb37d",
       "mode": "100644",
       "object_type": "blob",
-      "reason": "Persist Firebase owner mappings and expose authenticated compact status/active routes; all status-state persistence updates now also filter by the verified owner UID. P0-1: persist the terminal-failure diagnosis (GitHub conclusion and run URL) in the stored error message, not just the verdict.",
+      "reason": "Persist Firebase owner mappings and expose authenticated compact status/active routes; all status-state persistence updates now also filter by the verified owner UID. P0-1: persist the terminal-failure diagnosis (GitHub conclusion and run URL) in the stored error message, not just the verdict. P1-8: stdlib-only sliding-window rate limiting per route class (callbacks keyed per job so worker retries are not throttled), dashboard HTML served with a response-header CSP, frame-ancestors none, X-Frame-Options DENY, and no unsafe-eval in either CSP.",
       "implementation_commits": [
         "b1f8f7a389d1ab6b880fc8b50b24ec1efe7b2720",
         "5c479f3741e2cf1eb9d12ef40498ce1ed959fce3",
         "60c5b947f13fe87d57fc89b61cbb63da1cad5b95",
-        "caeae3081460c551815b9cbbaa53dc075f0182a1"
+        "caeae3081460c551815b9cbbaa53dc075f0182a1",
+        "c109fab7a1b30c39f3d519704988aa562da54731"
       ],
       "verification_paths": [
         "apps/api/tests/test_main.py",
@@ -305,12 +306,13 @@
       "source_path": "migration/source-snapshots/dynamic/Backend/tests/test_main.py",
       "destination_path": "apps/api/tests/test_main.py",
       "source_blob_sha": "2bc956c3a4a5c2a347677b38772955283da70ea2",
-      "destination_blob_sha": "6dbaef1bf220ce252b7ebf2302703a4d48247508",
+      "destination_blob_sha": "989c4daff12ca4b08a64dd0ba06b5209f3f13b24",
       "mode": "100644",
       "object_type": "blob",
-      "reason": "Test owner-only Known Place status, result and bundle retrieval, workflow-kind separation, authentication and durable owner mapping before the GitHub dispatch call.",
+      "reason": "Test owner-only Known Place status, result and bundle retrieval, workflow-kind separation, authentication and durable owner mapping before the GitHub dispatch call. P1-8: rate-limit tests (429 with Retry-After, sliding-window counting, per-job callback keying) and dashboard header tests (header CSP with frame-ancestors none, X-Frame-Options DENY, no unsafe-eval); P1-6: app migration pointer-header test and app Supabase config project test.",
       "implementation_commits": [
-        "b5a7bc85eb7d8c7a3895ce589ae37ea0697b4702"
+        "b5a7bc85eb7d8c7a3895ce589ae37ea0697b4702",
+        "c109fab7a1b30c39f3d519704988aa562da54731"
       ],
       "verification_paths": [
         "apps/api/tests/test_main.py"
@@ -432,15 +434,16 @@
       "source_path": "migration/source-snapshots/dynamic/Frontend/src/api/catalog.test.ts",
       "destination_path": "apps/web/src/api/catalog.test.ts",
       "source_blob_sha": "c6290e0ebb585213ffab4b58f74a9f5d4850808c",
-      "destination_blob_sha": "3a72a957f96dcdf1dc2a7b4d6a5d98316848fc0c",
+      "destination_blob_sha": "3f080e5ed766083f1de8b0eb4e3ae068913833dc",
       "mode": "100644",
       "object_type": "blob",
-      "reason": "Test the compact authenticated RiverShift status client, endpoint URL, no-store behaviour and Firebase bearer-token forwarding.",
+      "reason": "Test the compact authenticated RiverShift status client, endpoint URL, no-store behaviour and Firebase bearer-token forwarding. P1-5: production fallback expectation is now the monorepo API origin, with regression tests that fail if the legacy origin or localhost reappears in the production path.",
       "implementation_commits": [
         "c8a22b4517103b49cb31ea13928cec0c3e573c76",
         "e2644dcbc233cbd6dde493157f5e4954e932c369",
         "1a35d27a1d5af20560161cd48d36336be2798f12",
-        "ca0a10e70d7c9cdd18aa97e0148b6d48963c8e6b"
+        "ca0a10e70d7c9cdd18aa97e0148b6d48963c8e6b",
+        "c109fab7a1b30c39f3d519704988aa562da54731"
       ],
       "verification_paths": [
         "apps/web/src/api/catalog.test.ts"
@@ -468,14 +471,15 @@
       "source_path": "migration/source-snapshots/dynamic/Backend/tests/test_displacements.py",
       "destination_path": "apps/api/tests/test_displacements.py",
       "source_blob_sha": "036eeea88a2a1144d6922628e7d82947dd5264db",
-      "destination_blob_sha": "1f24587e90bc6caaa5d021a200dd81d7f2e471dc",
+      "destination_blob_sha": "8f6a9ef0ce83087aab4f0718a927580e59209ff6",
       "mode": "100644",
       "object_type": "blob",
-      "reason": "Verify compact list/status response contracts omit AOI geometry and scientific results, boolean active checks, and owner-scoped status reads and writes.",
+      "reason": "Verify compact list/status response contracts omit AOI geometry and scientific results, boolean active checks, and owner-scoped status reads and writes. P1-8: worker callback retry test proving legitimate HMAC-signed callback retries are accepted under the per-job rate limit.",
       "implementation_commits": [
         "63bbff960725276746843d7c023d3bd3db3c3cfd",
         "63fe7a5dc22622a3935d3124fbcdfa24fa52bda0",
-        "97d25dc06432d3101584e0069701c3bce18d56bb"
+        "97d25dc06432d3101584e0069701c3bce18d56bb",
+        "c109fab7a1b30c39f3d519704988aa562da54731"
       ],
       "verification_paths": [
         "apps/api/tests/test_displacements.py"
@@ -704,6 +708,166 @@
       ],
       "verification_paths": [
         "engines/find-displacements/tools/tests/test_aoi_wide_displacement_screen.py"
+      ]
+    },
+    {
+      "promotion_scope": "Dynamic frontend promotion",
+      "source_path": "migration/source-snapshots/dynamic/Frontend/src/api/apiOrigin.ts",
+      "destination_path": "apps/web/src/api/apiOrigin.ts",
+      "source_blob_sha": "28d6af78fd0134826120ab38fb5f98dd4e82adf0",
+      "destination_blob_sha": "f2ec6cc0bc5b3aec2ac5a1e403e678a242e543cb",
+      "mode": "100644",
+      "object_type": "blob",
+      "reason": "P1-5: production fallback is now the monorepo API origin https://sar-guardian-monorepo-api.vercel.app (localhost only in development); the legacy backend origin is gone from the production path.",
+      "implementation_commits": [
+        "c109fab7a1b30c39f3d519704988aa562da54731"
+      ],
+      "verification_paths": [
+        "apps/web/src/api/catalog.test.ts"
+      ]
+    },
+    {
+      "promotion_scope": "Dynamic frontend promotion",
+      "source_path": "migration/source-snapshots/dynamic/Frontend/src/api/knownPlace.ts",
+      "destination_path": "apps/web/src/api/knownPlace.ts",
+      "source_blob_sha": "5f437d0b48bf84374d2a4983a161a27e369884b0",
+      "destination_blob_sha": "27b0c127279856b3ea79b59c933c4decacfdb708",
+      "mode": "100644",
+      "object_type": "blob",
+      "reason": "P1-5: Known Place client now resolves its API origin through resolveApiBaseUrl instead of falling back to localhost:8000; production now uses the monorepo API origin.",
+      "implementation_commits": [
+        "c109fab7a1b30c39f3d519704988aa562da54731"
+      ],
+      "verification_paths": [
+        "apps/web/src/api/catalog.test.ts"
+      ]
+    },
+    {
+      "promotion_scope": "Dynamic active API promotion",
+      "source_path": "migration/source-snapshots/dynamic/Backend/supabase/config.toml",
+      "destination_path": "apps/api/supabase/config.toml",
+      "source_blob_sha": "3292dc6443b23652e9077c13cd0c61284abd226f",
+      "destination_blob_sha": "e9c2b728c5990d1d3e84e6cc6d8b3117c5f55b48",
+      "mode": "100644",
+      "object_type": "blob",
+      "reason": "P1-6: app Supabase config names the live project qbmhpdprvxssqinnommz instead of the stale sarguardian-dynamic placeholder. The infrastructure copy is a promoted file and is intentionally unchanged.",
+      "implementation_commits": [
+        "c109fab7a1b30c39f3d519704988aa562da54731"
+      ],
+      "verification_paths": [
+        "apps/api/tests/test_main.py"
+      ]
+    },
+    {
+      "promotion_scope": "Dynamic active API promotion",
+      "source_path": "migration/source-snapshots/dynamic/Backend/supabase/migrations/20261017143644_processing_jobs.sql",
+      "destination_path": "apps/api/supabase/migrations/20261017143644_processing_jobs.sql",
+      "source_blob_sha": "0c62c69b8eecf674f65af5022e81e09d65fbecef",
+      "destination_blob_sha": "bca355d69f02338d3b0bc8b70ec74f042725355a",
+      "mode": "100644",
+      "object_type": "blob",
+      "reason": "P1-6: pointer header stating this is a stale copy of the canonical migration, not a migration source; readers are directed to infrastructure/supabase/migrations/ and to docs/known-place-requests-ddl.md. No SQL semantics changed.",
+      "implementation_commits": [
+        "c109fab7a1b30c39f3d519704988aa562da54731"
+      ],
+      "verification_paths": [
+        "apps/api/tests/test_main.py"
+      ]
+    },
+    {
+      "promotion_scope": "Dynamic active API promotion",
+      "source_path": "migration/source-snapshots/dynamic/Backend/supabase/migrations/20261022203034_displacement_jobs.sql",
+      "destination_path": "apps/api/supabase/migrations/20261022203034_displacement_jobs.sql",
+      "source_blob_sha": "a894b4d28d5fcda3df143629b9e70d613d3b727d",
+      "destination_blob_sha": "c584969a430ce32b89cce3fb64b3423939216dcb",
+      "mode": "100644",
+      "object_type": "blob",
+      "reason": "P1-6: pointer header stating this is a stale copy of the canonical migration, not a migration source; readers are directed to infrastructure/supabase/migrations/ and to docs/known-place-requests-ddl.md. No SQL semantics changed.",
+      "implementation_commits": [
+        "c109fab7a1b30c39f3d519704988aa562da54731"
+      ],
+      "verification_paths": [
+        "apps/api/tests/test_main.py"
+      ]
+    },
+    {
+      "promotion_scope": "Dynamic active API promotion",
+      "source_path": "migration/source-snapshots/dynamic/Backend/supabase/migrations/20261023141449_displacement_active_request_guard.sql",
+      "destination_path": "apps/api/supabase/migrations/20261023141449_displacement_active_request_guard.sql",
+      "source_blob_sha": "536d8c473f3d19de29b532d42127550262c33104",
+      "destination_blob_sha": "620953bdd7cd27e82d32f17bbb0f001c34705d1b",
+      "mode": "100644",
+      "object_type": "blob",
+      "reason": "P1-6: pointer header stating this is a stale copy of the canonical migration, not a migration source; readers are directed to infrastructure/supabase/migrations/ and to docs/known-place-requests-ddl.md. No SQL semantics changed.",
+      "implementation_commits": [
+        "c109fab7a1b30c39f3d519704988aa562da54731"
+      ],
+      "verification_paths": [
+        "apps/api/tests/test_main.py"
+      ]
+    },
+    {
+      "promotion_scope": "Dynamic active API promotion",
+      "source_path": "migration/source-snapshots/dynamic/Backend/supabase/migrations/20261024111404_scientific_request_contract.sql",
+      "destination_path": "apps/api/supabase/migrations/20261024111404_scientific_request_contract.sql",
+      "source_blob_sha": "65c64d04c179bf4c1228a5d7edbd73510ad2b6fd",
+      "destination_blob_sha": "a04d2c600efef60d86eb83e4a1c4ff5b65df453c",
+      "mode": "100644",
+      "object_type": "blob",
+      "reason": "P1-6: pointer header stating this is a stale copy of the canonical migration, not a migration source; readers are directed to infrastructure/supabase/migrations/ and to docs/known-place-requests-ddl.md. No SQL semantics changed.",
+      "implementation_commits": [
+        "c109fab7a1b30c39f3d519704988aa562da54731"
+      ],
+      "verification_paths": [
+        "apps/api/tests/test_main.py"
+      ]
+    },
+    {
+      "promotion_scope": "Dynamic active API promotion",
+      "source_path": "migration/source-snapshots/dynamic/Backend/supabase/migrations/20261027003643_place_target_contract.sql",
+      "destination_path": "apps/api/supabase/migrations/20261027003643_place_target_contract.sql",
+      "source_blob_sha": "f588c72bcd064779a5790f979db709b86b23dff2",
+      "destination_blob_sha": "3a23b7d6417e98fe96a0267d9bffae87deae248c",
+      "mode": "100644",
+      "object_type": "blob",
+      "reason": "P1-6: pointer header stating this is a stale copy of the canonical migration, not a migration source; readers are directed to infrastructure/supabase/migrations/ and to docs/known-place-requests-ddl.md. No SQL semantics changed.",
+      "implementation_commits": [
+        "c109fab7a1b30c39f3d519704988aa562da54731"
+      ],
+      "verification_paths": [
+        "apps/api/tests/test_main.py"
+      ]
+    },
+    {
+      "promotion_scope": "Dynamic active API promotion",
+      "source_path": "migration/source-snapshots/dynamic/Backend/supabase/migrations/20261103100000_river_shift_jobs.sql",
+      "destination_path": "apps/api/supabase/migrations/20261103100000_river_shift_jobs.sql",
+      "source_blob_sha": "4d2fce5612c84baf2e8b06a9df02f05b2e0b0204",
+      "destination_blob_sha": "5fd409d09c535164324954178da8aa4a59154d30",
+      "mode": "100644",
+      "object_type": "blob",
+      "reason": "P1-6: pointer header stating this is a stale copy of the canonical migration, not a migration source; readers are directed to infrastructure/supabase/migrations/ and to docs/known-place-requests-ddl.md. No SQL semantics changed.",
+      "implementation_commits": [
+        "c109fab7a1b30c39f3d519704988aa562da54731"
+      ],
+      "verification_paths": [
+        "apps/api/tests/test_main.py"
+      ]
+    },
+    {
+      "promotion_scope": "Dynamic active API promotion",
+      "source_path": "migration/source-snapshots/dynamic/Backend/supabase/migrations/20261104120000_river_shift_analysis_modes.sql",
+      "destination_path": "apps/api/supabase/migrations/20261104120000_river_shift_analysis_modes.sql",
+      "source_blob_sha": "895cade15db273e233433c228a7e20e85118f043",
+      "destination_blob_sha": "1a875a07c5643f8c5c3ead7c49d7203ad92564d5",
+      "mode": "100644",
+      "object_type": "blob",
+      "reason": "P1-6: pointer header stating this is a stale copy of the canonical migration, not a migration source; readers are directed to infrastructure/supabase/migrations/ and to docs/known-place-requests-ddl.md. No SQL semantics changed.",
+      "implementation_commits": [
+        "c109fab7a1b30c39f3d519704988aa562da54731"
+      ],
+      "verification_paths": [
+        "apps/api/tests/test_main.py"
       ]
     }
   ]

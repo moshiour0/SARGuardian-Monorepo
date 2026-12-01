@@ -1,4 +1,5 @@
 import type { User } from 'firebase/auth';
+import { resolveApiBaseUrl } from './apiOrigin';
 
 export type KnownPlaceHazardMode = 'landslide' | 'glacier_collapse' | 'ice_rock_avalanche' | 'mixed';
 export type KnownPlaceAnalysisMode = 'exploratory' | 'retrospective_validation';
@@ -59,8 +60,10 @@ export type KnownPlaceAnalysisRun = {
   notice: string;
 };
 
-const configuredApiUrl = (import.meta.env.VITE_SARGUARDIAN_API_URL as string | undefined)?.trim();
-const API_BASE = (configuredApiUrl || 'http://localhost:8000').replace(/\/+$/, '');
+const API_BASE = resolveApiBaseUrl(
+  import.meta.env.VITE_SARGUARDIAN_API_URL as string | undefined,
+  import.meta.env.DEV,
+);
 
 async function firebaseToken(user: Pick<User, 'getIdToken'> | null): Promise<string> {
   if (!user) throw new Error('Sign in before starting Known Place Analysis.');

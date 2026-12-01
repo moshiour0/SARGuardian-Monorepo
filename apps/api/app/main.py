@@ -14,6 +14,7 @@ import time
 from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
 from zipfile import BadZipFile, ZipFile
+from collections import deque
 from contextlib import asynccontextmanager
 from datetime import UTC, date, datetime
 from uuid import UUID, uuid4
@@ -77,6 +78,87 @@ MAX_DATE_WINDOW_DAYS = 90
 MAX_REQUEST_BODY_BYTES = 1_000_000
 ELIGIBILITY_UNDETERMINED_REASON = "Catalogue metadata alone does not establish scientific processing eligibility; the science workflow must inspect the selected products and AOI separately."
 
+# Rate limiting (P1-8). Stdlib-only sliding-window limiter, per route class.
+# Limits are deliberately generous for a small research service and are
+# monitored on live traffic after deployment; they are configuration, not
+# behaviour — raise them if legitimate use ever approaches them. The limiter
+# is per process (Vercel serverless instances do not share state), so it is
+# abuse mitigation, not a global quota. Worker callbacks are keyed per job,
+# never per IP: GitHub Actions workers share egress IPs, so an IP-keyed
+# callback limit would throttle one job for another job's retries.
+RATE_LIMIT_WINDOW_SECONDS = 60.0
+RATE_LIMITS = {
+    "public": 600,    # unauthenticated reads such as /health
+    "default": 600,   # authenticated user routes
+    "dispatch": 60,   # job-creation routes (heavy, dispatching actions)
+    "callback": 120,  # worker callbacks, per job
+    "dashboard": 300,  # dashboard HTML and asset previews
+}
+_RATE_LIMIT_DISPATCH_PATHS = {
+    ("POST", "/api/displacement-jobs"),
+    ("POST", "/api/jobs"),
+    ("POST", "/api/known-place-analysis"),
+    ("POST", "/api/known-place-paper-reproduction"),
+    ("POST", "/api/river-shift/jobs"),
+}
+
+
+class _SlidingWindowRateLimiter:
+    """Thread-safe sliding-window limiter over monotonic time."""
+
+    def __init__(self) -> None:
+        self._buckets: dict[str, deque[float]] = {}
+        self._lock = threading.Lock()
+
+    def allow(self, key: str, limit: int, window_seconds: float) -> tuple[bool, float]:
+        now = time.monotonic()
+        with self._lock:
+            bucket = self._buckets.setdefault(key, deque())
+            while bucket and bucket[0] <= now - window_seconds:
+                bucket.popleft()
+            if len(bucket) >= limit:
+                return False, bucket[0] + window_seconds - now
+            bucket.append(now)
+            return True, 0.0
+
+    def reset(self) -> None:
+        with self._lock:
+            self._buckets.clear()
+
+
+RATE_LIMITER = _SlidingWindowRateLimiter()
+
+
+def reset_rate_limits() -> None:
+    """Clear all rate-limit buckets. Tests only; never called in production."""
+    RATE_LIMITER.reset()
+
+
+def _rate_limit_client_key(request: Request) -> str:
+    forwarded = request.headers.get("x-forwarded-for")
+    if forwarded:
+        first = forwarded.split(",")[0].strip()
+        if first:
+            return first
+    if request.client is not None:
+        return request.client.host
+    return "unknown"
+
+
+def _rate_limit_class_and_key(request: Request) -> tuple[str, str]:
+    path = request.url.path
+    if path == "/health":
+        return "public", "public:" + _rate_limit_client_key(request)
+    if path.endswith("/callback"):
+        segments = [part for part in path.split("/") if part]
+        job_key = segments[-2] if len(segments) >= 2 else "unknown"
+        return "callback", "callback:" + job_key
+    if (request.method, path) in _RATE_LIMIT_DISPATCH_PATHS:
+        return "dispatch", "dispatch:" + _rate_limit_client_key(request)
+    if "/dashboard" in path:
+        return "dashboard", "dashboard:" + _rate_limit_client_key(request)
+    return "default", "default:" + _rate_limit_client_key(request)
+
 
 def _cors_origins() -> list[str]:
     settings = get_settings()
@@ -124,6 +206,21 @@ async def enforce_request_size(request: Request, call_next):
                 return JSONResponse(status_code=413, content={"detail": "Request body is too large."})
         except ValueError:
             return JSONResponse(status_code=400, content={"detail": "Invalid Content-Length header."})
+    return await call_next(request)
+
+
+@app.middleware("http")
+async def enforce_rate_limit(request: Request, call_next):
+    rate_class, rate_key = _rate_limit_class_and_key(request)
+    allowed, retry_after = RATE_LIMITER.allow(
+        rate_key, RATE_LIMITS[rate_class], RATE_LIMIT_WINDOW_SECONDS,
+    )
+    if not allowed:
+        return JSONResponse(
+            status_code=429,
+            content={"detail": "Rate limit exceeded. Retry after a short pause."},
+            headers={"Retry-After": str(max(1, int(math.ceil(retry_after))))},
+        )
     return await call_next(request)
 
 
@@ -2475,7 +2572,7 @@ def _apply_google_maps_dashboard(html: str, google_maps_api_key: str) -> str:
     html = html.replace('content="strict-origin-when-cross-origin"', 'content="origin"')
     html = html.replace(
         "script-src 'unsafe-inline' https://unpkg.com;",
-        "script-src 'unsafe-inline' 'unsafe-eval' https://unpkg.com https://*.googleapis.com https://*.gstatic.com *.google.com https://*.ggpht.com *.googleusercontent.com blob:;",
+        "script-src 'unsafe-inline' https://unpkg.com https://*.googleapis.com https://*.gstatic.com *.google.com https://*.ggpht.com *.googleusercontent.com blob:;",
     )
     html = html.replace(
         "style-src 'unsafe-inline' https://unpkg.com;",
@@ -2620,7 +2717,7 @@ def get_displacement_dashboard(
         '<a href="../index.html" style="color:var(--aqua);padding:9px">Processing report ↗</a>',
         '<span style="color:var(--aqua);padding:9px">Verified research dashboard</span>',
     )
-    csp = "default-src 'self' https: data: blob:; script-src 'unsafe-inline' 'unsafe-eval' https://unpkg.com https://*.googleapis.com https://*.gstatic.com *.google.com https://*.ggpht.com *.googleusercontent.com blob:; style-src 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com https://*.googleapis.com https://*.gstatic.com; img-src data: https://*.googleapis.com https://*.gstatic.com *.google.com *.googleusercontent.com https: blob:; connect-src https: data: blob:; frame-src *.google.com; worker-src blob:; font-src https://fonts.gstatic.com https://fonts.googleapis.com data:;"
+    csp = "default-src 'self' https: data: blob:; script-src 'unsafe-inline' https://unpkg.com https://*.googleapis.com https://*.gstatic.com *.google.com https://*.ggpht.com *.googleusercontent.com blob:; style-src 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com https://*.googleapis.com https://*.gstatic.com; img-src data: https://*.googleapis.com https://*.gstatic.com *.google.com *.googleusercontent.com https: blob:; connect-src https: data: blob:; frame-src *.google.com; worker-src blob:; font-src https://fonts.gstatic.com https://fonts.googleapis.com data:;"
     meta = '<meta http-equiv="Content-Security-Policy" content="' + csp + '">'
     if "<head>" not in html:
         raise HTTPException(status_code=409, detail="Dashboard viewer has no HTML head section.")
@@ -2641,10 +2738,21 @@ def get_displacement_dashboard(
     )
     html = html.replace("</body>", note + "</body>", 1) if "</body>" in html else html + note
     # Stream the bounded viewer shell and manifest to stay within Vercel's 4.5 MiB buffered-response limit.
+    # The CSP is sent as a response header as well as the meta tag the worker
+    # template carries: a header is authoritative, and only a header can set
+    # frame-ancestors. The dashboard HTML is fetched as text and written into
+    # the web app document, never framed; X-Frame-Options DENY and
+    # frame-ancestors 'none' close the clickjacking path. 'unsafe-eval' was
+    # removed from the policy: no eval() or Function() call exists in the
+    # worker viewer template or in any script the API injects, and the Google
+    # Maps loader uses script tags, not eval. See
+    # docs/dashboard-trust-boundary.md.
     return StreamingResponse(_iter_response_bytes(html.encode("utf-8")), media_type="text/html", headers={
         "Cache-Control": "private, no-store",
         "X-Content-Type-Options": "nosniff",
         "Referrer-Policy": "origin",
+        "Content-Security-Policy": csp + " frame-ancestors 'none';",
+        "X-Frame-Options": "DENY",
     })
 
 
