@@ -1,0 +1,346 @@
+import { describe, expect, it } from 'vitest';
+import {
+  aggregateDrawnArea,
+  collectMeasuredPairRates,
+  formatCmYear,
+  formatRate,
+  formatWindow,
+  homeSeriesPooled,
+  intervalExcludesZero,
+  isImplausibleRate,
+  mmDayToCmYear,
+  pointInRing,
+  polygonsInDrawnArea,
+  poolIntervalRates,
+  relativeMovement,
+  verdictForDrawnArea,
+  type AreaAggregate,
+  type FlaggedPolygonRecord,
+  type LonLat,
+} from './flaggedAreaMath';
+
+function testPolygon(
+  candidateId: string,
+  centroid: { lon: number; lat: number },
+  pairs: Array<{ status: string; rate?: number; se?: number }>,
+  status: 'MEASURED' | 'INVALID_FLAGGED_POLYGON' = 'MEASURED',
+): FlaggedPolygonRecord {
+  return {
+    candidate_id: candidateId,
+    series_id: status === 'MEASURED' ? `GOFF_PR_P05023_TEST_${candidateId}` : null,
+    status,
+    error: status === 'INVALID_FLAGGED_POLYGON' ? 'FLAGGED_POLYGON_MUST_HAVE_EXACTLY_ONE_RING' : null,
+    geometry: {
+      type: 'Polygon',
+      coordinates: [[
+        [centroid.lon - 0.001, centroid.lat - 0.001],
+        [centroid.lon + 0.001, centroid.lat - 0.001],
+        [centroid.lon + 0.001, centroid.lat + 0.001],
+        [centroid.lon - 0.001, centroid.lat + 0.001],
+        [centroid.lon - 0.001, centroid.lat - 0.001],
+      ]],
+    },
+    centroid,
+    area_km2: 0.05,
+    pixels_approx: 10,
+    pairs_with_candidate: 2,
+    pair_persistence_median: 2,
+    interpretation: 'AOI-wide offset-anomaly review candidate; not a confirmed displacement or hazard',
+    goff_series: status === 'MEASURED' ? [{
+      series_key: ['PR', '048', 'D', '074', '2000', 'SH', 'P05023'],
+      status: 'MEASURED',
+      home_series: true,
+      pooled: null,
+      pairs: pairs.map((pair, index) => ({
+        product_id: `GOFF-00${index + 1}`,
+        reference_date: '20260620',
+        secondary_date: '20260702',
+        span_days: 12,
+        status: pair.status,
+        ...(pair.rate !== undefined ? { interval_rate_mm_day: pair.rate } : {}),
+        ...(pair.se !== undefined ? { interval_rate_standard_error_mm_day: pair.se } : {}),
+        ...(pair.rate !== undefined && pair.se !== undefined
+          ? { interval_rate_95pct_ci_mm_day: [pair.rate - 1.96 * pair.se, pair.rate + 1.96 * pair.se] as [number, number] }
+          : {}),
+        reader_detect_floor_mm_day: 20,
+        inside_pixels: 10,
+      })),
+    }] : [],
+    gunw_status: ['WITHHELD_NO_COMPATIBLE_REPEATED_NETWORK'],
+  };
+}
+
+function emptyAggregate(): AreaAggregate {
+  return {
+    polygonCount: 0,
+    measuredPolygonCount: 0,
+    invalidPolygonCount: 0,
+    pooled: null,
+    counts: { measuredPairs: 0, belowFloorPairs: 0, noRatePairs: 0 },
+  };
+}
+
+describe('Stage 2 pooled estimator (poolIntervalRates)', () => {
+  it('reproduces Stage 2 exactly for run #16 polygon C003 home series', () => {
+    // Real per-pair values from stage2-result.json for
+    // GOFF_PR_P05023_D048_F074_BW2000_SH-C003, home series D048 BW2000:
+    // GOFF-007 MEASURED 117.84497244896318 +/- 16.40951915551116,
+    // GOFF-013 BELOW_FLOOR 51.45478957109382 +/- 14.15782887942901.
+    // Stage 2 pooled: 79.78575827266928 +/- 10.71950262306728,
+    // 95% CI [58.775533131457415, 100.79598341388115]. The BELOW_FLOOR pair
+    // is pooled with its uncertainty, not treated as zero.
+    const pooled = poolIntervalRates([
+      { rate_mm_day: 117.84497244896318, standard_error_mm_day: 16.40951915551116 },
+      { rate_mm_day: 51.45478957109382, standard_error_mm_day: 14.15782887942901 },
+    ]);
+    expect(pooled).not.toBeNull();
+    expect(pooled?.rate_mm_day).toBeCloseTo(79.78575827266928, 10);
+    expect(pooled?.standard_error_mm_day).toBeCloseTo(10.71950262306728, 10);
+    expect(pooled?.ci_95pct_mm_day[0]).toBeCloseTo(58.775533131457415, 10);
+    expect(pooled?.ci_95pct_mm_day[1]).toBeCloseTo(100.79598341388115, 10);
+    expect(pooled?.pair_count).toBe(2);
+  });
+
+  it('returns a single pair unchanged', () => {
+    const pooled = poolIntervalRates([{ rate_mm_day: 10, standard_error_mm_day: 2 }]);
+    expect(pooled?.rate_mm_day).toBe(10);
+    expect(pooled?.standard_error_mm_day).toBe(2);
+    expect(pooled?.ci_95pct_mm_day).toEqual([10 - 3.92, 10 + 3.92]);
+    expect(pooled?.pair_count).toBe(1);
+  });
+
+  it('returns null when nothing qualifies, and ignores bad entries instead of treating them as zero', () => {
+    expect(poolIntervalRates([])).toBeNull();
+    expect(poolIntervalRates([
+      { rate_mm_day: 10, standard_error_mm_day: 0 },
+      { rate_mm_day: 10, standard_error_mm_day: Number.NaN },
+      { rate_mm_day: Number.NaN, standard_error_mm_day: 2 },
+    ])).toBeNull();
+    const pooled = poolIntervalRates([
+      { rate_mm_day: 10, standard_error_mm_day: 2 },
+      { rate_mm_day: 999, standard_error_mm_day: 0 },
+    ]);
+    expect(pooled?.rate_mm_day).toBe(10);
+    expect(pooled?.pair_count).toBe(1);
+  });
+
+  it('weights by inverse variance, so the tighter pair dominates', () => {
+    const pooled = poolIntervalRates([
+      { rate_mm_day: 0, standard_error_mm_day: 1 },
+      { rate_mm_day: 100, standard_error_mm_day: 100 },
+    ]);
+    expect(pooled).not.toBeNull();
+    expect(pooled?.rate_mm_day ?? 0).toBeLessThan(1);
+  });
+});
+
+describe('collectMeasuredPairRates', () => {
+  it('pools MEASURED and BELOW_FLOOR pairs and counts the rest', () => {
+    const polygon = testPolygon('P1', { lon: 85.5, lat: 28.2 }, [
+      { status: 'MEASURED', rate: 10, se: 1 },
+      { status: 'BELOW_FLOOR', rate: 4, se: 2 },
+      { status: 'INSUFFICIENT_INSIDE_SUPPORT' },
+      { status: 'MEASURED' },
+    ]);
+    const collected = collectMeasuredPairRates(polygon);
+    expect(collected.rates).toHaveLength(2);
+    expect(collected.counts).toEqual({ measuredPairs: 1, belowFloorPairs: 1, noRatePairs: 2 });
+  });
+});
+
+describe('pointInRing', () => {
+  const square: LonLat[] = [[0, 0], [10, 0], [10, 10], [0, 10]];
+  it('classifies inside, outside, edge and vertex the way the editors do', () => {
+    expect(pointInRing(5, 5, square)).toBe(true);
+    expect(pointInRing(15, 5, square)).toBe(false);
+    expect(pointInRing(0, 5, square)).toBe(true);
+    expect(pointInRing(10, 10, square)).toBe(true);
+    expect(pointInRing(-1, -1, square)).toBe(false);
+  });
+});
+
+describe('drawn-area aggregation', () => {
+  const inside = testPolygon('IN', { lon: 85.5, lat: 28.2 }, [
+    { status: 'MEASURED', rate: 10, se: 1 },
+    { status: 'MEASURED', rate: 12, se: 1 },
+  ]);
+  const invalidInside = testPolygon('INV', { lon: 85.501, lat: 28.201 }, [], 'INVALID_FLAGGED_POLYGON');
+  const outside = testPolygon('OUT', { lon: 86.5, lat: 29.2 }, [
+    { status: 'MEASURED', rate: 500, se: 1 },
+  ]);
+  const ring: LonLat[] = [
+    [85.49, 28.19], [85.51, 28.19], [85.51, 28.21], [85.49, 28.21], [85.49, 28.19],
+  ];
+
+  it('pools only the polygons whose centroid falls inside the drawn area', () => {
+    expect(polygonsInDrawnArea([inside, invalidInside, outside], ring)).toHaveLength(2);
+    const aggregate = aggregateDrawnArea([inside, invalidInside, outside], ring);
+    expect(aggregate.polygonCount).toBe(2);
+    expect(aggregate.measuredPolygonCount).toBe(1);
+    expect(aggregate.invalidPolygonCount).toBe(1);
+    expect(aggregate.pooled?.rate_mm_day).toBeCloseTo(11, 10);
+    expect(aggregate.pooled?.pair_count).toBe(2);
+    expect(aggregate.counts.measuredPairs).toBe(2);
+  });
+
+  it('returns an empty aggregate for a missing or degenerate ring', () => {
+    expect(aggregateDrawnArea([inside], null)).toEqual(emptyAggregate());
+    expect(aggregateDrawnArea([inside], [[85.5, 28.2], [85.51, 28.2]])).toEqual(emptyAggregate());
+  });
+
+  it('returns no pooled rate when the area holds only invalid polygons', () => {
+    const aggregate = aggregateDrawnArea([invalidInside], ring);
+    expect(aggregate.polygonCount).toBe(1);
+    expect(aggregate.invalidPolygonCount).toBe(1);
+    expect(aggregate.pooled).toBeNull();
+  });
+});
+
+describe('relative movement', () => {
+  it('subtracts the reference and propagates the uncertainty', () => {
+    const relative = relativeMovement(
+      { rate_mm_day: 10, standard_error_mm_day: 1, ci_95pct_mm_day: [8.04, 11.96], pair_count: 2 },
+      { rate_mm_day: 4, standard_error_mm_day: 2, ci_95pct_mm_day: [0.08, 7.92], pair_count: 3 },
+    );
+    expect(relative?.rate_mm_day).toBe(6);
+    expect(relative?.standard_error_mm_day).toBeCloseTo(Math.sqrt(5), 10);
+    expect(relative?.ci_95pct_mm_day[0]).toBeCloseTo(6 - 1.96 * Math.sqrt(5), 10);
+    expect(relative?.target_pair_count).toBe(2);
+    expect(relative?.reference_pair_count).toBe(3);
+  });
+
+  it('is null when either side was not measured — not measured is not zero', () => {
+    expect(relativeMovement(null, {
+      rate_mm_day: 4, standard_error_mm_day: 2, ci_95pct_mm_day: [0.08, 7.92], pair_count: 1,
+    })).toBeNull();
+    expect(relativeMovement({
+      rate_mm_day: 10, standard_error_mm_day: 1, ci_95pct_mm_day: [8.04, 11.96], pair_count: 1,
+    }, null)).toBeNull();
+  });
+
+  it('detects whether an interval excludes zero', () => {
+    expect(intervalExcludesZero([1, 5])).toBe(true);
+    expect(intervalExcludesZero([-5, -1])).toBe(true);
+    expect(intervalExcludesZero([-1, 5])).toBe(false);
+    expect(intervalExcludesZero([0, 5])).toBe(false);
+  });
+});
+
+describe('units and the implausible-rate rule', () => {
+  it('converts mm/day to cm/year', () => {
+    expect(mmDayToCmYear(10)).toBe(365);
+    expect(mmDayToCmYear(158.25)).toBeCloseTo(5776.125, 6);
+  });
+
+  it('flags a metre a day and above as not credible, and nothing below', () => {
+    expect(isImplausibleRate(999.99)).toBe(false);
+    expect(isImplausibleRate(1000)).toBe(true);
+    expect(isImplausibleRate(9256.6)).toBe(true);
+  });
+
+  it('formats rates en-GB', () => {
+    expect(formatRate(9256.6)).toBe('9,256.60');
+    expect(formatRate(158.25)).toBe('158.25');
+    expect(formatCmYear(10)).toBe('365.0');
+  });
+
+  it('formats the run window', () => {
+    expect(formatWindow('2026-06-20', '2026-08-23')).toBe('20 Jun → 23 Aug 2026');
+    expect(formatWindow('bad', '2026-08-23')).toBe('bad to 2026-08-23');
+  });
+});
+
+describe('plain-language verdicts', () => {
+  it('says nothing was measured when the area holds no measured polygon', () => {
+    const verdict = verdictForDrawnArea(emptyAggregate(), null);
+    expect(verdict.kind).toBe('no-measurement');
+    expect(verdict.headline).toBe('Nothing measured here');
+    expect(verdict.explanation).toContain('not the same as zero movement');
+  });
+
+  it('flags an artifact-scale rate as not credible even when its interval excludes zero', () => {
+    const aggregate: AreaAggregate = {
+      ...emptyAggregate(),
+      polygonCount: 1,
+      measuredPolygonCount: 1,
+      pooled: { rate_mm_day: 9256.6, standard_error_mm_day: 100, ci_95pct_mm_day: [9060, 9453], pair_count: 2 },
+    };
+    const verdict = verdictForDrawnArea(aggregate, null);
+    expect(verdict.kind).toBe('not-credible');
+    expect(verdict.headline).toBe('Not credible as ground movement');
+  });
+
+  it('calls it moving when the interval excludes zero, and says so plainly', () => {
+    const aggregate: AreaAggregate = {
+      ...emptyAggregate(),
+      polygonCount: 1,
+      measuredPolygonCount: 1,
+      pooled: { rate_mm_day: 10, standard_error_mm_day: 1, ci_95pct_mm_day: [8.04, 11.96], pair_count: 2 },
+    };
+    const verdict = verdictForDrawnArea(aggregate, null);
+    expect(verdict.kind).toBe('moving');
+    expect(verdict.explanation).toContain('10.00 mm/day');
+  });
+
+  it('calls it no clear movement when the interval covers zero', () => {
+    const aggregate: AreaAggregate = {
+      ...emptyAggregate(),
+      polygonCount: 1,
+      measuredPolygonCount: 1,
+      pooled: { rate_mm_day: 2, standard_error_mm_day: 2, ci_95pct_mm_day: [-1.92, 5.92], pair_count: 2 },
+    };
+    const verdict = verdictForDrawnArea(aggregate, null);
+    expect(verdict.kind).toBe('no-clear-movement');
+    expect(verdict.explanation).toContain('does not prove the ground is still');
+  });
+
+  it('judges the relative movement when a reference area exists', () => {
+    const target: AreaAggregate = {
+      ...emptyAggregate(),
+      polygonCount: 1,
+      measuredPolygonCount: 1,
+      pooled: { rate_mm_day: 10, standard_error_mm_day: 1, ci_95pct_mm_day: [8.04, 11.96], pair_count: 2 },
+    };
+    const referenceClear: AreaAggregate = {
+      ...emptyAggregate(),
+      polygonCount: 1,
+      measuredPolygonCount: 1,
+      pooled: { rate_mm_day: 1, standard_error_mm_day: 1, ci_95pct_mm_day: [-0.96, 2.96], pair_count: 2 },
+    };
+    expect(verdictForDrawnArea(target, referenceClear).kind).toBe('moving');
+    const referenceSame: AreaAggregate = {
+      ...emptyAggregate(),
+      polygonCount: 1,
+      measuredPolygonCount: 1,
+      pooled: { rate_mm_day: 9, standard_error_mm_day: 1, ci_95pct_mm_day: [7.04, 10.96], pair_count: 2 },
+    };
+    expect(verdictForDrawnArea(target, referenceSame).kind).toBe('no-clear-movement');
+  });
+
+  it('says when the number rests on a single pair', () => {
+    const aggregate: AreaAggregate = {
+      ...emptyAggregate(),
+      polygonCount: 1,
+      measuredPolygonCount: 1,
+      pooled: { rate_mm_day: 10, standard_error_mm_day: 1, ci_95pct_mm_day: [8.04, 11.96], pair_count: 1 },
+    };
+    expect(verdictForDrawnArea(aggregate, null).explanation).toContain('single pair');
+  });
+});
+
+describe('homeSeriesPooled', () => {
+  it('returns the home-series pooled rate and null when there is none', () => {
+    const polygon = testPolygon('P1', { lon: 85.5, lat: 28.2 }, [{ status: 'MEASURED', rate: 10, se: 1 }]);
+    polygon.goff_series[0]!.pooled = {
+      estimator: 'inverse-variance-weighted mean of per-pair interval rates',
+      window: 'window-average rate over the pairs used; not an instantaneous rate',
+      pair_count: 1,
+      rate_mm_day: 10,
+      standard_error_mm_day: 1,
+      ci_95pct_mm_day: [8.04, 11.96],
+    };
+    expect(homeSeriesPooled(polygon)?.rate_mm_day).toBe(10);
+    const invalid = testPolygon('P2', { lon: 85.5, lat: 28.2 }, [], 'INVALID_FLAGGED_POLYGON');
+    expect(homeSeriesPooled(invalid)).toBeNull();
+  });
+});

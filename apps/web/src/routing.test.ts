@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ARCHIVE_PATH, LANDSLIDE_KNOWN_PLACE_SETUP_ANALYSIS_PATH, LANDSLIDE_KNOWN_PLACE_SETUP_PATH, isArchiveRoute, isLandslideKnownPlaceAnalysisRoute, isLandslideKnownPlaceSetupAnalysisRoute, isLandslideKnownPlaceSetupRoute, isLandslideResultsRoute, isLandslideRoute, navigatePath, normalizePathname } from './routing';
+import { ARCHIVE_PATH, FLAGGED_AREAS_PATH, LANDSLIDE_KNOWN_PLACE_SETUP_ANALYSIS_PATH, LANDSLIDE_KNOWN_PLACE_SETUP_PATH, isArchiveRoute, isFlaggedAreasRoute, isLandslideKnownPlaceAnalysisRoute, isLandslideKnownPlaceSetupAnalysisRoute, isLandslideKnownPlaceSetupRoute, isLandslideResultsRoute, isLandslideRoute, navigatePath, normalizePathname } from './routing';
 
 describe('client-side route recognition', () => {
   it('recognizes Archive as its own page route, not a Home anchor', () => {
@@ -35,6 +35,15 @@ describe('client-side route recognition', () => {
     expect(isLandslideResultsRoute('/landslide/results?from=map')).toBe(true);
     expect(isLandslideResultsRoute('/landslide')).toBe(false);
     expect(isLandslideRoute('/')).toBe(false);
+  });
+
+  it('recognizes the flagged-areas map as its own public page route', () => {
+    expect(FLAGGED_AREAS_PATH).toBe('/flagged-areas');
+    expect(isFlaggedAreasRoute('/flagged-areas')).toBe(true);
+    expect(isFlaggedAreasRoute('/flagged-areas?run=46733755242')).toBe(true);
+    expect(isFlaggedAreasRoute('/')).toBe(false);
+    expect(isFlaggedAreasRoute('/landslide')).toBe(false);
+    expect(isLandslideRoute('/flagged-areas')).toBe(false);
   });
 
   it('pushes a route once and returns the normalized route for React state', () => {

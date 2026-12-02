@@ -1,5 +1,6 @@
 export const ARCHIVE_PATH = '/archive';
 export const DASHBOARD_PATH = '/dashboard';
+export const FLAGGED_AREAS_PATH = '/flagged-areas';
 export const RIVER_SHIFT_PATH = '/river-shift';
 export const LANDSLIDE_PATH = '/landslide';
 export const LANDSLIDE_RESULTS_PATH = '/landslide/results';
@@ -18,6 +19,10 @@ export function isRiverShiftRoute(pathname: string): boolean {
 
 export function isArchiveRoute(pathname: string): boolean {
   return normalizePathname(pathname) === ARCHIVE_PATH;
+}
+
+export function isFlaggedAreasRoute(pathname: string): boolean {
+  return normalizePathname(pathname) === FLAGGED_AREAS_PATH;
 }
 
 export function isLandslideDisplacementRoute(pathname: string): boolean {
