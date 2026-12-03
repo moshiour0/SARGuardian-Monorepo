@@ -303,6 +303,33 @@ export type RelativeMovement = {
 };
 
 /**
+ * The one-line basis for a drawn area's pooled rate. The total is the sum
+ * of the three categories — measured, below the detect floor, without a
+ * rate — so the numbers always add up; the rate itself pools only the
+ * pairs with a rate (measured + below the detect floor). The earlier
+ * version totalled only the pooled pairs while the breakdown listed all
+ * three, so it read "8 pairs (3 measured, 5 below the detect floor,
+ * 4 without a rate)" — 3 + 5 + 4 is 12, not 8.
+ */
+export function countsLine(aggregate: AreaAggregate): string {
+  const parts = [
+    `${aggregate.measuredPolygonCount} measured flagged area${aggregate.measuredPolygonCount === 1 ? '' : 's'}`,
+  ];
+  const { measuredPairs, belowFloorPairs, noRatePairs } = aggregate.counts;
+  const pooledPairs = measuredPairs + belowFloorPairs;
+  const totalPairs = pooledPairs + noRatePairs;
+  parts.push(
+    `${totalPairs} pair${totalPairs === 1 ? '' : 's'} examined (${measuredPairs} measured, ${belowFloorPairs} below the detect floor, ${noRatePairs} without a rate), of which ${pooledPairs} enter${pooledPairs === 1 ? 's' : ''} the pooled rate`,
+  );
+  if (aggregate.invalidPolygonCount > 0) {
+    parts.push(
+      `${aggregate.invalidPolygonCount} invalid area${aggregate.invalidPolygonCount === 1 ? '' : 's'} inside your drawing with no velocity`,
+    );
+  }
+  return `Based on ${parts.join('; ')}.`;
+}
+
+/**
  * Target minus reference, with uncertainty propagated as the square root of
  * the sum of the two variances (the two pools rest on different polygons
  * and pairs). Null when either side has no pooled rate — not measured is

@@ -4,6 +4,7 @@ import { configureGoogleMaps } from '../googleMapsLoader';
 import rawData from '../data/langtangRun46733755242FlaggedAreas.json';
 import {
   aggregateDrawnArea,
+  countsLine,
   formatCmYear,
   formatRate,
   formatWindow,
@@ -14,9 +15,9 @@ import {
   type AreaAggregate,
   type AreaVerdict,
   type FlaggedAreasFile,
-  type FlaggedPolygonRecord,
   type LonLat,
 } from '../flaggedAreas/flaggedAreaMath';
+import { flaggedAreasMapOptions, flaggedPolygonStyle } from '../flaggedAreas/flaggedAreaMap';
 import './FlaggedAreasPage.css';
 
 const data = rawData as unknown as FlaggedAreasFile;
@@ -58,60 +59,39 @@ function sameRing(first: LonLat[], second: LonLat[]): boolean {
     && first.every(([lng, lat], index) => lng === second[index]?.[0] && lat === second[index]?.[1]);
 }
 
-function flaggedPolygonStyle(
-  polygon: FlaggedPolygonRecord,
-  selected: boolean,
-  drawing: boolean,
-): google.maps.PolygonOptions {
-  if (polygon.status === 'INVALID_FLAGGED_POLYGON') {
-    return {
-      strokeColor: '#9aa5ad',
-      strokeOpacity: 0.85,
-      strokeWeight: selected ? 4 : 1.5,
-      fillColor: '#9aa5ad',
-      fillOpacity: selected ? 0.3 : 0.05,
-      clickable: !drawing,
-      zIndex: selected ? 29 : 9,
-    };
-  }
-  return {
-    strokeColor: '#f59e0b',
-    strokeOpacity: 0.95,
-    strokeWeight: selected ? 5 : 2,
-    fillColor: '#f59e0b',
-    fillOpacity: selected ? 0.5 : 0.28,
-    clickable: !drawing,
-    zIndex: selected ? 30 : 10,
-  };
-}
-
-function countsLine(aggregate: AreaAggregate): string {
-  const parts = [`${aggregate.measuredPolygonCount} measured flagged area${aggregate.measuredPolygonCount === 1 ? '' : 's'}`];
-  const pairs = aggregate.counts.measuredPairs + aggregate.counts.belowFloorPairs;
-  parts.push(`${pairs} pair${pairs === 1 ? '' : 's'} (${aggregate.counts.measuredPairs} measured, ${aggregate.counts.belowFloorPairs} below the detect floor, ${aggregate.counts.noRatePairs} without a rate)`);
-  if (aggregate.invalidPolygonCount > 0) {
-    parts.push(`${aggregate.invalidPolygonCount} invalid area${aggregate.invalidPolygonCount === 1 ? '' : 's'} inside your drawing with no velocity`);
-  }
-  return `Based on ${parts.join('; ')}.`;
-}
-
 function VerdictBadge({ verdict }: { verdict: AreaVerdict }) {
   return <p className={`flagged-verdict is-${verdict.kind}`} role="status">{verdict.headline}</p>;
 }
 
-function AreaResultPanel({
+export function AreaResultPanel({
   title,
   intro,
   aggregate,
   verdict,
+  closed,
 }: {
   title: string;
   intro: string;
   aggregate: AreaAggregate;
   verdict: AreaVerdict;
+  /** True once the area has been drawn and closed. A closed area that
+   * holds nothing must say so, not fall back to the pre-draw prompt. */
+  closed: boolean;
 }) {
   const pooled = aggregate.pooled;
   if (!pooled && aggregate.polygonCount === 0) {
+    if (closed) {
+      return (
+        <section className="flagged-panel" aria-label={title}>
+          <h2>{title}</h2>
+          <VerdictBadge verdict={verdict} />
+          <p>
+            No measured flagged area falls inside the area you drew, so there is nothing to measure here. Try a
+            larger area, or one that covers a flagged area on the map.
+          </p>
+        </section>
+      );
+    }
     return (
       <section className="flagged-panel" aria-label={title}>
         <h2>{title}</h2>
@@ -120,14 +100,28 @@ function AreaResultPanel({
     );
   }
   if (!pooled) {
+    if (aggregate.measuredPolygonCount === 0) {
+      return (
+        <section className="flagged-panel" aria-label={title}>
+          <h2>{title}</h2>
+          <VerdictBadge verdict={verdict} />
+          <p>
+            The area you drew holds {aggregate.invalidPolygonCount} flagged area
+            {aggregate.invalidPolygonCount === 1 ? '' : 's'}, but none of {aggregate.invalidPolygonCount === 1 ? 'it has' : 'them have'} a
+            measured velocity, so there is nothing to show. That is not the same as zero movement — it means nothing was
+            measured here.
+          </p>
+        </section>
+      );
+    }
     return (
       <section className="flagged-panel" aria-label={title}>
         <h2>{title}</h2>
+        <VerdictBadge verdict={verdict} />
         <p>
-          The area you drew holds {aggregate.invalidPolygonCount} flagged area
-          {aggregate.invalidPolygonCount === 1 ? '' : 's'}, but none of {aggregate.invalidPolygonCount === 1 ? 'it has' : 'them have'} a
-          measured velocity, so there is nothing to show. That is not the same as zero movement — it means nothing was
-          measured here.
+          The area you drew holds {aggregate.measuredPolygonCount} measured flagged area
+          {aggregate.measuredPolygonCount === 1 ? '' : 's'}, but none of their pairs produced a rate, so there is
+          nothing to show. That is not the same as zero movement — it means nothing was measured here.
         </p>
       </section>
     );
@@ -156,6 +150,14 @@ export function FlaggedAreasPage() {
   const aoiOverlayRef = useRef<google.maps.Polygon | null>(null);
   const flaggedOverlaysRef = useRef(new Map<string, google.maps.Polygon[]>());
   const flaggedListenersRef = useRef<google.maps.MapsEventListener[]>([]);
+  // Invisible, wide-stroke copies of the flagged polygons, one per ring.
+  // The polygons are tiny (about 0.07 km², a few pixels at zoom 11) and
+  // fragmented, so a click on the visible outline easily misses; the hit
+  // copy widens the clickable target by ~5 px on each side of every edge
+  // while staying below the visible overlays, so clicks on the polygon
+  // itself still land on the visible outline. Same click, same selection.
+  const flaggedHitOverlaysRef = useRef(new Map<string, google.maps.Polygon[]>());
+  const flaggedHitListenersRef = useRef<google.maps.MapsEventListener[]>([]);
   const drawnOverlaysRef = useRef<Record<DrawRole, google.maps.Polygon | null>>({
     target: null,
     reference: null,
@@ -236,16 +238,7 @@ export function FlaggedAreasPage() {
       .then((library) => {
         if (!active || !mapElementRef.current) return;
         const maps = library as google.maps.MapsLibrary;
-        const instance = new maps.Map(mapElementRef.current, {
-          center: { lat: 28.22, lng: 85.47 },
-          zoom: 11,
-          mapTypeId: 'terrain',
-          mapTypeControl: true,
-          fullscreenControl: true,
-          streetViewControl: false,
-          clickableIcons: false,
-          gestureHandling: 'greedy',
-        });
+        const instance = new maps.Map(mapElementRef.current, flaggedAreasMapOptions());
         mapRef.current = instance;
         setMap(instance);
         setMapError('');
@@ -276,8 +269,11 @@ export function FlaggedAreasPage() {
     aoiOverlayRef.current = aoi;
     const overlays = new Map<string, google.maps.Polygon[]>();
     const listeners: google.maps.MapsEventListener[] = [];
+    const hitOverlays = new Map<string, google.maps.Polygon[]>();
+    const hitListeners: google.maps.MapsEventListener[] = [];
     for (const polygon of data.polygons) {
       const created: google.maps.Polygon[] = [];
+      const hitCreated: google.maps.Polygon[] = [];
       for (const ring of polygon.geometry.coordinates) {
         const overlay = new google.maps.Polygon({
           paths: ring.map(([lng, lat]) => ({ lng, lat })),
@@ -286,17 +282,35 @@ export function FlaggedAreasPage() {
         });
         listeners.push(overlay.addListener('click', () => setSelectedId(polygon.candidate_id)));
         created.push(overlay);
+        const hit = new google.maps.Polygon({
+          paths: ring.map(([lng, lat]) => ({ lng, lat })),
+          strokeColor: '#000000',
+          strokeOpacity: 0,
+          strokeWeight: 10,
+          fillColor: '#000000',
+          fillOpacity: 0,
+          clickable: true,
+          zIndex: 5,
+          map,
+        });
+        hitListeners.push(hit.addListener('click', () => setSelectedId(polygon.candidate_id)));
+        hitCreated.push(hit);
       }
       overlays.set(polygon.candidate_id, created);
+      hitOverlays.set(polygon.candidate_id, hitCreated);
     }
     flaggedOverlaysRef.current = overlays;
     flaggedListenersRef.current = listeners;
+    flaggedHitOverlaysRef.current = hitOverlays;
+    flaggedHitListenersRef.current = hitListeners;
     const bounds = new google.maps.LatLngBounds();
     aoiRing.forEach(([lng, lat]) => bounds.extend({ lng, lat }));
     if (!bounds.isEmpty()) map.fitBounds(bounds, 48);
     return () => {
       listeners.forEach((listener) => listener.remove());
       overlays.forEach((list) => list.forEach((overlay) => overlay.setMap(null)));
+      hitListeners.forEach((listener) => listener.remove());
+      hitOverlays.forEach((list) => list.forEach((overlay) => overlay.setMap(null)));
       aoi.setMap(null);
       aoiOverlayRef.current = null;
     };
@@ -309,6 +323,14 @@ export function FlaggedAreasPage() {
         overlay.setOptions(
           flaggedPolygonStyle(polygon, polygon.candidate_id === selectedId, drawingRole !== null),
         );
+      }
+    }
+    // The hit copies must go quiet while drawing, like the visible
+    // outlines: a draw tap near a polygon must add a corner, not select it.
+    const clickable = drawingRole === null;
+    for (const list of flaggedHitOverlaysRef.current.values()) {
+      for (const overlay of list) {
+        overlay.setOptions({ clickable });
       }
     }
   }, [selectedId, drawingRole]);
@@ -425,6 +447,8 @@ export function FlaggedAreasPage() {
       Object.values(drawnOverlaysRef.current).forEach((overlay) => overlay?.setMap(null));
       flaggedListenersRef.current.forEach((listener) => listener.remove());
       flaggedOverlaysRef.current.forEach((list) => list.forEach((overlay) => overlay.setMap(null)));
+      flaggedHitListenersRef.current.forEach((listener) => listener.remove());
+      flaggedHitOverlaysRef.current.forEach((list) => list.forEach((overlay) => overlay.setMap(null)));
       aoiOverlayRef.current?.setMap(null);
     },
     [],
@@ -595,8 +619,8 @@ export function FlaggedAreasPage() {
             <h2>Selected flagged area</h2>
             {!selected && (
               <p>
-                Click a flagged area on the map — its border will thicken so it reads as selected — or choose one from
-                the list above.
+                Click a flagged area on the map — its border turns dark and thickens so it reads as selected — or
+                choose one from the list above.
               </p>
             )}
             {selected && selected.status === 'INVALID_FLAGGED_POLYGON' && (
@@ -709,6 +733,7 @@ export function FlaggedAreasPage() {
             intro="Draw the area you want to measure on the map. The velocity is pooled from the flagged areas whose centre falls inside what you draw, using the same Stage 2 estimator."
             aggregate={targetAggregate}
             verdict={targetVerdict}
+            closed={targetClosed}
           />
 
           <AreaResultPanel
@@ -716,6 +741,7 @@ export function FlaggedAreasPage() {
             intro="Draw a stable area to compare it with. Your reference area is not verified stable ground — it is the area you chose to compare against. Without it, the target is measured against the rest of the job area."
             aggregate={referenceAggregate}
             verdict={referenceVerdict}
+            closed={referenceClosed}
           />
         </div>
 
