@@ -27,16 +27,16 @@ def _repo_root() -> Path:
 
 
 def test_flagging_policy_matches_code() -> None:
-    """Frozen policy v1.0 JSON must equal the code that implements it.
+    """Frozen policy v2.0 JSON must equal the code that implements it.
 
     The JSON artifact is the citable record; FLAGGING_POLICY is what runs.
     Any drift between them is a policy defect, so this test fails on drift.
     """
     artifact = json.loads(
-        (_repo_root() / "docs" / "policies" / "flagging-policy-v1.0.json")
+        (_repo_root() / "docs" / "policies" / "flagging-policy-v2.0.json")
         .read_text(encoding="utf-8")
     )
-    assert artifact["version"] == FLAGGING_POLICY_VERSION == "1.0"
+    assert artifact["version"] == FLAGGING_POLICY_VERSION == "2.0"
     assert artifact["status"] == "FROZEN"
     assert artifact["calibration_status"] == FLAGGING_POLICY_STATUS
     assert artifact["science_revision_short"] == "006d4cd"
@@ -65,6 +65,23 @@ def test_flagging_policy_matches_code() -> None:
     assert candidate_signature.parameters["background_window_pixels"].default == candidate_params["background_window_pixels"]["value"]
 
 
+def test_flagging_policy_v1_frozen_unchanged() -> None:
+    """Policy v1.0 is frozen: its file must still record 10 px and FROZEN.
+
+    A frozen version is never edited in place. If this fails, v1.0 was
+    rewritten instead of superseded by v2.0.
+    """
+    artifact = json.loads(
+        (_repo_root() / "docs" / "policies" / "flagging-policy-v1.0.json")
+        .read_text(encoding="utf-8")
+    )
+    assert artifact["version"] == "1.0"
+    assert artifact["status"] == "FROZEN"
+    assert artifact["calibration_status"] == "UNCALIBRATED_EXPLORATORY"
+    screen_params = artifact["screens"]["aoi_wide_displacement_screen"]["parameters"]
+    assert screen_params["minimum_component_pixels"]["value"] == 10
+
+
 def test_screen_summary_records_flagging_policy(tmp_path: Path) -> None:
     """A test run's output must reference the policy by name and version."""
     rows = [
@@ -76,9 +93,9 @@ def test_screen_summary_records_flagging_policy(tmp_path: Path) -> None:
     )
     policy = result["flagging_policy"]
     assert policy["name"] == "SARGuardian Flagging Policy"
-    assert policy["version"] == "1.0"
+    assert policy["version"] == "2.0"
     assert policy["status"] == "UNCALIBRATED_EXPLORATORY"
-    assert result["method"]["policy_version"] == "1.0"
+    assert result["method"]["policy_version"] == "2.0"
 
 
 def _write_goff(
@@ -449,7 +466,7 @@ def test_calibration_report_marks_uncalibrated_without_control() -> None:
     from calibration.calibrate_flagging import calibration_report, evaluate_threshold_set
 
     report = calibration_report(
-        policy_version="1.0", science_revision="006d4cd",
+        policy_version="2.0", science_revision="006d4cd",
         control=None, positive=None, positive_floors=None,
         sensitivity=None, target_components=None,
         control_job=None, positive_job=None,
@@ -470,6 +487,87 @@ def test_calibration_report_marks_uncalibrated_without_control() -> None:
         {"candidate_components": 2, "run_status": "EXPLORATORY_RANKING_ONLY"},
         target_components=0,
     )["calibrated"] is False
+
+
+def _real_shaped_positive_summary() -> dict:
+    """A screen summary shaped like real run output (run #16).
+
+    The top-level status is COMPLETED_EXPLORATORY_RANKING while the
+    per-series status is EXPLORATORY_RANKING_ONLY. That is the shape the
+    C4 check used to reject.
+    """
+    return {
+        "status": "COMPLETED_EXPLORATORY_RANKING",
+        "flagging_policy": {"version": "2.0", "status": "UNCALIBRATED_EXPLORATORY"},
+        "series": [
+            {
+                "series_id": "GOFF_PR_P05023_A098_F016_BW4000_SH",
+                "status": "EXPLORATORY_RANKING_ONLY",
+                "persistent_pixels_after_direction_gate": 120,
+                "candidate_components": 3,
+                "valid_union_pixels": 5000,
+                "aoi_grid_pixels": 149164,
+            },
+            {
+                "series_id": "GOFF_PR_P05023_D048_F074_BW2000_SH",
+                "status": "INSUFFICIENT_TEMPORAL_SUPPORT",
+                "persistent_pixels_after_direction_gate": 0,
+                "candidate_components": 0,
+                "valid_union_pixels": 0,
+                "aoi_grid_pixels": 149164,
+            },
+        ],
+    }
+
+
+def test_c4_accepts_real_top_level_status_with_exploratory_series() -> None:
+    """C4 must pass for a real-shaped positive summary (the v2.0 C4 fix).
+
+    Before the fix, evaluate_threshold_set and calibration_report required
+    the positive run status to equal EXPLORATORY_RANKING_ONLY, which is the
+    per-series status; real screen output carries the top-level status
+    COMPLETED_EXPLORATORY_RANKING, so C4 could never be PASS from the code.
+    """
+    from calibration.calibrate_flagging import (
+        calibration_report,
+        control_metrics,
+        evaluate_threshold_set,
+    )
+
+    positive = control_metrics(_real_shaped_positive_summary(), label="positive")
+    assert positive["run_status"] == "COMPLETED_EXPLORATORY_RANKING"
+    assert positive["candidate_components"] == 3
+    control = {"candidate_components": 0, "run_status": "COMPLETED_EXPLORATORY_RANKING"}
+    evaluation = evaluate_threshold_set(control, positive, target_components=0)
+    assert evaluation["criterion_c4_pass"] is True
+    assert evaluation["calibrated"] is True
+
+    report = calibration_report(
+        policy_version="2.0", science_revision="006d4cd",
+        control=control, positive=positive, positive_floors={"detect_floor_mm_day": {"n": 1}},
+        sensitivity=None, target_components=0,
+        control_job={"job_id": "control"}, positive_job={"job_id": "positive"},
+    )
+    assert report["criteria"]["C4"]["status"] == "PASS"
+
+
+def test_c4_rejects_completed_status_without_exploratory_series() -> None:
+    """A COMPLETED top-level status alone is not retention (C4 fix guard).
+
+    The fix accepts the top-level status only when at least one series is
+    EXPLORATORY_RANKING_ONLY; a run whose series all lack temporal support
+    retains nothing, even with a completed top-level status.
+    """
+    from calibration.calibrate_flagging import control_metrics, evaluate_threshold_set
+
+    summary = _real_shaped_positive_summary()
+    summary["series"][0]["status"] = "INSUFFICIENT_TEMPORAL_SUPPORT"
+    positive = control_metrics(summary, label="positive")
+    assert positive["candidate_components"] == 3  # components still counted
+    control = {"candidate_components": 0, "run_status": "COMPLETED_EXPLORATORY_RANKING"}
+    evaluation = evaluate_threshold_set(control, positive, target_components=0)
+    assert evaluation["criterion_c4_pass"] is False
+    assert evaluation["calibrated"] is False
 
 
 def test_propose_control_polygons_synthetic() -> None:

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Flagging-threshold calibration machinery (flagging policy v1.0, section 6).
+"""Flagging-threshold calibration machinery (flagging policy v2.0, section 6).
 
 This module measures, compares and reports. It does not invent data:
 every number it returns comes from a screen summary, a stored product
@@ -177,6 +177,32 @@ def control_metrics(
     }
 
 
+def _positive_retained(positive: dict[str, Any]) -> bool:
+    """Whether the positive control counts as retained (criterion C4).
+
+    A real screen summary carries the top-level status
+    COMPLETED_EXPLORATORY_RANKING while the per-series status is
+    EXPLORATORY_RANKING_ONLY, so requiring the top-level status to equal
+    EXPLORATORY_RANKING_ONLY can never pass on real output. Retention holds
+    when the positive control flags at least one component and either the
+    recorded run status is EXPLORATORY_RANKING_ONLY (synthetic and legacy
+    summaries) or the top-level status is COMPLETED_EXPLORATORY_RANKING
+    with at least one series EXPLORATORY_RANKING_ONLY. A completed
+    top-level status with no exploratory series retains nothing.
+    """
+    if int(positive.get("candidate_components") or 0) < 1:
+        return False
+    if positive.get("run_status") == "EXPLORATORY_RANKING_ONLY":
+        return True
+    if positive.get("run_status") != "COMPLETED_EXPLORATORY_RANKING":
+        return False
+    per_series = positive.get("per_series") or []
+    return any(
+        isinstance(item, dict) and item.get("status") == "EXPLORATORY_RANKING_ONLY"
+        for item in per_series
+    )
+
+
 def evaluate_threshold_set(
     control: dict[str, Any],
     positive: dict[str, Any],
@@ -187,16 +213,13 @@ def evaluate_threshold_set(
 
     C3 passes when the control flags at most ``target_components``
     components. C4 passes when the positive control still flags (at least
-    one component, run status EXPLORATORY_RANKING_ONLY). A set that passes
-    only one side is not calibrated.
+    one component, retained per :func:`_positive_retained`). A set that
+    passes only one side is not calibrated.
     """
     control_components = int(control.get("candidate_components") or 0)
     positive_components = int(positive.get("candidate_components") or 0)
     c3 = control_components <= target_components
-    c4 = (
-        positive_components >= 1
-        and positive.get("run_status") == "EXPLORATORY_RANKING_ONLY"
-    )
+    c4 = _positive_retained(positive)
     return {
         "target_components": target_components,
         "control_components": control_components,
@@ -293,9 +316,7 @@ def calibration_report(
         "C4": {
             "status": (
                 "PASS"
-                if positive is not None
-                and int(positive.get("candidate_components") or 0) >= 1
-                and positive.get("run_status") == "EXPLORATORY_RANKING_ONLY"
+                if positive is not None and _positive_retained(positive)
                 else "PARTIAL" if positive_job is not None
                 else "NOT_RUN"
             ),
@@ -318,7 +339,7 @@ def calibration_report(
         "C7": {
             "status": "PASS",
             "evidence": (
-                "Policy v1.0 matches a fresh read of run_aoi_wide_screen "
+                f"Policy v{policy_version} matches a fresh read of run_aoi_wide_screen "
                 "and build_aoi_spatial_candidate_report on "
                 f"{science_revision}; enforced by test_flagging_policy_matches_code."
             ),
@@ -337,14 +358,14 @@ def calibration_report(
         "rerun_requirements": [
             "Control run: one Find Displacements Stage 1 job per approved "
             "control polygon, same dates (2026-06-20 to 2026-08-23), same "
-            "product types, same pinned science revision, policy v1.0 "
+            "product types, same pinned science revision, policy v2.0 "
             "parameters. Retain screen-summary.json and "
             "persistent_candidate_mask.tif per control, with run status.",
             "Positive-control re-run: the Langtang job configuration "
             "(AOI POLYGON((85.389754 28.359011, 85.20436 28.188479, "
             "85.402114 28.081909, 85.731704 28.189689, 85.690505 28.296152, "
             "85.389754 28.359011)), 2026-06-20 to 2026-08-23) under policy "
-            "v1.0 on 006d4cd, with its screen mask stored in Supabase "
+            "v2.0 on 006d4cd, with its screen mask stored in Supabase "
             "alongside the job (the historical job's mask is not in the "
             "database).",
             "Reproducibility pair (C6): a second run of the control on the "
@@ -370,7 +391,7 @@ def main() -> int:
                         help="JSON list of per-product stats rows")
     parser.add_argument("--pixel-area-m2", type=float, default=None)
     parser.add_argument("--target-components", type=int, default=None)
-    parser.add_argument("--policy-version", default="1.0")
+    parser.add_argument("--policy-version", default="2.0")
     parser.add_argument("--science-revision", default="006d4cd")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()

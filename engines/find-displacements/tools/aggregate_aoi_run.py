@@ -651,6 +651,14 @@ def aggregate(args: argparse.Namespace) -> dict[str, Any]:
     # and measures velocity only inside them, with uncertainty mandatory.
     # A Stage 2 failure is a pipeline failure (the summary becomes PARTIAL);
     # zero flagged polygons is not a failure and measures nothing.
+    # The flagging policy version comes from the Stage 1 screen output, so a
+    # run records the policy that actually flagged its polygons. It is read
+    # before the try so the Stage 2 failure record below carries the same
+    # version; "1.0" is only the fallback for a screen summary that carries
+    # no version at all (pre-version outputs).
+    policy_version = str(
+        (aoi_wide_screen.get("flagging_policy") or {}).get("version") or "1.0"
+    )
     try:
         repo_root = str(Path(__file__).resolve().parents[1])
         if repo_root not in sys.path:
@@ -661,9 +669,6 @@ def aggregate(args: argparse.Namespace) -> dict[str, Any]:
             flagged_features = json.loads(screen_geojson.read_text(encoding="utf-8")).get("features") or []
         else:
             flagged_features = []
-        policy_version = str(
-            (aoi_wide_screen.get("flagging_policy") or {}).get("version") or "1.0"
-        )
         if screen_geojson.is_file():
             stage2 = run_stage2(
                 flagged_features, result_rows, out,
@@ -695,7 +700,7 @@ def aggregate(args: argparse.Namespace) -> dict[str, Any]:
             "schema_version": "sarguardian-find-displacements-stage2-flagged-velocity/1.0",
             "status": "FAILED",
             "contract_version": "1.0",
-            "flagging_policy_version": "1.0",
+            "flagging_policy_version": policy_version,
             "science_revision": str(manifest.get("science_commit") or ""),
             "polygons": [],
             "error": type(exc).__name__ + ":" + str(exc)[:350],
