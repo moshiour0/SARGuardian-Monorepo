@@ -142,6 +142,119 @@
   border: 2px solid #38bdf8;
 }
 
+.flagged-wkt {
+  margin-top: 14px;
+  border-top: 1px solid var(--sg-border);
+  padding-top: 14px;
+}
+
+.flagged-wkt h2 {
+  margin: 0 0 8px;
+  font-family: Manrope, 'DM Sans', sans-serif;
+  font-size: 19px;
+}
+
+.flagged-wkt > p {
+  color: var(--sg-muted);
+  font-size: 14px;
+  line-height: 1.55;
+  margin: 0 0 12px;
+}
+
+.flagged-wkt-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+@media (max-width: 900px) {
+  .flagged-wkt-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.flagged-wkt-block {
+  border: 1px solid var(--sg-border);
+  border-radius: 10px;
+  padding: 12px;
+}
+
+.flagged-wkt-block.is-target {
+  border-color: rgba(247, 198, 107, 0.6);
+}
+
+.flagged-wkt-block.is-reference {
+  border-color: rgba(56, 189, 248, 0.6);
+}
+
+.flagged-wkt-block h3 {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+
+.flagged-wkt-block label {
+  display: block;
+  color: var(--sg-muted);
+  font-size: 14px;
+  margin-bottom: 6px;
+}
+
+.flagged-wkt-block textarea {
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--sg-control);
+  color: var(--sg-text);
+  border: 1px solid var(--sg-border);
+  border-radius: 8px;
+  padding: 9px 10px;
+  font: 13px/1.5 ui-monospace, 'SF Mono', Menlo, monospace;
+  resize: vertical;
+}
+
+.flagged-wkt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.flagged-wkt-actions button {
+  border: 1px solid var(--sg-border);
+  background: var(--sg-control);
+  color: var(--sg-text);
+  border-radius: 999px;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+
+.flagged-wkt-actions button:hover {
+  border-color: var(--sg-accent);
+}
+
+.flagged-wkt-error {
+  color: #ff9a68;
+  font-size: 14px;
+  line-height: 1.55;
+  margin: 8px 0 0;
+}
+
+.flagged-wkt-note {
+  color: var(--sg-muted);
+  font-size: 13px;
+  line-height: 1.55;
+  margin: 8px 0 0;
+}
+
+.flagged-wkt-applied {
+  font-size: 13px;
+  color: var(--sg-muted);
+}
+
+.flagged-wkt-applied code {
+  font-size: 12px;
+  word-break: break-all;
+}
+
 .flagged-select-row {
   display: flex;
   flex-wrap: wrap;

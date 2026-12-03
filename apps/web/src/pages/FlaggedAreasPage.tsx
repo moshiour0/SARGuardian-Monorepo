@@ -18,6 +18,12 @@ import {
   type LonLat,
 } from '../flaggedAreas/flaggedAreaMath';
 import { flaggedAreasMapOptions, flaggedPolygonStyle } from '../flaggedAreas/flaggedAreaMap';
+import {
+  DETACHMENT_AREA_WKT,
+  STABLE_GROUND_CONTROL_01_WKT,
+  STABLE_GROUND_CONTROL_02_WKT,
+} from '../flaggedAreas/predefinedAreas';
+import { formatWktPolygon, parseWktPolygon } from '../flaggedAreas/wktPolygon';
 import './FlaggedAreasPage.css';
 
 const data = rawData as unknown as FlaggedAreasFile;
@@ -69,6 +75,8 @@ export function AreaResultPanel({
   aggregate,
   verdict,
   closed,
+  source = 'drawn',
+  appliedWkt = null,
 }: {
   title: string;
   intro: string;
@@ -77,8 +85,20 @@ export function AreaResultPanel({
   /** True once the area has been drawn and closed. A closed area that
    * holds nothing must say so, not fall back to the pre-draw prompt. */
   closed: boolean;
+  /** 'pasted' when the area came from a WKT paste: the wording then says
+   * "the polygon you pasted" instead of "the area you drew". */
+  source?: 'drawn' | 'pasted';
+  /** The exact WKT being measured, shown back so the researcher sees
+   * what the number rests on. Only set when source is 'pasted'. */
+  appliedWkt?: string | null;
 }) {
   const pooled = aggregate.pooled;
+  const areaWords = source === 'pasted' ? 'the polygon you pasted' : 'the area you drew';
+  const appliedWktLine = appliedWkt ? (
+    <p className="flagged-wkt-applied">
+      Measuring exactly this polygon: <code>{appliedWkt}</code>
+    </p>
+  ) : null;
   if (!pooled && aggregate.polygonCount === 0) {
     if (closed) {
       return (
@@ -86,9 +106,10 @@ export function AreaResultPanel({
           <h2>{title}</h2>
           <VerdictBadge verdict={verdict} />
           <p>
-            No measured flagged area falls inside the area you drew, so there is nothing to measure here. Try a
-            larger area, or one that covers a flagged area on the map.
+            No measured flagged area falls inside {areaWords}, so there is nothing to measure here. Try a
+            larger {source === 'pasted' ? 'polygon' : 'area'}, or one that covers a flagged area on the map.
           </p>
+          {appliedWktLine}
         </section>
       );
     }
@@ -106,11 +127,13 @@ export function AreaResultPanel({
           <h2>{title}</h2>
           <VerdictBadge verdict={verdict} />
           <p>
-            The area you drew holds {aggregate.invalidPolygonCount} flagged area
+            {source === 'pasted' ? 'The polygon you pasted holds' : 'The area you drew holds'}{' '}
+            {aggregate.invalidPolygonCount} flagged area
             {aggregate.invalidPolygonCount === 1 ? '' : 's'}, but none of {aggregate.invalidPolygonCount === 1 ? 'it has' : 'them have'} a
             measured velocity, so there is nothing to show. That is not the same as zero movement — it means nothing was
             measured here.
           </p>
+          {appliedWktLine}
         </section>
       );
     }
@@ -119,10 +142,12 @@ export function AreaResultPanel({
         <h2>{title}</h2>
         <VerdictBadge verdict={verdict} />
         <p>
-          The area you drew holds {aggregate.measuredPolygonCount} measured flagged area
+          {source === 'pasted' ? 'The polygon you pasted holds' : 'The area you drew holds'}{' '}
+          {aggregate.measuredPolygonCount} measured flagged area
           {aggregate.measuredPolygonCount === 1 ? '' : 's'}, but none of their pairs produced a rate, so there is
           nothing to show. That is not the same as zero movement — it means nothing was measured here.
         </p>
+        {appliedWktLine}
       </section>
     );
   }
@@ -139,7 +164,67 @@ export function AreaResultPanel({
         a window-average rate over the pairs used, not an instant speed.
       </p>
       <p className="flagged-counts">{countsLine(aggregate)}</p>
+      {appliedWktLine}
       <p>{verdict.explanation}</p>
+    </section>
+  );
+}
+
+/**
+ * One WKT input block: a textarea, an apply button and pre-fill buttons
+ * for one role (target or reference). The block only collects and applies
+ * text — the measurement itself is the same aggregation the drawn areas
+ * use, driven by the ring state in FlaggedAreasPage.
+ */
+function WktInputBlock({
+  role,
+  title,
+  text,
+  error,
+  prefill,
+  note,
+  onTextChange,
+  onApply,
+  onPrefill,
+}: {
+  role: DrawRole;
+  title: string;
+  text: string;
+  error: string;
+  prefill: { label: string; wkt: string }[];
+  note: string;
+  onTextChange: (text: string) => void;
+  onApply: () => void;
+  onPrefill: (wkt: string) => void;
+}) {
+  return (
+    <section className={`flagged-wkt-block is-${role}`} aria-label={title}>
+      <h3>{title}</h3>
+      <label htmlFor={`flagged-wkt-${role}`}>Paste the {role === 'target' ? 'target' : 'reference'} polygon (WKT)</label>
+      <textarea
+        id={`flagged-wkt-${role}`}
+        value={text}
+        onChange={(event) => onTextChange(event.target.value)}
+        placeholder="POLYGON((85.54 28.27, 85.55 28.27, 85.55 28.28, 85.54 28.28, 85.54 28.27))"
+        rows={3}
+        spellCheck={false}
+      />
+      <div className="flagged-wkt-actions">
+        <button type="button" onClick={onApply}>
+          Use this polygon
+        </button>
+        {prefill.map((item) => (
+          <button key={item.label} type="button" onClick={() => onPrefill(item.wkt)}>
+            {item.label}
+          </button>
+        ))}
+      </div>
+      {error && (
+        <p className="flagged-wkt-error" role="alert">
+          {error}
+        </p>
+      )}
+      <p className="flagged-wkt-note">{note}</p>
     </section>
   );
 }
@@ -176,6 +261,16 @@ export function FlaggedAreasPage() {
   const [referenceRing, setReferenceRing] = useState<LonLat[]>([]);
   const [referenceClosed, setReferenceClosed] = useState(false);
   const [drawNote, setDrawNote] = useState('');
+  // WKT input: the pasted text and any parse error per role, and whether
+  // the current area came from a paste ('pasted') or from the map
+  // ('drawn'). The panels say "the polygon you pasted" only for 'pasted',
+  // and show the exact WKT being measured.
+  const [wktText, setWktText] = useState<Record<DrawRole, string>>({ target: '', reference: '' });
+  const [wktError, setWktError] = useState<Record<DrawRole, string>>({ target: '', reference: '' });
+  const [areaSource, setAreaSource] = useState<Record<DrawRole, 'drawn' | 'pasted'>>({
+    target: 'drawn',
+    reference: 'drawn',
+  });
 
   const drawingRoleRef = useRef<DrawRole | null>(null);
   drawingRoleRef.current = drawingRole;
@@ -211,6 +306,13 @@ export function FlaggedAreasPage() {
   );
   const selectedHomePooled = selected ? homeSeriesPooled(selected) : null;
   const provenance = data.provenance;
+  // The exact WKT being measured, derived from the live ring so it stays
+  // true even if a pasted polygon is later edited on the map (editing
+  // flips the source back to 'drawn', below). Only shown for pasted areas.
+  const targetAppliedWkt =
+    areaSource.target === 'pasted' && targetClosed ? formatWktPolygon(targetRing) : null;
+  const referenceAppliedWkt =
+    areaSource.reference === 'pasted' && referenceClosed ? formatWktPolygon(referenceRing) : null;
 
   useEffect(() => {
     let active = true;
@@ -414,8 +516,16 @@ export function FlaggedAreasPage() {
             .getArray()
             .map((point) => [Number(point.lng().toFixed(7)), Number(point.lat().toFixed(7))] as LonLat) ?? [];
           if (next.length >= 3) {
-            if (role === 'target') setTargetRing(next);
-            else setReferenceRing(next);
+            // A corner dragged on the map after a paste means the polygon
+            // is no longer exactly what was pasted — it counts as
+            // hand-edited from then on, and the pasted WKT is not shown.
+            if (role === 'target') {
+              setTargetRing(next);
+              setAreaSource((sources) => ({ ...sources, target: 'drawn' }));
+            } else {
+              setReferenceRing(next);
+              setAreaSource((sources) => ({ ...sources, reference: 'drawn' }));
+            }
           }
         };
         const pathObject = overlay.getPath();
@@ -462,6 +572,8 @@ export function FlaggedAreasPage() {
       setReferenceRing([]);
       setReferenceClosed(false);
     }
+    // A hand-drawn area replaces any pasted one.
+    setAreaSource((sources) => ({ ...sources, [role]: 'drawn' }));
     setDrawNote('');
     setDrawingRole(role);
   };
@@ -494,7 +606,45 @@ export function FlaggedAreasPage() {
       setReferenceRing([]);
       setReferenceClosed(false);
     }
+    setAreaSource((sources) => ({ ...sources, [role]: 'drawn' }));
     if (drawingRole === role) setDrawingRole(null);
+  };
+
+  const fitMapToRing = (ring: LonLat[]) => {
+    const instance = mapRef.current;
+    if (!instance || ring.length === 0) return;
+    const bounds = new google.maps.LatLngBounds();
+    ring.forEach(([lng, lat]) => bounds.extend({ lng, lat }));
+    if (!bounds.isEmpty()) instance.fitBounds(bounds, 48);
+  };
+
+  /**
+   * Apply a WKT polygon as the area for one role. A bad paste is rejected
+   * with the parser's error and nothing changes; a good one sets the same
+   * ring state the hand-drawn flow uses, so the overlay, the panels and
+   * the relative movement all run exactly as for a drawn area, and the
+   * map zooms to the polygon. Works without a map too — the measurement
+   * does not need the map, only the fit does.
+   */
+  const applyWkt = (role: DrawRole, text: string) => {
+    const parsed = parseWktPolygon(text);
+    if (!parsed.ok) {
+      setWktError((errors) => ({ ...errors, [role]: parsed.error }));
+      return;
+    }
+    setWktError((errors) => ({ ...errors, [role]: '' }));
+    setWktText((texts) => ({ ...texts, [role]: text }));
+    if (role === 'target') {
+      setTargetRing(parsed.ring);
+      setTargetClosed(true);
+    } else {
+      setReferenceRing(parsed.ring);
+      setReferenceClosed(true);
+    }
+    setAreaSource((sources) => ({ ...sources, [role]: 'pasted' }));
+    if (drawingRole === role) setDrawingRole(null);
+    setDrawNote('');
+    fitMapToRing(parsed.ring);
   };
 
   const drawingVertices = drawingRole === 'target' ? targetRing.length : referenceRing.length;
@@ -586,6 +736,42 @@ export function FlaggedAreasPage() {
             <span>
               <i className="is-reference" /> Stable area to compare with
             </span>
+          </div>
+
+          <div className="flagged-wkt" aria-label="Paste an exact polygon">
+            <h2>Or paste an exact polygon (WKT)</h2>
+            <p>
+              Drawing by hand is never exact. Paste a polygon in WKT format — POLYGON((longitude latitude, ...)) —
+              and the measurement uses exactly that polygon, with the same estimator and the same panels. Drawing
+              still works as before.
+            </p>
+            <div className="flagged-wkt-grid">
+              <WktInputBlock
+                role="target"
+                title="Target area — exact polygon"
+                text={wktText.target}
+                error={wktError.target}
+                prefill={[{ label: 'Langtang detachment area', wkt: DETACHMENT_AREA_WKT }]}
+                note="The paper gives a point, not a polygon: Wang et al. (2026) put the detachment at 28.2801° N, 85.5496° E, 5,308 m. The pre-fill is a 1 km square drawn around that point so it can be measured. Expect no measured area — no flagged polygon covers the detachment (nearest flagged edge 1.26 km away)."
+                onTextChange={(text) => setWktText((texts) => ({ ...texts, target: text }))}
+                onApply={() => applyWkt('target', wktText.target)}
+                onPrefill={(wkt) => applyWkt('target', wkt)}
+              />
+              <WktInputBlock
+                role="reference"
+                title="Reference area — exact polygon"
+                text={wktText.reference}
+                error={wktError.reference}
+                prefill={[
+                  { label: 'Stable-ground control 01', wkt: STABLE_GROUND_CONTROL_01_WKT },
+                  { label: 'Stable-ground control 02', wkt: STABLE_GROUND_CONTROL_02_WKT },
+                ]}
+                note="Measured stable ground from the calibration runs: control 02 (2.543 km², 4,304 m from the nearest scar edge) flagged nothing in run #18; control 01 sits closer to the scar and flagged one 11 px component in run #17. Either way, expect no reference rate — stable ground holds no measured flagged area, and that is what quiet ground looks like."
+                onTextChange={(text) => setWktText((texts) => ({ ...texts, reference: text }))}
+                onApply={() => applyWkt('reference', wktText.reference)}
+                onPrefill={(wkt) => applyWkt('reference', wkt)}
+              />
+            </div>
           </div>
         </div>
 
@@ -730,18 +916,22 @@ export function FlaggedAreasPage() {
 
           <AreaResultPanel
             title="Area you want to measure"
-            intro="Draw the area you want to measure on the map. The velocity is pooled from the flagged areas whose centre falls inside what you draw, using the same Stage 2 estimator."
+            intro="Draw the area you want to measure on the map, or paste its exact polygon (WKT) below the map. The velocity is pooled from the flagged areas whose centre falls inside it, using the same Stage 2 estimator."
             aggregate={targetAggregate}
             verdict={targetVerdict}
             closed={targetClosed}
+            source={areaSource.target}
+            appliedWkt={targetAppliedWkt}
           />
 
           <AreaResultPanel
             title="Stable area to compare it with"
-            intro="Draw a stable area to compare it with. Your reference area is not verified stable ground — it is the area you chose to compare against. Without it, the target is measured against the rest of the job area."
+            intro="Draw a stable area to compare it with, or paste its exact polygon (WKT) below the map — a control polygon is verified stable ground from the calibration runs. Without it, the target is measured against the rest of the job area."
             aggregate={referenceAggregate}
             verdict={referenceVerdict}
             closed={referenceClosed}
+            source={areaSource.reference}
+            appliedWkt={referenceAppliedWkt}
           />
         </div>
 
@@ -784,6 +974,12 @@ export function FlaggedAreasPage() {
           <p>
             <strong>GUNW</strong> (line-of-sight velocity) is withheld throughout — there is no repeated network to
             build it from. GOFF range and GUNW line-of-sight are never averaged into one number.
+          </p>
+          <p>
+            <strong>Pasting a polygon (WKT)</strong> measures exactly the polygon you typed — same estimator, same
+            panels. The polygon you pasted is shown back in the panel, so you can check the measurement used what
+            you typed. If you drag a corner of a pasted polygon on the map afterwards, it counts as hand-edited from
+            then on.
           </p>
         </section>
 
