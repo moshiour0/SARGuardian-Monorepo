@@ -11,6 +11,7 @@ import rawData from '../data/langtangRun46733755242FlaggedAreas.json';
 import {
   aggregateDrawnArea,
   pointInRing,
+  visiblePolygons,
   type FlaggedAreasFile,
 } from './flaggedAreaMath';
 import {
@@ -18,6 +19,8 @@ import {
   DETACHMENT_POINT,
   STABLE_GROUND_CONTROL_01_WKT,
   STABLE_GROUND_CONTROL_02_WKT,
+  UNOSAT_DETACHMENT_AREA_WKT,
+  UNOSAT_DETACHMENT_CENTROID,
 } from './predefinedAreas';
 import { parseWktPolygon } from './wktPolygon';
 
@@ -97,5 +100,49 @@ describe('pasted-polygon measurement flow', () => {
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(result.error).toContain('not closed');
+  });
+});
+
+describe('UNOSAT possible-detachment pre-fill', () => {
+  it('parses to the 33-corner outline from UNOSAT product 4257, centred where the paper says', () => {
+    // The WKT is the exact outline from the public UNOSAT event
+    // geodatabase (layer UNOSAT_Landsat9_20260826_DetachmentZone), rounded
+    // to 6 decimal places. The paper publishes the area as 1.9568 km²
+    // with centroid 28.28913° N, 85.52132° E; the outline must sit where
+    // the paper says it sits, or the pre-fill measures the wrong ground.
+    const result = parseWktPolygon(UNOSAT_DETACHMENT_AREA_WKT);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.ring).toHaveLength(33);
+    const lons = result.ring.map(([lon]) => lon);
+    const lats = result.ring.map(([, lat]) => lat);
+    expect(Math.min(...lons)).toBeCloseTo(85.510878, 6);
+    expect(Math.max(...lons)).toBeCloseTo(85.529932, 6);
+    expect(Math.min(...lats)).toBeCloseTo(28.282191, 6);
+    expect(Math.max(...lats)).toBeCloseTo(28.295798, 6);
+    expect(pointInRing(UNOSAT_DETACHMENT_CENTROID[0], UNOSAT_DETACHMENT_CENTROID[1], result.ring)).toBe(true);
+  });
+
+  it('holds one measured area in run #16 and returns 10.25 mm/day under both rules', () => {
+    // C023 (18 px, home rate 3.77 mm/day) is the only flagged polygon
+    // whose centroid falls inside the detachment outline, and 18 px
+    // survives the 12-pixel minimum, so the paper pre-fill gives the
+    // same rate under both rules: pooled 10.25 mm/day, 95% interval 9.28
+    // to 11.23, from 7 pairs (2 measured, 5 below the detect floor).
+    for (const rule of ['12px', '10px'] as const) {
+      const result = parseWktPolygon(UNOSAT_DETACHMENT_AREA_WKT);
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      const aggregate = aggregateDrawnArea(visiblePolygons(data.polygons, rule), result.ring);
+      expect(aggregate.polygonCount).toBe(1);
+      expect(aggregate.measuredPolygonCount).toBe(1);
+      expect(aggregate.invalidPolygonCount).toBe(0);
+      expect(aggregate.pooled).not.toBeNull();
+      expect(aggregate.pooled?.rate_mm_day).toBeCloseTo(10.25, 2);
+      expect(aggregate.pooled?.ci_95pct_mm_day[0]).toBeCloseTo(9.28, 2);
+      expect(aggregate.pooled?.ci_95pct_mm_day[1]).toBeCloseTo(11.23, 2);
+      expect(aggregate.pooled?.pair_count).toBe(7);
+      expect(aggregate.counts).toEqual({ measuredPairs: 2, belowFloorPairs: 5, noRatePairs: 5 });
+    }
   });
 });

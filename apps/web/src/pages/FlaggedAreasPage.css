@@ -31,6 +31,50 @@
   line-height: 1.55;
 }
 
+.flagged-rule-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  border: 1px solid var(--sg-border);
+  border-radius: var(--sg-radius);
+  background: var(--sg-panel);
+  padding: 12px 14px;
+  margin-bottom: 16px;
+}
+
+.flagged-rule-label {
+  font-weight: 700;
+  margin-right: 4px;
+}
+
+.flagged-rule-toggle button {
+  border: 1px solid var(--sg-border);
+  background: var(--sg-control);
+  color: var(--sg-text);
+  border-radius: 999px;
+  padding: 9px 16px;
+  cursor: pointer;
+}
+
+.flagged-rule-toggle button:hover {
+  border-color: var(--sg-accent);
+}
+
+.flagged-rule-toggle button.is-active {
+  background: #f7c66b;
+  border-color: #f7c66b;
+  color: #142b3b;
+  font-weight: 700;
+}
+
+.flagged-rule-note {
+  flex-basis: 100%;
+  margin: 2px 0 0;
+  color: var(--sg-muted);
+  line-height: 1.55;
+}
+
 .flagged-map-shell {
   border: 1px solid var(--sg-border);
   border-radius: var(--sg-radius);

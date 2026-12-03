@@ -1,15 +1,22 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { AreaResultPanel } from './FlaggedAreasPage';
+import { AreaResultPanel, FlaggedAreasPage, FlaggingRuleToggle } from './FlaggedAreasPage';
 import {
   flaggedAreasMapOptions,
   flaggedPolygonStyle,
 } from '../flaggedAreas/flaggedAreaMap';
 import {
+  FLAGGING_RULES,
   verdictForDrawnArea,
   type AreaAggregate,
   type FlaggedPolygonRecord,
+  type RuleCounts,
 } from '../flaggedAreas/flaggedAreaMath';
+
+const RULE_COUNTS: Record<'12px' | '10px', RuleCounts> = {
+  '12px': { total: 46, measured: 31, invalid: 15 },
+  '10px': { total: 60, measured: 45, invalid: 15 },
+};
 
 function emptyAggregate(): AreaAggregate {
   return {
@@ -179,5 +186,41 @@ describe('draw map options', () => {
     expect(flaggedAreasMapOptions().disableDoubleClickZoom).toBe(true);
     expect(flaggedAreasMapOptions().center).toEqual({ lat: 28.22, lng: 85.47 });
     expect(flaggedAreasMapOptions().zoom).toBe(11);
+  });
+});
+
+describe('flagging rule toggle', () => {
+  function renderToggle(rule: '12px' | '10px'): string {
+    return renderToStaticMarkup(
+      <FlaggingRuleToggle rule={rule} counts={RULE_COUNTS} onChange={() => {}} />,
+    );
+  }
+
+  it('offers both rules with their counts from the data', () => {
+    const html = renderToggle('12px');
+    expect(html).toContain('12 pixels (calibrated) · 46 flagged, 31 measured');
+    expect(html).toContain('10 pixels (exploratory) · 60 flagged, 45 measured');
+    expect(html).toContain(FLAGGING_RULES['12px'].standingNote);
+    expect(html).not.toContain(FLAGGING_RULES['10px'].standingNote);
+  });
+
+  it('marks the active rule pressed and shows the other rule’s standing note', () => {
+    const html12 = renderToggle('12px');
+    expect(html12).toContain('aria-pressed="true"');
+    const html10 = renderToggle('10px');
+    expect(html10).toContain(FLAGGING_RULES['10px'].standingNote);
+    expect(html10).not.toContain(FLAGGING_RULES['12px'].standingNote);
+  });
+
+  it('opens the full page on 12 px: 46 flagged, D149 hidden, C023 listed', () => {
+    // renderToStaticMarkup runs no effects, so no map loads here — the
+    // header, toggle, list and panels still render, which is what the
+    // default rule pins down.
+    const html = renderToStaticMarkup(<FlaggedAreasPage />);
+    expect(html).toContain('46 flagged areas, 31 measured');
+    expect(html).toContain('12-pixel minimum — calibrated');
+    expect(html).toContain('UNOSAT detachment outline (paper)');
+    expect(html).toContain('GOFF_PR_P05023_A098_F016_BW4000_SH-C023');
+    expect(html).not.toContain('GOFF_PR_P05023_D149_F074_BW2000_SH-C001');
   });
 });
