@@ -28,6 +28,67 @@
 
 export type LonLat = [number, number];
 
+/**
+ * The flagging rule the page shows. Both rules read the same run #16
+ * data file (policy v1.0, 60 polygons); the rule only decides which
+ * polygons are shown and measured, by their pixel count — the screen's
+ * minimum_component_pixels. 12 px is the calibrated rule (policy v2.0,
+ * C1–C7 PASS under the calibration re-runs); 10 px is the exploratory
+ * rule the run was flagged under (policy v1.0: one 11 px false positive
+ * on stable ground, measured false-positive rate 0.18/km²).
+ */
+export type FlaggingRule = '12px' | '10px';
+
+/** The rule the page opens on. One line: flip this to '10px' and the
+ *  page opens on the exploratory rule instead. */
+export const DEFAULT_FLAGGING_RULE: FlaggingRule = '12px';
+
+export type FlaggingRuleDetail = {
+  minPixels: number;
+  shortLabel: string;
+  longLabel: string;
+  /** What the visitor is told about this rule's standing. */
+  standingNote: string;
+};
+
+export const FLAGGING_RULES: Record<FlaggingRule, FlaggingRuleDetail> = {
+  '12px': {
+    minPixels: 12,
+    shortLabel: '12 pixels (calibrated)',
+    longLabel: '12-pixel minimum — calibrated',
+    standingNote:
+      'Calibrated rule (policy v2.0): the calibration re-runs flagged nothing on 5.576 km² of stable ground — false-positive rate 0/km². 14 small areas from this run are hidden.',
+  },
+  '10px': {
+    minPixels: 10,
+    shortLabel: '10 pixels (exploratory)',
+    longLabel: '10-pixel minimum — exploratory',
+    standingNote:
+      'Exploratory rule (policy v1.0, the rule this run was flagged under): the calibration flagged one 11-pixel patch on stable ground — measured false-positive rate 0.18/km². The extra areas are review candidates, not confirmed movement.',
+  },
+};
+
+export type RuleCounts = { total: number; measured: number; invalid: number };
+
+/** The polygons this rule shows: those at or above its minimum size. */
+export function visiblePolygons(
+  polygons: FlaggedPolygonRecord[],
+  rule: FlaggingRule,
+): FlaggedPolygonRecord[] {
+  const minPixels = FLAGGING_RULES[rule].minPixels;
+  return polygons.filter((polygon) => polygon.pixels_approx >= minPixels);
+}
+
+/** Header counts for one rule, computed from the data — not hard-coded. */
+export function ruleCounts(polygons: FlaggedPolygonRecord[], rule: FlaggingRule): RuleCounts {
+  const visible = visiblePolygons(polygons, rule);
+  return {
+    total: visible.length,
+    measured: visible.filter((polygon) => polygon.status === 'MEASURED').length,
+    invalid: visible.filter((polygon) => polygon.status === 'INVALID_FLAGGED_POLYGON').length,
+  };
+}
+
 export type PairRateInput = {
   rate_mm_day: number;
   standard_error_mm_day: number;

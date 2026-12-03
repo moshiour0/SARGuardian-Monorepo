@@ -3,6 +3,8 @@ import { importLibrary } from '@googlemaps/js-api-loader';
 import { configureGoogleMaps } from '../googleMapsLoader';
 import rawData from '../data/langtangRun46733755242FlaggedAreas.json';
 import {
+  DEFAULT_FLAGGING_RULE,
+  FLAGGING_RULES,
   aggregateDrawnArea,
   countsLine,
   formatCmYear,
@@ -11,17 +13,22 @@ import {
   homeSeriesPooled,
   isImplausibleRate,
   relativeMovement,
+  ruleCounts,
   verdictForDrawnArea,
+  visiblePolygons,
   type AreaAggregate,
   type AreaVerdict,
   type FlaggedAreasFile,
+  type FlaggingRule,
   type LonLat,
+  type RuleCounts,
 } from '../flaggedAreas/flaggedAreaMath';
 import { flaggedAreasMapOptions, flaggedPolygonStyle } from '../flaggedAreas/flaggedAreaMap';
 import {
   DETACHMENT_AREA_WKT,
   STABLE_GROUND_CONTROL_01_WKT,
   STABLE_GROUND_CONTROL_02_WKT,
+  UNOSAT_DETACHMENT_AREA_WKT,
 } from '../flaggedAreas/predefinedAreas';
 import { formatWktPolygon, parseWktPolygon } from '../flaggedAreas/wktPolygon';
 import './FlaggedAreasPage.css';
@@ -67,6 +74,43 @@ function sameRing(first: LonLat[], second: LonLat[]): boolean {
 
 function VerdictBadge({ verdict }: { verdict: AreaVerdict }) {
   return <p className={`flagged-verdict is-${verdict.kind}`} role="status">{verdict.headline}</p>;
+}
+
+/**
+ * The flagging-rule switch. Both rules read the same run #16 data; the
+ * rule only decides which polygons are shown and measured, by their
+ * pixel count. The counts come from the data, so they cannot drift from
+ * what the map shows. Kept as its own component so the two states can be
+ * rendered and checked without a map.
+ */
+export function FlaggingRuleToggle({
+  rule,
+  counts,
+  onChange,
+}: {
+  rule: FlaggingRule;
+  counts: Record<FlaggingRule, RuleCounts>;
+  onChange: (rule: FlaggingRule) => void;
+}) {
+  const order: FlaggingRule[] = ['12px', '10px'];
+  return (
+    <div className="flagged-rule-toggle" role="group" aria-label="Flagging rule">
+      <span className="flagged-rule-label">Flagging rule:</span>
+      {order.map((option) => (
+        <button
+          key={option}
+          type="button"
+          aria-pressed={rule === option}
+          className={rule === option ? 'is-active' : ''}
+          onClick={() => onChange(option)}
+        >
+          {FLAGGING_RULES[option].shortLabel} · {counts[option].total} flagged,{' '}
+          {counts[option].measured} measured
+        </button>
+      ))}
+      <p className="flagged-rule-note">{FLAGGING_RULES[rule].standingNote}</p>
+    </div>
+  );
 }
 
 export function AreaResultPanel({
@@ -255,6 +299,30 @@ export function FlaggedAreasPage() {
   const [map, setMap] = useState<google.maps.Map | null>(null);
   const [mapError, setMapError] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  // Which flagging rule the page shows. Both rules read the same run #16
+  // data; the rule only filters by pixel count. The default is the
+  // calibrated 12-pixel rule (DEFAULT_FLAGGING_RULE, one line to flip).
+  const [flaggingRule, setFlaggingRule] = useState<FlaggingRule>(DEFAULT_FLAGGING_RULE);
+  const visible = useMemo(() => visiblePolygons(data.polygons, flaggingRule), [flaggingRule]);
+  const counts = useMemo(
+    () => ({
+      '12px': ruleCounts(data.polygons, '12px'),
+      '10px': ruleCounts(data.polygons, '10px'),
+    }),
+    [],
+  );
+  const shownCounts = counts[flaggingRule];
+
+  /** Switching rules hides polygons below the new minimum; a selected
+   *  polygon that disappears must not stay selected with no outline. */
+  const changeFlaggingRule = (rule: FlaggingRule) => {
+    setFlaggingRule(rule);
+    setSelectedId((current) => {
+      if (!current) return current;
+      const next = visiblePolygons(data.polygons, rule);
+      return next.some((polygon) => polygon.candidate_id === current) ? current : null;
+    });
+  };
   const [drawingRole, setDrawingRole] = useState<DrawRole | null>(null);
   const [targetRing, setTargetRing] = useState<LonLat[]>([]);
   const [targetClosed, setTargetClosed] = useState(false);
@@ -281,16 +349,16 @@ export function FlaggedAreasPage() {
 
   const aoiRing = useMemo(() => parseAoiWkt(data.aoi_wkt), []);
   const selected = useMemo(
-    () => data.polygons.find((polygon) => polygon.candidate_id === selectedId) ?? null,
-    [selectedId],
+    () => visible.find((polygon) => polygon.candidate_id === selectedId) ?? null,
+    [selectedId, visible],
   );
   const targetAggregate = useMemo(
-    () => aggregateDrawnArea(data.polygons, targetClosed ? targetRing : null),
-    [targetRing, targetClosed],
+    () => aggregateDrawnArea(visible, targetClosed ? targetRing : null),
+    [visible, targetRing, targetClosed],
   );
   const referenceAggregate = useMemo(
-    () => aggregateDrawnArea(data.polygons, referenceClosed ? referenceRing : null),
-    [referenceRing, referenceClosed],
+    () => aggregateDrawnArea(visible, referenceClosed ? referenceRing : null),
+    [visible, referenceRing, referenceClosed],
   );
   const targetVerdict = useMemo(
     () => verdictForDrawnArea(targetAggregate, referenceClosed ? referenceAggregate : null),
@@ -373,7 +441,7 @@ export function FlaggedAreasPage() {
     const listeners: google.maps.MapsEventListener[] = [];
     const hitOverlays = new Map<string, google.maps.Polygon[]>();
     const hitListeners: google.maps.MapsEventListener[] = [];
-    for (const polygon of data.polygons) {
+    for (const polygon of visible) {
       const created: google.maps.Polygon[] = [];
       const hitCreated: google.maps.Polygon[] = [];
       for (const ring of polygon.geometry.coordinates) {
@@ -416,10 +484,10 @@ export function FlaggedAreasPage() {
       aoi.setMap(null);
       aoiOverlayRef.current = null;
     };
-  }, [map, aoiRing]);
+  }, [map, aoiRing, visible]);
 
   useEffect(() => {
-    for (const polygon of data.polygons) {
+    for (const polygon of visible) {
       const overlays = flaggedOverlaysRef.current.get(polygon.candidate_id) ?? [];
       for (const overlay of overlays) {
         overlay.setOptions(
@@ -435,7 +503,7 @@ export function FlaggedAreasPage() {
         overlay.setOptions({ clickable });
       }
     }
-  }, [selectedId, drawingRole]);
+  }, [selectedId, drawingRole, visible]);
 
   useEffect(() => {
     if (!map) return undefined;
@@ -658,16 +726,21 @@ export function FlaggedAreasPage() {
           <h1>Flagged areas — what moved, and how fast</h1>
           <p>
             Run #16 · {formatWindow(provenance.window.start_date, provenance.window.end_date)} · science{' '}
-            {provenance.science_revision_short} · flagging policy v1.0 · 60 flagged areas, 45 measured, 15 without a
-            velocity.
+            {provenance.science_revision_short} · flagging policy v1.0 data · {shownCounts.total} flagged areas,{' '}
+            {shownCounts.measured} measured, {shownCounts.invalid} without a velocity — showing the{' '}
+            {FLAGGING_RULES[flaggingRule].longLabel} rule.
           </p>
         </header>
 
+        <FlaggingRuleToggle rule={flaggingRule} counts={counts} onChange={changeFlaggingRule} />
+
         <div className="flagged-honesty" role="note">
-          <strong>Read this first — exploratory result, not a confirmed finding.</strong> The flagging thresholds are
-          not calibrated. These 60 areas are review candidates, not confirmed displacement, and movement is not
-          confirmed for this run. GUNW velocity is withheld for every area. The detachment area is not covered — the
-          nearest flagged edge is 1.26 km away.
+          <strong>Read this first — exploratory result, not a confirmed finding.</strong>{' '}
+          {flaggingRule === '12px'
+            ? `The 12-pixel rule is calibrated — the calibration re-runs flagged nothing on stable ground — but these ${shownCounts.total} areas are still review candidates, not confirmed displacement, and movement is not confirmed for this run.`
+            : `The 10-pixel rule is not calibrated — it flagged one 11-pixel patch on stable ground in the calibration runs. These ${shownCounts.total} areas are review candidates, not confirmed displacement, and movement is not confirmed for this run.`}{' '}
+          GUNW velocity is withheld for every area. The published detachment point (Wang et al. 2026) is not covered
+          — the nearest flagged edge is 1.26 km away.
         </div>
 
         <div className="flagged-map-shell">
@@ -751,8 +824,11 @@ export function FlaggedAreasPage() {
                 title="Target area — exact polygon"
                 text={wktText.target}
                 error={wktError.target}
-                prefill={[{ label: 'Langtang detachment area', wkt: DETACHMENT_AREA_WKT }]}
-                note="The paper gives a point, not a polygon: Wang et al. (2026) put the detachment at 28.2801° N, 85.5496° E, 5,308 m. The pre-fill is a 1 km square drawn around that point so it can be measured. Expect no measured area — no flagged polygon covers the detachment (nearest flagged edge 1.26 km away)."
+                prefill={[
+                  { label: 'Langtang detachment area', wkt: DETACHMENT_AREA_WKT },
+                  { label: 'UNOSAT detachment outline (paper)', wkt: UNOSAT_DETACHMENT_AREA_WKT },
+                ]}
+                note="Two detachment pre-fills, and they are different ground. The Langtang detachment area is a 1 km square around the published point (Wang et al. 2026: 28.2801° N, 85.5496° E, 5,308 m) — the paper gives a point, not a polygon. Expect no measured area there: no flagged polygon covers it (nearest flagged edge 1.26 km away). The UNOSAT detachment outline is the mapped detachment from Kutoğlu et al. (2026), Remote Sensing 18(21), 3727: in this run it holds one measured area and returns about 10.25 mm/day. The paper itself reports +24.85 mm eastward and −19.03 mm vertical over its final pre-event 24-day window — component displacements over one window, a different quantity measured a different way, so the two numbers are not expected to match."
                 onTextChange={(text) => setWktText((texts) => ({ ...texts, target: text }))}
                 onApply={() => applyWkt('target', wktText.target)}
                 onPrefill={(wkt) => applyWkt('target', wkt)}
@@ -783,7 +859,7 @@ export function FlaggedAreasPage() {
             onChange={(event) => setSelectedId(event.target.value || null)}
           >
             <option value="">— No area selected —</option>
-            {data.polygons.map((polygon) => {
+            {visible.map((polygon) => {
               const home = homeSeriesPooled(polygon);
               return (
                 <option key={polygon.candidate_id} value={polygon.candidate_id}>
@@ -851,7 +927,10 @@ export function FlaggedAreasPage() {
                 <p>
                   What this means: this patch moved at about {formatRate(selectedHomePooled.rate_mm_day)} mm/day
                   relative to the rest of the area, over the pairs used. It is a review candidate, not confirmed
-                  displacement — the thresholds are uncalibrated and movement is not confirmed for this run.
+                  displacement —{' '}
+                  {flaggingRule === '12px'
+                    ? 'the 12-pixel rule is calibrated, but movement is not confirmed for this run.'
+                    : 'the 10-pixel rule is uncalibrated and movement is not confirmed for this run.'}
                 </p>
                 {selectedHomeSeries && (
                   <table className="flagged-pairs">
@@ -976,6 +1055,14 @@ export function FlaggedAreasPage() {
             build it from. GOFF range and GUNW line-of-sight are never averaged into one number.
           </p>
           <p>
+            <strong>The flagging rule</strong> decides which areas count as flagged, by size: 12 pixels minimum is
+            the calibrated rule — the calibration re-runs flagged nothing on stable ground — and 10 pixels is the
+            exploratory rule this run was flagged under, which flagged one 11-pixel patch on stable ground. Switching
+            the rule switches the map, the list, and every measurement on this page to the same rule; the underlying
+            run does not change. The 14 areas that drop out at 12 pixels include the only candidate on the Langtang
+            track (11 pixels, 158.25 mm/day).
+          </p>
+          <p>
             <strong>Pasting a polygon (WKT)</strong> measures exactly the polygon you typed — same estimator, same
             panels. The polygon you pasted is shown back in the panel, so you can check the measurement used what
             you typed. If you drag a corner of a pasted polygon on the map afterwards, it counts as hand-edited from
@@ -994,7 +1081,9 @@ export function FlaggedAreasPage() {
           <p>
             This page is a real-data view of that run, not a validated dashboard result — the dashboard criteria D-1 to
             D-6 are not all met (the mask is not stored with the job record). A processing PASS confirms structural and
-            provenance checks, not independent geophysical accuracy.
+            provenance checks, not independent geophysical accuracy. The rule switch shows the same run under the
+            12-pixel (calibrated, policy v2.0) or 10-pixel (exploratory, policy v1.0) minimum; it does not re-run
+            anything.
           </p>
         </footer>
       </div>

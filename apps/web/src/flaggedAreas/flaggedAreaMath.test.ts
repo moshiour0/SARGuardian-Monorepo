@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import rawData from '../data/langtangRun46733755242FlaggedAreas.json';
 import {
+  DEFAULT_FLAGGING_RULE,
+  FLAGGING_RULES,
   aggregateDrawnArea,
   collectMeasuredPairRates,
   countsLine,
@@ -14,11 +17,16 @@ import {
   polygonsInDrawnArea,
   poolIntervalRates,
   relativeMovement,
+  ruleCounts,
   verdictForDrawnArea,
+  visiblePolygons,
   type AreaAggregate,
+  type FlaggedAreasFile,
   type FlaggedPolygonRecord,
   type LonLat,
 } from './flaggedAreaMath';
+
+const run16 = rawData as unknown as FlaggedAreasFile;
 
 function testPolygon(
   candidateId: string,
@@ -406,5 +414,45 @@ describe('countsLine', () => {
     expect(countsLine(single)).toBe(
       'Based on 1 measured flagged area; 1 pair examined (1 measured, 0 below the detect floor, 0 without a rate), of which 1 enters the pooled rate.',
     );
+  });
+});
+
+describe('flagging rule filter', () => {
+  it('opens on the calibrated 12-pixel rule', () => {
+    expect(DEFAULT_FLAGGING_RULE).toBe('12px');
+    expect(FLAGGING_RULES['12px'].minPixels).toBe(12);
+    expect(FLAGGING_RULES['10px'].minPixels).toBe(10);
+  });
+
+  it('counts 46 flagged / 31 measured under 12 px and 60 / 45 under 10 px', () => {
+    // The counts come from the data file, not from hard-coded strings:
+    // 5 polygons at 10 px + 9 at 11 px drop out at 12 px, all measured.
+    expect(ruleCounts(run16.polygons, '12px')).toEqual({ total: 46, measured: 31, invalid: 15 });
+    expect(ruleCounts(run16.polygons, '10px')).toEqual({ total: 60, measured: 45, invalid: 15 });
+  });
+
+  it('keeps every invalid polygon under both rules — none is below 12 px', () => {
+    const dropped = run16.polygons.filter((polygon) => polygon.pixels_approx < 12);
+    expect(dropped).toHaveLength(14);
+    expect(dropped.every((polygon) => polygon.status === 'MEASURED')).toBe(true);
+  });
+
+  it('shows the D149-track candidate under 10 px and hides it under 12 px', () => {
+    const d149 = 'GOFF_PR_P05023_D149_F074_BW2000_SH-C001';
+    const under10 = visiblePolygons(run16.polygons, '10px');
+    const under12 = visiblePolygons(run16.polygons, '12px');
+    expect(under10.some((polygon) => polygon.candidate_id === d149)).toBe(true);
+    expect(under12.some((polygon) => polygon.candidate_id === d149)).toBe(false);
+    const found = under10.find((polygon) => polygon.candidate_id === d149);
+    expect(found?.pixels_approx).toBe(11);
+  });
+
+  it('shows the 9,256.60 mm/day C015 under 10 px and hides it under 12 px', () => {
+    const c015 = run16.polygons.find(
+      (polygon) => polygon.candidate_id === 'GOFF_PR_P05023_D048_F074_BW2000_SH-C015',
+    );
+    expect(c015?.pixels_approx).toBe(11);
+    expect(visiblePolygons(run16.polygons, '10px')).toContain(c015);
+    expect(visiblePolygons(run16.polygons, '12px')).not.toContain(c015);
   });
 });
