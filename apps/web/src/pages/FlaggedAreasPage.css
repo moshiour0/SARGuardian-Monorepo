@@ -1,3 +1,14 @@
+/**
+ * Flagged-areas page — a research instrument, not a marketing page.
+ *
+ * The map is the hero; everything around it reads as instrument chrome:
+ * hairline rules, squared controls, tabular numerals, one display
+ * headline, quiet small-caps labels. The only strong colours are amber
+ * (target / measured) and blue (reference); panels are neutral with a
+ * single accent edge that says which role they belong to. No gradients,
+ * no card grid, no decorative elements — every rule earns its place by
+ * helping a researcher read the result.
+ */
 .flagged-areas-page {
   min-height: 100dvh;
   background: var(--sg-deep);
@@ -7,44 +18,56 @@
 .flagged-areas-inner {
   max-width: 1180px;
   margin: 0 auto;
-  padding: 32px 20px 64px;
+  padding: 36px 20px 64px;
+}
+
+/* Display headline: Manrope extra-bold, tight tracking. The eyebrow and
+ * the provenance line are small-caps labels, not sentences competing
+ * with the title. */
+.section-eyebrow {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--sg-muted);
 }
 
 .flagged-header h1 {
-  margin: 8px 0;
+  margin: 10px 0 12px;
   font-family: Manrope, 'DM Sans', sans-serif;
-  font-size: clamp(26px, 4vw, 40px);
-  line-height: 1.15;
+  font-weight: 800;
+  font-size: clamp(30px, 4.5vw, 46px);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
 }
 
 .flagged-header p:last-child {
   color: var(--sg-muted);
   margin: 0 0 20px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
 }
 
-.flagged-honesty {
-  border: 1px solid rgba(247, 198, 107, 0.65);
-  background: rgba(247, 198, 107, 0.12);
-  border-radius: var(--sg-radius);
-  padding: 14px 16px;
-  margin-bottom: 20px;
-  line-height: 1.55;
-}
-
+/* Rule switch as a status strip: a labelled instrument readout, not a
+ * card. The active rule is the amber segment; the note is quiet text. */
 .flagged-rule-toggle {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   align-items: center;
-  border: 1px solid var(--sg-border);
-  border-radius: var(--sg-radius);
-  background: var(--sg-panel);
-  padding: 12px 14px;
-  margin-bottom: 16px;
+  border-top: 1px solid var(--sg-border);
+  border-bottom: 1px solid var(--sg-border);
+  padding: 12px 2px;
+  margin-bottom: 18px;
 }
 
 .flagged-rule-label {
+  font-size: 11px;
   font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--sg-muted);
   margin-right: 4px;
 }
 
@@ -52,9 +75,10 @@
   border: 1px solid var(--sg-border);
   background: var(--sg-control);
   color: var(--sg-text);
-  border-radius: 999px;
-  padding: 9px 16px;
+  border-radius: 6px;
+  padding: 8px 14px;
   cursor: pointer;
+  font-variant-numeric: tabular-nums;
 }
 
 .flagged-rule-toggle button:hover {
@@ -73,11 +97,33 @@
   margin: 2px 0 0;
   color: var(--sg-muted);
   line-height: 1.55;
+  font-size: 13px;
 }
 
+/* Honesty note, styled as an instrument margin note: a single amber
+ * rule on the left, no wash fill, no alert-box treatment. The strong
+ * lead reads as a small-caps label. */
+.flagged-honesty {
+  border: 1px solid var(--sg-border);
+  border-left: 3px solid #f7c66b;
+  border-radius: 0 6px 6px 0;
+  padding: 12px 16px;
+  margin-bottom: 20px;
+  line-height: 1.55;
+  font-size: 14px;
+}
+
+.flagged-honesty strong {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* The map shell is the instrument frame: one hairline, squared corners,
+ * the toolbar as a control strip separated from the map by a rule. */
 .flagged-map-shell {
   border: 1px solid var(--sg-border);
-  border-radius: var(--sg-radius);
+  border-radius: 8px;
   background: var(--sg-panel);
   padding: 14px;
   margin-bottom: 16px;
@@ -89,14 +135,16 @@
   gap: 8px;
   align-items: center;
   margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--sg-border);
 }
 
 .flagged-draw-toolbar button {
   border: 1px solid var(--sg-border);
   background: var(--sg-control);
   color: var(--sg-text);
-  border-radius: 999px;
-  padding: 9px 16px;
+  border-radius: 6px;
+  padding: 9px 14px;
   cursor: pointer;
 }
 
@@ -116,6 +164,13 @@
   cursor: not-allowed;
 }
 
+.flagged-draw-options {
+  flex-basis: 100%;
+  color: var(--sg-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
 .flagged-draw-hint {
   color: var(--sg-muted);
   font-size: 14px;
@@ -125,7 +180,8 @@
   width: 100%;
   height: 560px;
   min-height: 360px;
-  border-radius: 10px;
+  border: 1px solid var(--sg-border);
+  border-radius: 6px;
   background: #0a2a3d;
 }
 
@@ -133,13 +189,16 @@
   margin-top: 10px;
   padding: 10px 12px;
   border: 1px solid var(--sg-border);
-  border-radius: 10px;
+  border-left: 3px solid var(--sg-accent);
+  border-radius: 0 6px 6px 0;
   color: var(--sg-muted);
+  font-size: 14px;
 }
 
 .flagged-map-message.is-error {
-  border-color: rgba(255, 154, 104, 0.7);
-  background: rgba(255, 154, 104, 0.1);
+  border-color: var(--sg-border);
+  border-left-color: #ff9a68;
+  background: transparent;
   color: #ffd9c2;
 }
 
@@ -148,7 +207,8 @@
   flex-wrap: wrap;
   gap: 6px 18px;
   margin-top: 12px;
-  font-size: 13px;
+  font-size: 12px;
+  letter-spacing: 0.02em;
   color: var(--sg-muted);
 }
 
@@ -195,7 +255,11 @@
 .flagged-wkt h2 {
   margin: 0 0 8px;
   font-family: Manrope, 'DM Sans', sans-serif;
-  font-size: 19px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--sg-muted);
 }
 
 .flagged-wkt > p {
@@ -219,27 +283,28 @@
 
 .flagged-wkt-block {
   border: 1px solid var(--sg-border);
-  border-radius: 10px;
+  border-radius: 6px;
   padding: 12px;
 }
 
 .flagged-wkt-block.is-target {
-  border-color: rgba(247, 198, 107, 0.6);
+  border-left: 3px solid rgba(247, 198, 107, 0.8);
 }
 
 .flagged-wkt-block.is-reference {
-  border-color: rgba(56, 189, 248, 0.6);
+  border-left: 3px solid rgba(56, 189, 248, 0.8);
 }
 
 .flagged-wkt-block h3 {
   margin: 0 0 8px;
-  font-size: 16px;
+  font-size: 15px;
+  font-family: Manrope, 'DM Sans', sans-serif;
 }
 
 .flagged-wkt-block label {
   display: block;
   color: var(--sg-muted);
-  font-size: 14px;
+  font-size: 13px;
   margin-bottom: 6px;
 }
 
@@ -249,7 +314,7 @@
   background: var(--sg-control);
   color: var(--sg-text);
   border: 1px solid var(--sg-border);
-  border-radius: 8px;
+  border-radius: 6px;
   padding: 9px 10px;
   font: 13px/1.5 ui-monospace, 'SF Mono', Menlo, monospace;
   resize: vertical;
@@ -266,8 +331,8 @@
   border: 1px solid var(--sg-border);
   background: var(--sg-control);
   color: var(--sg-text);
-  border-radius: 999px;
-  padding: 8px 14px;
+  border-radius: 6px;
+  padding: 8px 12px;
   cursor: pointer;
 }
 
@@ -299,6 +364,15 @@
   word-break: break-all;
 }
 
+.flagged-adopted {
+  font-size: 13px;
+  color: var(--sg-muted);
+}
+
+.flagged-adopted strong {
+  color: #f7c66b;
+}
+
 .flagged-select-row {
   display: flex;
   flex-wrap: wrap;
@@ -308,6 +382,10 @@
 }
 
 .flagged-select-row label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
   color: var(--sg-muted);
 }
 
@@ -317,7 +395,7 @@
   background: var(--sg-control);
   color: var(--sg-text);
   border: 1px solid var(--sg-border);
-  border-radius: 8px;
+  border-radius: 6px;
   padding: 9px 10px;
   font: inherit;
 }
@@ -326,11 +404,15 @@
   border: 1px solid var(--sg-border);
   background: transparent;
   color: var(--sg-text);
-  border-radius: 999px;
-  padding: 8px 14px;
+  border-radius: 6px;
+  padding: 8px 12px;
   cursor: pointer;
 }
 
+/* Readout panels: same frame, told apart by one accent edge — amber for
+ * the target, blue for the reference, neutral for the selected area —
+ * instead of three identical boxes. The title is a small-caps label;
+ * the rate is the large numeral; the interval is quiet secondary text. */
 .flagged-panels {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -346,16 +428,33 @@
 
 .flagged-panel {
   border: 1px solid var(--sg-border);
-  border-radius: var(--sg-radius);
+  border-radius: 8px;
   background: var(--sg-panel);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
   padding: 18px;
   line-height: 1.55;
 }
 
+.flagged-panel-target {
+  border-top: 2px solid #f7c66b;
+}
+
+.flagged-panel-reference {
+  border-top: 2px solid #38bdf8;
+}
+
+.flagged-panel-selected {
+  border-top: 2px solid rgba(247, 251, 255, 0.22);
+}
+
 .flagged-panel h2 {
-  margin: 0 0 10px;
+  margin: 0 0 12px;
   font-family: Manrope, 'DM Sans', sans-serif;
-  font-size: 19px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--sg-muted);
 }
 
 .flagged-panel p {
@@ -368,8 +467,10 @@
 }
 
 .flagged-verdict {
+  font-family: Manrope, 'DM Sans', sans-serif;
   font-weight: 700;
-  font-size: 18px;
+  font-size: 20px;
+  line-height: 1.25;
   margin: 0 0 10px;
 }
 
@@ -387,34 +488,53 @@
 }
 
 .flagged-big-rate {
-  font-size: 18px;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
 }
 
 .flagged-big-rate strong {
-  font-size: 30px;
+  font-size: 44px;
+  line-height: 1.1;
   font-family: Manrope, 'DM Sans', sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.flagged-big-rate span {
+  font-size: 15px;
+  color: var(--sg-muted);
+}
+
+/* The line after the big rate is the confidence interval: quiet
+ * secondary text, not a second headline. */
+.flagged-big-rate + p {
+  font-size: 13px;
+  color: var(--sg-muted);
 }
 
 .flagged-counts {
   color: var(--sg-muted);
-  font-size: 14px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
 }
 
 .flagged-warning {
   border: 1px solid rgba(255, 154, 104, 0.7);
-  background: rgba(255, 154, 104, 0.1);
-  border-radius: 10px;
+  border-left: 3px solid #ff9a68;
+  border-radius: 0 6px 6px 0;
+  background: transparent;
   padding: 10px 12px;
 }
 
 .flagged-note {
   color: var(--sg-muted);
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .flagged-other-series {
   color: var(--sg-muted);
-  font-size: 14px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
 }
 
 .flagged-pairs {
@@ -422,6 +542,7 @@
   border-collapse: collapse;
   font-size: 13px;
   margin: 6px 0 12px;
+  font-variant-numeric: tabular-nums;
 }
 
 .flagged-pairs caption {
@@ -441,6 +562,9 @@
 .flagged-pairs th {
   color: var(--sg-muted);
   font-weight: 600;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .flagged-relative {
@@ -451,10 +575,16 @@
   margin-bottom: 16px;
 }
 
+.flagged-reading h2 {
+  font-size: 12px;
+}
+
 .flagged-provenance {
   color: var(--sg-muted);
   font-size: 13px;
   line-height: 1.6;
+  border-top: 1px solid var(--sg-border);
+  padding-top: 14px;
 }
 
 .flagged-provenance a {
@@ -464,4 +594,26 @@
 .flagged-provenance code {
   font-size: 12px;
   word-break: break-all;
+}
+
+/* Keyboard users must see where they are on an instrument panel. */
+.flagged-areas-page button:focus-visible,
+.flagged-areas-page select:focus-visible,
+.flagged-areas-page textarea:focus-visible {
+  outline: 2px solid var(--sg-accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 700px) {
+  .flagged-areas-inner {
+    padding: 24px 14px 48px;
+  }
+
+  .flagged-map {
+    height: 420px;
+  }
+
+  .flagged-big-rate strong {
+    font-size: 36px;
+  }
 }

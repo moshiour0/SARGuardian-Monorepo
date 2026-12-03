@@ -316,10 +316,73 @@ export type AreaAggregate = {
   counts: AreaPairCounts;
 };
 
-/** Pool the flagged polygons inside a drawn area with the Stage 2 estimator. */
+/**
+ * The ring an adopted target measures: the flagged polygon's own first
+ * ring. Only a MEASURED polygon can be adopted — a measured polygon has
+ * exactly one ring by the Stage 2 validity rule, so the first ring is
+ * the whole outline. An invalid polygon has more than one ring and no
+ * velocity, so there is nothing to adopt: null.
+ */
+export function adoptTargetRing(polygon: FlaggedPolygonRecord): LonLat[] | null {
+  if (polygon.status !== 'MEASURED') return null;
+  const first = polygon.geometry.coordinates[0];
+  if (!first || first.length < 3) return null;
+  return first.map(([lon, lat]) => [lon, lat] as LonLat);
+}
+
+export type FlaggedClickDecision = 'adopt' | 'select' | 'ignore';
+
+/**
+ * What a click on a flagged polygon does, by mode. This is the whole
+ * adoption rule in one place, so the page and the tests agree:
+ *
+ * - target-draw mode + measured polygon → adopt it as the target;
+ * - target-draw mode + invalid polygon → do not adopt; select it for
+ *   viewing instead, so its no-velocity message is shown;
+ * - reference-draw mode → ignore the click: a reference is drawn, never
+ *   picked from a flagged area, and the tap must fall through to the
+ *   map so it adds a draw corner;
+ * - no draw mode (idle) → select it for viewing, as before.
+ */
+export function resolveFlaggedClick(
+  drawingRole: 'target' | 'reference' | null,
+  polygon: FlaggedPolygonRecord,
+): FlaggedClickDecision {
+  if (drawingRole === 'reference') return 'ignore';
+  if (drawingRole === 'target') return polygon.status === 'MEASURED' ? 'adopt' : 'select';
+  return 'select';
+}
+
+/**
+ * An adopted target after a rule switch: it survives only if its polygon
+ * is still shown under the new rule. Otherwise the page clears it (with
+ * a plain message) instead of keeping a target whose outline is gone.
+ */
+export function adoptedTargetAfterRuleChange(
+  adoptedId: string | null,
+  visible: FlaggedPolygonRecord[],
+): string | null {
+  if (!adoptedId) return null;
+  return visible.some((polygon) => polygon.candidate_id === adoptedId) ? adoptedId : null;
+}
+
+/**
+ * Pool the flagged polygons inside a drawn area with the Stage 2 estimator.
+ *
+ * `adoptedId` names a polygon adopted as the target: that polygon is the
+ * target itself, so its pairs always enter the pool, even when its
+ * centroid falls outside its own ring. Five measured polygons in run #16
+ * (C003, C009, C012, C014, C022) have centroids outside their own ring —
+ * concave outlines — so centroid containment alone would measure an
+ * adopted C003 as nothing. The adopted polygon is counted once, never
+ * twice: when its centroid is inside the ring it is already in the set.
+ * Every other polygon is included by centroid, exactly as for a drawn
+ * or pasted area, so the estimator itself does not change.
+ */
 export function aggregateDrawnArea(
   polygons: FlaggedPolygonRecord[],
   ring: LonLat[] | null,
+  adoptedId: string | null = null,
 ): AreaAggregate {
   const empty: AreaAggregate = {
     polygonCount: 0,
@@ -330,6 +393,12 @@ export function aggregateDrawnArea(
   };
   if (!ring || ring.length < 3) return empty;
   const inside = polygonsInDrawnArea(polygons, ring);
+  if (adoptedId) {
+    const adopted = polygons.find((polygon) => polygon.candidate_id === adoptedId);
+    if (adopted && !inside.some((polygon) => polygon.candidate_id === adoptedId)) {
+      inside.push(adopted);
+    }
+  }
   const rates: PairRateInput[] = [];
   const counts: AreaPairCounts = { measuredPairs: 0, belowFloorPairs: 0, noRatePairs: 0 };
   let measuredPolygonCount = 0;
