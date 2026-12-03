@@ -1,0 +1,177 @@
+{
+  "applies_to": "Find Displacements \u2014 AOI-wide displacement screen",
+  "calibrated_vs_provisional": {
+    "calibrated": [
+      "Nothing in this version is calibrated. The 12-pixel minimum_component_pixels has not been measured against a control run yet; the v2.0 re-run (three sequential control runs) is pending."
+    ],
+    "provisional": [
+      "All thirteen threshold values (eight AOI-wide screen, five spatial candidate screen) are recorded as implemented in code at science revision 006d4cd. They are code defaults, not calibrated values.",
+      "The stable-ground control was run under v1.0 (runs #17, #18, #19; 2026-12-02): control-01 flagged 1 component (11 px), control-02 flagged 0, pooled false-positive rate 0.18/km2. The v1.0 C3 target (zero flagged components per control polygon) was NOT met, which is why this version raises minimum_component_pixels to 12.",
+      "The false-positive target (criterion C3) is owner-approved (2026-12-02): zero flagged components per control polygon, with the pooled rate reported as flagged components per km2 alongside. The same target applies to the v2.0 re-run.",
+      "The Langtang 44.49 mm / 3.708 mm/day figures are AOI-wide context from an earlier record; their rate definition is Open and they are NOT validated under 006d4cd. They must never be quoted as a flagged-only velocity."
+    ]
+  },
+  "calibration_criteria_status_at_freeze": {
+    "C1": "PASS under v1.0 \u2014 control runs #17 (control-01) and #18 (control-02) completed on the approved polygons with the identical stack and pinned revision; repeat run #19 completed. Re-run under v2.0 pending.",
+    "C2": "PASS under v1.0 \u2014 false-positive rate measured: control-01 1 component / 3.033 km2 = 0.33/km2; control-02 0 / 2.543 km2 = 0; pooled 1 / 5.576 km2 = 0.18/km2. Re-measure under v2.0 pending.",
+    "C3": "FAIL under v1.0 \u2014 owner-approved target is zero flagged components per control polygon; control-01 flagged 1 (11-px component). This failure is the reason for v2.0. The same zero target applies to the v2.0 re-run.",
+    "C4": "PASS under v1.0 (mapped) \u2014 positive control run #16 flags 60 components; the code's status-string defect is fixed in v2.0 (see revision record). Computed from run #16 data under v2.0: 46 of 60 candidates survive the 12-px floor, so retention still holds; to be confirmed by the re-run comparison.",
+    "C5": "PASS \u2014 reader floors recorded in the control AND positive-control runs: positive #16 12 GOFF pairs median 20.115 mm/day; control-01 6 GOFF pairs median 33.045; control-02 8 GOFF pairs median 12.205.",
+    "C6": "PASS (measured manually) \u2014 repeat run #19 reproduced control-01 run #17 exactly at mask level (all four persistent_candidate_mask.tif byte-identical). C6 remains a manual operator step in the code.",
+    "C7": "PASS \u2014 this policy matches a fresh read of run_aoi_wide_screen and build_aoi_spatial_candidate_report on 006d4cd, verified by test_flagging_policy_matches_code."
+  },
+  "calibration_status": "UNCALIBRATED_EXPLORATORY",
+  "change_control": "A frozen version is never edited in place. Any change to a threshold, to the flagged definition, or to an acceptance criterion creates a new version (v1.1, v2.0) after the control and calibration steps for the affected thresholds are re-run. Results produced under an earlier version keep that version label.",
+  "code_references": {
+    "aoi_spatial_candidate_report": {
+      "feature_output": "aoi-displacement-candidates.geojson",
+      "file": "engines/find-displacements/dashboard/aoi_displacement_candidates.py",
+      "function": "build_aoi_spatial_candidate_report"
+    },
+    "aoi_wide_displacement_screen": {
+      "feature_output": "candidates.geojson",
+      "file": "engines/find-displacements/tools/aoi_wide_displacement_screen.py",
+      "function": "run_aoi_wide_screen",
+      "mask_output": "persistent_candidate_mask.tif"
+    }
+  },
+  "dynamic_floors": {
+    "formula": "3 * (1.4826 * MAD) / acquisition_span_days",
+    "note": "Displacement floors are NOT fixed policy constants. They are computed per pair from the reader's detect_floor_mm_day and the pair's elapsed days, and must be quoted with the run that produced them. The figures 0.33 mm/day (Sentinel-1 precursor), 9.2 mm/day (NISAR 1 km window floor) and 32.0 mm/day (NISAR single-pixel floor) are study-event context, not policy constants, and must not be copied into this policy.",
+    "unit": "mm/day"
+  },
+  "flagged_definition": "A flagged polygon is a connected component of persistent_candidate_mask.tif produced by run_aoi_wide_screen under this policy version: a pixel is persistent when it is a per-pair candidate in at least minimum_pairs pairs of one series with cross-pair directional coherence at least minimum_cross_pair_directional_coherence, and the component has at least minimum_component_pixels pixels. Flagged means persistent candidate for closer analysis. It does NOT mean confirmed moving, unstable, or about to fail.",
+  "frozen_date": "2026-12-03",
+  "name": "SARGuardian Flagging Policy",
+  "open_decisions": {
+    "D1_single_science_revision": {
+      "answer": "006d4cd1485cf80e509eaf8717c12e9c6390ac09 \u2014 the single promoted revision (PR #15 merged 2026-12-01).",
+      "status": "RESOLVED"
+    },
+    "D2_false_positive_target": {
+      "proposal": "Zero flagged components on each control polygon (criterion C3). Pooled rate reported as flagged components per km2 alongside.",
+      "proposal_date": "2026-12-01",
+      "answer": "APPROVED by the owner 2026-12-02, before the control runs. Under v1.0 the target FAILED (control-01 flagged 1 component). The same target applies to the v2.0 re-run.",
+      "status": "RESOLVED"
+    },
+    "D3_control_areas": {
+      "proposal": "Method implemented in engines/find-displacements/calibration/stable_ground_control.py; proposed polygons computed from the stored Langtang sensitivity grid with scar and river-corridor exclusions, in docs/policies/langtang-stable-ground-control-proposed.geojson.",
+      "proposal_date": "2026-12-01",
+      "answer": "APPROVED by the owner 2026-12-02 (LANGTANG-CONTROL-01 3.033 km2, LANGTANG-CONTROL-02 2.543 km2). Control runs #17, #18 and repeat #19 completed 2026-12-02 under v1.0. The same polygons are the controls for the v2.0 re-run.",
+      "status": "RESOLVED"
+    },
+    "D4_p05023_acknowledgement": {
+      "answer": "Option A chosen 2026-11-24: the P05023 pin was split into source and promoted blob maps and the retry fixes kept. That deliberately relaxes the byte-identical replay invariant. Calibration reproducibility (C6) is claimed in split-pin terms, not as byte-identical replay.",
+      "status": "RECORDED"
+    },
+    "D5_flagged_only_stage": {
+      "answer": "Stage 2 is a separate contract artifact: docs/policies/stage2-flagged-velocity-contract-v1.0.md, implemented in engines/find-displacements/stage2/. This policy references it; it does not contain it.",
+      "status": "RESOLVED"
+    },
+    "D6_approval_of_record": {
+      "answer": "Sections 2-4 of v0.1 were verified against a fresh read of the code at freeze time (main cc251dc1, science 006d4cd). Owner countersignature of the freeze is recorded in the sign-off block of flagging-policy-v1.0.md.",
+      "status": "VERIFIED_AT_FREEZE"
+    }
+  },
+  "paper_citation_form": "SARGuardian Flagging Policy v2.0 (frozen 2026-12-03), applied at science revision 006d4cd \u2014 with the mask, run status and calibration report as supplementary material. A v0.x draft must not be cited as the method.",
+  "run_statuses": {
+    "EXPLORATORY_RANKING_ONLY": "Run produced an exploratory ranking only. It must not be reported as a validated detection or as a flagged-only velocity result.",
+    "INSUFFICIENT_TEMPORAL_SUPPORT": "Not enough temporal support (pairs over time) to treat a candidate as persistent. Such a run produces no policy-grade flag.",
+    "SCREEN_FAILED": "The screen failed; this must not be interpreted as no displacement."
+  },
+  "schema_version": "sarguardian-flagging-policy/2.0",
+  "science_revision": "006d4cd1485cf80e509eaf8717c12e9c6390ac09",
+  "science_revision_short": "006d4cd",
+  "screens": {
+    "aoi_spatial_candidate_report": {
+      "family": "GOFF_AND_GUNW_METRIC_RASTERS",
+      "parameters": {
+        "background_window_pixels": {
+          "meaning": "Background window, in pixels, for the local noise estimate.",
+          "unit": "pixels",
+          "value": 11
+        },
+        "minimum_component_pixels": {
+          "meaning": "Minimum size, in pixels, for a candidate component in this screen.",
+          "unit": "pixels",
+          "value": 4
+        },
+        "minimum_repeat_pairs": {
+          "meaning": "Minimum number of pairs supporting the same pixels for a REPEATED_SPATIAL_CANDIDATE.",
+          "unit": "pairs",
+          "value": 2
+        },
+        "minimum_valid_pixels": {
+          "meaning": "Minimum valid pixels for a product raster to be examined.",
+          "unit": "pixels",
+          "value": 200
+        },
+        "threshold_robust_z": {
+          "meaning": "Minimum robust z-score against the local background window.",
+          "unit": "robust z",
+          "value": 4.5
+        }
+      }
+    },
+    "aoi_wide_displacement_screen": {
+      "family": "GOFF_ONLY",
+      "parameters": {
+        "direction_window_px": {
+          "meaning": "Window, in pixels, for directional estimation.",
+          "unit": "pixels",
+          "value": 5
+        },
+        "local_window_px": {
+          "meaning": "Local window, in pixels, for the local anomaly comparison.",
+          "unit": "pixels",
+          "value": 41
+        },
+        "minimum_component_pixels": {
+          "meaning": "Minimum size, in pixels, for a connected candidate component.",
+          "unit": "pixels",
+          "value": 12
+        },
+        "minimum_cross_pair_directional_coherence": {
+          "meaning": "Minimum directional coherence across pairs.",
+          "unit": "resultant coherence 0..1",
+          "value": 0.75
+        },
+        "minimum_directional_coherence": {
+          "meaning": "Minimum directional coherence within a pair.",
+          "unit": "resultant coherence 0..1",
+          "value": 0.75
+        },
+        "minimum_offset_anomaly_m": {
+          "meaning": "Minimum offset anomaly, in metres; per-pair floor is max(this, reader detect_floor_mm_day x elapsed pair days / 1000).",
+          "unit": "m",
+          "value": 0.25
+        },
+        "minimum_pairs": {
+          "meaning": "Minimum number of displacement pairs supporting a candidate pixel.",
+          "unit": "pairs",
+          "value": 2
+        },
+        "minimum_robust_z": {
+          "meaning": "Minimum robust z-score for the anomaly against the global component-wise robust MAD scale (floored at 0.03 m).",
+          "unit": "robust z",
+          "value": 4.0
+        }
+      }
+    }
+  },
+  "status": "FROZEN",
+  "supersedes": "SARGuardian Flagging Policy v1.0 (frozen 2026-12-01)",
+  "version": "2.0",
+  "revision": {
+    "version": "2.0",
+    "date": "2026-12-03",
+    "decided_by": "Owner decision, 2026-12-03 (tapped \"Yes, raise it to 12 pixels and re-run the three controls\").",
+    "change": "minimum_component_pixels (AOI-wide screen) 10 -> 12. Every other threshold value is identical to v1.0.",
+    "evidence": "Calibration under v1.0 (runs #17, #18, #19; 2026-12-02): control-01 flagged one persistent component, GOFF_PR_P05023_A098_F016_BW4000_SH-C001, 11 px, 0.0704 km2, centroid 85.548064, 28.263176, pairs_with_candidate 2 of 4, mean cross-pair directional coherence 0.9868; control-02 flagged 0. Pooled false-positive rate 0.18/km2 (1 component across 5.576 km2). C3 target (zero flagged components per control polygon, owner-approved before the runs) NOT met, so the calibration as a whole failed C3 and the policy stayed UNCALIBRATED_EXPLORATORY.",
+    "why_this_knob": "The 11-px false positive sits barely above the 10-px floor, so raising the floor to 12 removes it. It is the only knob fully quantified from the tables and the minimal change that meets the target. Persistence 2 -> 3 would remove all 60 positive-control candidates; coherence 0.75 -> 0.99 would remove 53 of 60; no robust-z cutoff separates the component (its score sits inside the positive distribution).",
+    "consequence_for_the_positive_control": "Computed from run #16 stage2-result.json: 14 of the 60 flagged candidates drop (5 at 10 px + 9 at 11 px); 46 remain, so C4 still passes. The 14 include the 11-px D149-track candidate (GOFF_PR_P05023_D149_F074_BW2000_SH-C001, pooled 158.25 mm/day, 95% CI [148.31, 168.20]), the only candidate on the Langtang track, and the 11-px C015 artifact (9,256.60 mm/day, not credible ground motion; removing that one is good). The D149 loss is a real scientific cost, accepted by the owner's decision.",
+    "caveat": "This revision is tuned on n=1: one false positive. The justification is a noise-floor argument (11 px barely above the 10-px floor), not a measured separation between false positives and real movement. The v2.0 re-run measures whether the new floor actually holds on stable ground.",
+    "re_run_plan": "Three sequential Find Displacements Stage 1 jobs through the SARGuardian AOI WKT dispatcher, same AOIs (LANGTANG-CONTROL-01, LANGTANG-CONTROL-02), same dates (2026-06-20 to 2026-08-23), same run_profile (full-aoi-baseline), same retention (derived-only), new job ids and idempotency keys, same request fingerprints (thresholds are not a fingerprint input). C3 target stays zero flagged components per control polygon. C4 re-check is computed from run #16 data (46 of 60 survive). Calibration stays NOT_CALIBRATED until the re-run passes C1-C7.",
+    "also_in_this_version": "One-line C4 fix in engines/find-displacements/calibration/calibrate_flagging.py: the C4 check required the positive run status to equal EXPLORATORY_RANKING_ONLY (the per-series status); real screen output carries the top-level status COMPLETED_EXPLORATORY_RANKING, so C4 could never be PASS from the code. The check now accepts the top-level status when at least one series is EXPLORATORY_RANKING_ONLY. C6 remains a manual operator step (mask SHA-256 comparison)."
+  }
+}

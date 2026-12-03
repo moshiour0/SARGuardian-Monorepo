@@ -592,7 +592,7 @@ def run_stage2(
     out_dir: Path,
     aoi_wkt: str,
     *,
-    policy_version: str = "1.0",
+    policy_version: str = "2.0",
     originating_job_id: str | None = None,
     science_revision: str = "",
 ) -> dict[str, Any]:

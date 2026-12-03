@@ -653,12 +653,13 @@
       "source_path": "migration/source-snapshots/backend-main/tools/aggregate_aoi_run.py",
       "destination_path": "engines/find-displacements/tools/aggregate_aoi_run.py",
       "source_blob_sha": "c6606dc5d2f5ef81f5422aba2636a4eb6b28f17b",
-      "destination_blob_sha": "dfc23996a29aa2164a5f67ab06680e345d77d12b",
+      "destination_blob_sha": "312a651891a3a4cea3e43385af1e55ffc7f15fcf",
       "mode": "100644",
       "object_type": "blob",
-      "reason": "P1 Stage 2: run the flagged-only velocity measurement after the Stage 1 screen and carry stage2_flagged_velocity in the run summary; a Stage 2 failure is appended to errors so the run becomes PARTIAL (fail-closed, Assemble gate exits 1). Zero flagged polygons measures nothing and is not a failure.",
+      "reason": "P1 Stage 2: run the flagged-only velocity measurement after the Stage 1 screen and carry stage2_flagged_velocity in the run summary; a Stage 2 failure is appended to errors so the run becomes PARTIAL (fail-closed, Assemble gate exits 1). Zero flagged polygons measures nothing and is not a failure. Policy v2.0 (2026-12-03): the Stage 2 failure record now carries the flagging policy version read from the screen output instead of a hardcoded 1.0, so a run under v2.0 records v2.0.",
       "implementation_commits": [
-        "c6add322614b81fcd607111378de0434ddd2da88"
+        "c6add322614b81fcd607111378de0434ddd2da88",
+        "1eff9e109f344d0191c579fd4039d487f95a565f"
       ],
       "verification_paths": [
         "engines/find-displacements/tools/tests/test_aggregate_aoi_run.py",
@@ -670,12 +671,13 @@
       "source_path": "migration/source-snapshots/backend-main/tools/aoi_wide_displacement_screen.py",
       "destination_path": "engines/find-displacements/tools/aoi_wide_displacement_screen.py",
       "source_blob_sha": "cea9a8bd7f95a3107f3aec0bbc66f9bdce253141",
-      "destination_blob_sha": "0728b6563b42edfbc98e6c874bdfdec75e835572",
+      "destination_blob_sha": "1898f684ee1d408def7c7580c3fb5d3c0de39b1b",
       "mode": "100644",
       "object_type": "blob",
-      "reason": "P1 flagging policy v1.0: thresholds are now sourced from a frozen FLAGGING_POLICY dict (version 1.0, status UNCALIBRATED_EXPLORATORY) and the screen summary records the policy version and status. No threshold value changed.",
+      "reason": "P1 flagging policy v1.0: thresholds are now sourced from a frozen FLAGGING_POLICY dict (version 1.0, status UNCALIBRATED_EXPLORATORY) and the screen summary records the policy version and status. No threshold value changed. Policy v2.0 (2026-12-03, owner decision): minimum_component_pixels 10 -> 12; the screen records policy version 2.0. v1.0 stays frozen.",
       "implementation_commits": [
-        "c6add322614b81fcd607111378de0434ddd2da88"
+        "c6add322614b81fcd607111378de0434ddd2da88",
+        "1eff9e109f344d0191c579fd4039d487f95a565f"
       ],
       "verification_paths": [
         "engines/find-displacements/tools/tests/test_aoi_wide_displacement_screen.py"
@@ -702,12 +704,14 @@
       "source_path": "migration/source-snapshots/backend-main/tools/tests/test_aoi_wide_displacement_screen.py",
       "destination_path": "engines/find-displacements/tools/tests/test_aoi_wide_displacement_screen.py",
       "source_blob_sha": "5a3666c0b430758f7f21c00f75d1a791a9cee545",
-      "destination_blob_sha": "eb0b4aa1f6f5acff3fc97eb1a321d3bcaf4be052",
+      "destination_blob_sha": "513e7e7b9e4297b5a9a4018060062793fdb8933b",
       "mode": "100644",
       "object_type": "blob",
-      "reason": "P1 tests: flagging-policy conformance (JSON matches code), calibration machinery (noise-only control flags nothing, control metrics, reader-floor summary, threshold sensitivity, uncalibrated report, proposed control polygons), and Stage 2 (flagged-only GOFF rate, uncertainty always present, noise-only control consistent with zero, GUNW withheld without a repeated network, GUNW OLS inside-only, mask audit, no-flagged-polygons, polygon validation).",
+      "reason": "P1 tests: flagging-policy conformance (JSON matches code), calibration machinery (noise-only control flags nothing, control metrics, reader-floor summary, threshold sensitivity, uncalibrated report, proposed control polygons), and Stage 2 (flagged-only GOFF rate, uncertainty always present, noise-only control consistent with zero, GUNW withheld without a repeated network, GUNW OLS inside-only, mask audit, no-flagged-polygons, polygon validation). Policy v2.0 (2026-12-03): the conformance test now pins the v2.0 JSON (12 px) with a guard that v1.0 stays frozen at 10 px; the C4 tests cover the top-level-status fix with a real-shaped screen summary.",
       "implementation_commits": [
-        "c6add322614b81fcd607111378de0434ddd2da88"
+        "c6add322614b81fcd607111378de0434ddd2da88",
+        "1eff9e109f344d0191c579fd4039d487f95a565f",
+        "c830d6619749b6aca74d07899b776d580cdeafd1"
       ],
       "verification_paths": [
         "engines/find-displacements/tools/tests/test_aoi_wide_displacement_screen.py"
