@@ -224,3 +224,65 @@ describe('flagging rule toggle', () => {
     expect(html).not.toContain('GOFF_PR_P05023_D149_F074_BW2000_SH-C001');
   });
 });
+
+describe('adopted target (click a flagged area while drawing the target)', () => {
+  const adoptedId = 'GOFF_PR_P05023_D048_F074_BW2000_SH-C013';
+
+  function renderAdoptedPanel(aggregate: AreaAggregate, closed: boolean): string {
+    return renderToStaticMarkup(
+      <AreaResultPanel
+        title="Area you want to measure"
+        intro="Draw the area you want to measure on the map."
+        aggregate={aggregate}
+        verdict={verdictForDrawnArea(aggregate, null)}
+        closed={closed}
+        source="adopted"
+        adoptedId={adoptedId}
+      />,
+    );
+  }
+
+  it('names the flagged area and shows its pooled rate', () => {
+    const aggregate: AreaAggregate = {
+      ...emptyAggregate(),
+      polygonCount: 1,
+      measuredPolygonCount: 1,
+      pooled: {
+        rate_mm_day: 7.8,
+        standard_error_mm_day: 0.11,
+        ci_95pct_mm_day: [7.57, 8.03],
+        pair_count: 8,
+      },
+      counts: { measuredPairs: 0, belowFloorPairs: 8, noRatePairs: 4 },
+    };
+    const html = renderAdoptedPanel(aggregate, true);
+    expect(html).toContain('Measuring flagged area');
+    expect(html).toContain(adoptedId);
+    expect(html).toContain('7.80 mm/day');
+    expect(html).toContain('Based on 1 measured flagged area');
+    expect(html).not.toContain('Measuring exactly this polygon:');
+    expect(html).not.toContain('the area you drew');
+  });
+
+  it('says "the flagged area you chose" when nothing is measured', () => {
+    const html = renderAdoptedPanel(emptyAggregate(), true);
+    expect(html).toContain('No measured flagged area falls inside the flagged area you chose');
+    expect(html).toContain('Measuring flagged area');
+    expect(html).toContain(adoptedId);
+  });
+
+  it('keeps polygons clickable while drawing the target, quiet only while drawing the reference', () => {
+    // The click is what adopts the target, so target-draw mode must
+    // leave the polygons clickable; reference-draw mode must not, so a
+    // tap adds a draw corner instead of selecting anything.
+    const measured = { status: 'MEASURED' } as FlaggedPolygonRecord;
+    expect(flaggedPolygonStyle(measured, false, false).clickable).toBe(true);
+    expect(flaggedPolygonStyle(measured, false, true).clickable).toBe(false);
+  });
+
+  it('tells the visitor on the page that a flagged area can be clicked as the target', () => {
+    const html = renderToStaticMarkup(<FlaggedAreasPage />);
+    expect(html).toContain('click any flagged area on the map to measure it');
+    expect(html).toContain('flagged areas cannot be chosen as the reference');
+  });
+});

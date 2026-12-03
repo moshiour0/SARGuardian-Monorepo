@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { importLibrary } from '@googlemaps/js-api-loader';
 import { configureGoogleMaps } from '../googleMapsLoader';
 import rawData from '../data/langtangRun46733755242FlaggedAreas.json';
 import {
   DEFAULT_FLAGGING_RULE,
   FLAGGING_RULES,
+  adoptedTargetAfterRuleChange,
+  adoptTargetRing,
   aggregateDrawnArea,
   countsLine,
   formatCmYear,
@@ -13,12 +15,14 @@ import {
   homeSeriesPooled,
   isImplausibleRate,
   relativeMovement,
+  resolveFlaggedClick,
   ruleCounts,
   verdictForDrawnArea,
   visiblePolygons,
   type AreaAggregate,
   type AreaVerdict,
   type FlaggedAreasFile,
+  type FlaggedPolygonRecord,
   type FlaggingRule,
   type LonLat,
   type RuleCounts,
@@ -121,6 +125,8 @@ export function AreaResultPanel({
   closed,
   source = 'drawn',
   appliedWkt = null,
+  adoptedId = null,
+  tone,
 }: {
   title: string;
   intro: string;
@@ -130,35 +136,61 @@ export function AreaResultPanel({
    * holds nothing must say so, not fall back to the pre-draw prompt. */
   closed: boolean;
   /** 'pasted' when the area came from a WKT paste: the wording then says
-   * "the polygon you pasted" instead of "the area you drew". */
-  source?: 'drawn' | 'pasted';
+   * "the polygon you pasted" instead of "the area you drew". 'adopted'
+   * when the area is a flagged polygon clicked on the map while drawing
+   * the target: the wording then says "the flagged area you chose" and
+   * the panel names the flagged area. */
+  source?: 'drawn' | 'pasted' | 'adopted';
   /** The exact WKT being measured, shown back so the researcher sees
    * what the number rests on. Only set when source is 'pasted'. */
   appliedWkt?: string | null;
+  /** The flagged area adopted as this target, shown back so the
+   * researcher sees which area the number rests on. Only set when
+   * source is 'adopted'. */
+  adoptedId?: string | null;
+  /** Instrument tone for the panel: the target panel carries the amber
+   * edge, the reference panel the blue edge. Presentation only. */
+  tone?: 'target' | 'reference';
 }) {
   const pooled = aggregate.pooled;
-  const areaWords = source === 'pasted' ? 'the polygon you pasted' : 'the area you drew';
+  const areaWords = source === 'pasted'
+    ? 'the polygon you pasted'
+    : source === 'adopted'
+      ? 'the flagged area you chose'
+      : 'the area you drew';
   const appliedWktLine = appliedWkt ? (
     <p className="flagged-wkt-applied">
       Measuring exactly this polygon: <code>{appliedWkt}</code>
     </p>
   ) : null;
+  const adoptedLine = adoptedId ? (
+    <p className="flagged-adopted">
+      Measuring flagged area <strong>{adoptedId}</strong> — the polygon you clicked on the map.
+    </p>
+  ) : null;
+  const panelClass = tone ? `flagged-panel flagged-panel-${tone}` : 'flagged-panel';
+  const holdsWords = source === 'pasted'
+    ? 'The polygon you pasted holds'
+    : source === 'adopted'
+      ? 'The flagged area you chose holds'
+      : 'The area you drew holds';
   if (!pooled && aggregate.polygonCount === 0) {
     if (closed) {
       return (
-        <section className="flagged-panel" aria-label={title}>
+        <section className={panelClass} aria-label={title}>
           <h2>{title}</h2>
           <VerdictBadge verdict={verdict} />
           <p>
             No measured flagged area falls inside {areaWords}, so there is nothing to measure here. Try a
             larger {source === 'pasted' ? 'polygon' : 'area'}, or one that covers a flagged area on the map.
           </p>
+          {adoptedLine}
           {appliedWktLine}
         </section>
       );
     }
     return (
-      <section className="flagged-panel" aria-label={title}>
+      <section className={panelClass} aria-label={title}>
         <h2>{title}</h2>
         <p>{intro}</p>
       </section>
@@ -167,36 +199,38 @@ export function AreaResultPanel({
   if (!pooled) {
     if (aggregate.measuredPolygonCount === 0) {
       return (
-        <section className="flagged-panel" aria-label={title}>
+        <section className={panelClass} aria-label={title}>
           <h2>{title}</h2>
           <VerdictBadge verdict={verdict} />
           <p>
-            {source === 'pasted' ? 'The polygon you pasted holds' : 'The area you drew holds'}{' '}
+            {holdsWords}{' '}
             {aggregate.invalidPolygonCount} flagged area
             {aggregate.invalidPolygonCount === 1 ? '' : 's'}, but none of {aggregate.invalidPolygonCount === 1 ? 'it has' : 'them have'} a
             measured velocity, so there is nothing to show. That is not the same as zero movement — it means nothing was
             measured here.
           </p>
+          {adoptedLine}
           {appliedWktLine}
         </section>
       );
     }
     return (
-      <section className="flagged-panel" aria-label={title}>
+      <section className={panelClass} aria-label={title}>
         <h2>{title}</h2>
         <VerdictBadge verdict={verdict} />
         <p>
-          {source === 'pasted' ? 'The polygon you pasted holds' : 'The area you drew holds'}{' '}
+          {holdsWords}{' '}
           {aggregate.measuredPolygonCount} measured flagged area
           {aggregate.measuredPolygonCount === 1 ? '' : 's'}, but none of their pairs produced a rate, so there is
           nothing to show. That is not the same as zero movement — it means nothing was measured here.
         </p>
+        {adoptedLine}
         {appliedWktLine}
       </section>
     );
   }
   return (
-    <section className="flagged-panel" aria-label={title}>
+    <section className={panelClass} aria-label={title}>
       <h2>{title}</h2>
       <VerdictBadge verdict={verdict} />
       <p className="flagged-big-rate">
@@ -208,6 +242,7 @@ export function AreaResultPanel({
         a window-average rate over the pairs used, not an instant speed.
       </p>
       <p className="flagged-counts">{countsLine(aggregate)}</p>
+      {adoptedLine}
       {appliedWktLine}
       <p>{verdict.explanation}</p>
     </section>
@@ -314,14 +349,27 @@ export function FlaggedAreasPage() {
   const shownCounts = counts[flaggingRule];
 
   /** Switching rules hides polygons below the new minimum; a selected
-   *  polygon that disappears must not stay selected with no outline. */
+   *  polygon that disappears must not stay selected with no outline.
+   *  An adopted target whose polygon disappears is cleared the same
+   *  way, with a plain message saying why — the outline is gone, so
+   *  there is nothing left to measure. */
   const changeFlaggingRule = (rule: FlaggingRule) => {
     setFlaggingRule(rule);
+    const next = visiblePolygons(data.polygons, rule);
     setSelectedId((current) => {
       if (!current) return current;
-      const next = visiblePolygons(data.polygons, rule);
       return next.some((polygon) => polygon.candidate_id === current) ? current : null;
     });
+    if (adoptedTargetId && adoptedTargetAfterRuleChange(adoptedTargetId, next) === null) {
+      const hiddenId = adoptedTargetId;
+      setAdoptedTargetId(null);
+      setTargetRing([]);
+      setTargetClosed(false);
+      setAreaSource((sources) => ({ ...sources, target: 'drawn' }));
+      setDrawNote(
+        `${hiddenId} is hidden by the ${FLAGGING_RULES[rule].shortLabel} rule, so the target was cleared. Switch back to the other rule to measure it again.`,
+      );
+    }
   };
   const [drawingRole, setDrawingRole] = useState<DrawRole | null>(null);
   const [targetRing, setTargetRing] = useState<LonLat[]>([]);
@@ -329,13 +377,17 @@ export function FlaggedAreasPage() {
   const [referenceRing, setReferenceRing] = useState<LonLat[]>([]);
   const [referenceClosed, setReferenceClosed] = useState(false);
   const [drawNote, setDrawNote] = useState('');
+  // The flagged area adopted as the target, if any: clicking a measured
+  // flagged area while drawing the target makes its polygon the target.
+  // Null when the target was drawn or pasted instead.
+  const [adoptedTargetId, setAdoptedTargetId] = useState<string | null>(null);
   // WKT input: the pasted text and any parse error per role, and whether
   // the current area came from a paste ('pasted') or from the map
   // ('drawn'). The panels say "the polygon you pasted" only for 'pasted',
   // and show the exact WKT being measured.
   const [wktText, setWktText] = useState<Record<DrawRole, string>>({ target: '', reference: '' });
   const [wktError, setWktError] = useState<Record<DrawRole, string>>({ target: '', reference: '' });
-  const [areaSource, setAreaSource] = useState<Record<DrawRole, 'drawn' | 'pasted'>>({
+  const [areaSource, setAreaSource] = useState<Record<DrawRole, 'drawn' | 'pasted' | 'adopted'>>({
     target: 'drawn',
     reference: 'drawn',
   });
@@ -353,8 +405,8 @@ export function FlaggedAreasPage() {
     [selectedId, visible],
   );
   const targetAggregate = useMemo(
-    () => aggregateDrawnArea(visible, targetClosed ? targetRing : null),
-    [visible, targetRing, targetClosed],
+    () => aggregateDrawnArea(visible, targetClosed ? targetRing : null, adoptedTargetId),
+    [visible, targetRing, targetClosed, adoptedTargetId],
   );
   const referenceAggregate = useMemo(
     () => aggregateDrawnArea(visible, referenceClosed ? referenceRing : null),
@@ -381,6 +433,50 @@ export function FlaggedAreasPage() {
     areaSource.target === 'pasted' && targetClosed ? formatWktPolygon(targetRing) : null;
   const referenceAppliedWkt =
     areaSource.reference === 'pasted' && referenceClosed ? formatWktPolygon(referenceRing) : null;
+
+  /**
+   * Adopt a measured flagged polygon as the target: its own outline
+   * becomes the target ring, so the target panel measures exactly that
+   * area with the same Stage 2 estimator as a drawn or pasted area.
+   * The polygon stays selected too, so its per-pair breakdown remains
+   * visible in the selected-area panel. Drawing ends: the target is
+   * set, there is nothing left to draw. Stable across renders (only
+   * state setters) so the map listeners can hold it.
+   */
+  const adoptTarget = useCallback((polygon: FlaggedPolygonRecord) => {
+    const ring = adoptTargetRing(polygon);
+    if (!ring) return;
+    setTargetRing(ring);
+    setTargetClosed(true);
+    setAreaSource((sources) => ({ ...sources, target: 'adopted' }));
+    setAdoptedTargetId(polygon.candidate_id);
+    setSelectedId(polygon.candidate_id);
+    setDrawingRole(null);
+    setDrawNote('');
+  }, []);
+
+  /**
+   * One click on a flagged polygon, routed by mode (see
+   * resolveFlaggedClick in flaggedAreaMath): idle clicks select for
+   * viewing; target-draw clicks adopt a measured polygon or, for an
+   * invalid one, select it so its no-velocity message shows; reference
+   * clicks never happen — the polygons are not clickable while the
+   * reference is being drawn, so the tap adds a draw corner instead.
+   * Reads the mode from a ref: the map listeners are attached once per
+   * map/visible set, so they must see the live mode at click time.
+   */
+  const handleFlaggedClick = useCallback(
+    (polygon: FlaggedPolygonRecord) => {
+      const decision = resolveFlaggedClick(drawingRoleRef.current, polygon);
+      if (decision === 'ignore') return;
+      if (decision === 'adopt') {
+        adoptTarget(polygon);
+        return;
+      }
+      setSelectedId(polygon.candidate_id);
+    },
+    [adoptTarget],
+  );
 
   useEffect(() => {
     let active = true;
@@ -450,7 +546,7 @@ export function FlaggedAreasPage() {
           ...flaggedPolygonStyle(polygon, false, false),
           map,
         });
-        listeners.push(overlay.addListener('click', () => setSelectedId(polygon.candidate_id)));
+        listeners.push(overlay.addListener('click', () => handleFlaggedClick(polygon)));
         created.push(overlay);
         const hit = new google.maps.Polygon({
           paths: ring.map(([lng, lat]) => ({ lng, lat })),
@@ -463,7 +559,7 @@ export function FlaggedAreasPage() {
           zIndex: 5,
           map,
         });
-        hitListeners.push(hit.addListener('click', () => setSelectedId(polygon.candidate_id)));
+        hitListeners.push(hit.addListener('click', () => handleFlaggedClick(polygon)));
         hitCreated.push(hit);
       }
       overlays.set(polygon.candidate_id, created);
@@ -484,20 +580,23 @@ export function FlaggedAreasPage() {
       aoi.setMap(null);
       aoiOverlayRef.current = null;
     };
-  }, [map, aoiRing, visible]);
+  }, [map, aoiRing, visible, handleFlaggedClick]);
 
   useEffect(() => {
     for (const polygon of visible) {
       const overlays = flaggedOverlaysRef.current.get(polygon.candidate_id) ?? [];
       for (const overlay of overlays) {
         overlay.setOptions(
-          flaggedPolygonStyle(polygon, polygon.candidate_id === selectedId, drawingRole !== null),
+          flaggedPolygonStyle(polygon, polygon.candidate_id === selectedId, drawingRole === 'reference'),
         );
       }
     }
-    // The hit copies must go quiet while drawing, like the visible
-    // outlines: a draw tap near a polygon must add a corner, not select it.
-    const clickable = drawingRole === null;
+    // The hit copies must go quiet only while the REFERENCE is being
+    // drawn: a reference tap near a polygon must add a corner, not
+    // select it — a reference is drawn, never picked. While the TARGET
+    // is being drawn the polygons stay clickable, so a tap on one
+    // adopts it as the target instead of adding a corner.
+    const clickable = drawingRole !== 'reference';
     for (const list of flaggedHitOverlaysRef.current.values()) {
       for (const overlay of list) {
         overlay.setOptions({ clickable });
@@ -636,6 +735,8 @@ export function FlaggedAreasPage() {
     if (role === 'target') {
       setTargetRing([]);
       setTargetClosed(false);
+      // Starting a draw replaces an adopted target.
+      setAdoptedTargetId(null);
     } else {
       setReferenceRing([]);
       setReferenceClosed(false);
@@ -670,6 +771,7 @@ export function FlaggedAreasPage() {
     if (role === 'target') {
       setTargetRing([]);
       setTargetClosed(false);
+      setAdoptedTargetId(null);
     } else {
       setReferenceRing([]);
       setReferenceClosed(false);
@@ -705,6 +807,8 @@ export function FlaggedAreasPage() {
     if (role === 'target') {
       setTargetRing(parsed.ring);
       setTargetClosed(true);
+      // A paste replaces an adopted target.
+      setAdoptedTargetId(null);
     } else {
       setReferenceRing(parsed.ring);
       setReferenceClosed(true);
@@ -759,11 +863,16 @@ export function FlaggedAreasPage() {
             >
               Draw a stable area to compare it with
             </button>
+            <span className="flagged-draw-options">
+              Target: click any flagged area on the map to measure it, or draw your own area. Reference: draw a
+              polygon in a stable area — flagged areas cannot be chosen as the reference.
+            </span>
             {drawingRole && (
               <>
                 <span className="flagged-draw-hint">
-                  Drawing {drawingRole === 'target' ? 'the target area' : 'the reference area'}. Tap the map to add
-                  corners ({drawingVertices} so far), then close the area.
+                  {drawingRole === 'target'
+                    ? `Drawing the target area. Tap a flagged area to measure it, or tap the map to add corners (${drawingVertices} so far), then close the area.`
+                    : `Drawing the reference area. Tap the map to add corners (${drawingVertices} so far), then close the area.`}
                 </span>
                 <button type="button" onClick={closeDrawing} disabled={drawingVertices < 3}>
                   Close area
@@ -877,7 +986,7 @@ export function FlaggedAreasPage() {
         </div>
 
         <div className="flagged-panels">
-          <section className="flagged-panel" aria-label="Selected flagged area">
+          <section className="flagged-panel flagged-panel-selected" aria-label="Selected flagged area">
             <h2>Selected flagged area</h2>
             {!selected && (
               <p>
@@ -1001,6 +1110,8 @@ export function FlaggedAreasPage() {
             closed={targetClosed}
             source={areaSource.target}
             appliedWkt={targetAppliedWkt}
+            adoptedId={areaSource.target === 'adopted' ? adoptedTargetId : null}
+            tone="target"
           />
 
           <AreaResultPanel
@@ -1011,6 +1122,7 @@ export function FlaggedAreasPage() {
             closed={referenceClosed}
             source={areaSource.reference}
             appliedWkt={referenceAppliedWkt}
+            tone="reference"
           />
         </div>
 

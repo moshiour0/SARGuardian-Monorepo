@@ -3,6 +3,8 @@ import rawData from '../data/langtangRun46733755242FlaggedAreas.json';
 import {
   DEFAULT_FLAGGING_RULE,
   FLAGGING_RULES,
+  adoptedTargetAfterRuleChange,
+  adoptTargetRing,
   aggregateDrawnArea,
   collectMeasuredPairRates,
   countsLine,
@@ -17,6 +19,7 @@ import {
   polygonsInDrawnArea,
   poolIntervalRates,
   relativeMovement,
+  resolveFlaggedClick,
   ruleCounts,
   verdictForDrawnArea,
   visiblePolygons,
@@ -454,5 +457,96 @@ describe('flagging rule filter', () => {
     expect(c015?.pixels_approx).toBe(11);
     expect(visiblePolygons(run16.polygons, '10px')).toContain(c015);
     expect(visiblePolygons(run16.polygons, '12px')).not.toContain(c015);
+  });
+});
+
+describe('adopting a flagged area as the target', () => {
+  const measured = run16.polygons.find(
+    (polygon) => polygon.candidate_id === 'GOFF_PR_P05023_D048_F074_BW2000_SH-C013',
+  ) as FlaggedPolygonRecord;
+  const invalid = run16.polygons.find(
+    (polygon) => polygon.status === 'INVALID_FLAGGED_POLYGON',
+  ) as FlaggedPolygonRecord;
+
+  it('adopts a measured polygon: its first ring is the target ring', () => {
+    const ring = adoptTargetRing(measured);
+    expect(ring).not.toBeNull();
+    expect(ring?.length).toBe(measured.geometry.coordinates[0]?.length);
+    expect(ring?.[0]).toEqual(measured.geometry.coordinates[0]?.[0]);
+  });
+
+  it('does not adopt an invalid polygon: no ring, no velocity', () => {
+    expect(adoptTargetRing(invalid)).toBeNull();
+  });
+
+  it('decides a click by mode: target adopts measured, selects invalid; reference ignores; idle selects', () => {
+    expect(resolveFlaggedClick('target', measured)).toBe('adopt');
+    expect(resolveFlaggedClick('target', invalid)).toBe('select');
+    expect(resolveFlaggedClick('reference', measured)).toBe('ignore');
+    expect(resolveFlaggedClick('reference', invalid)).toBe('ignore');
+    expect(resolveFlaggedClick(null, measured)).toBe('select');
+    expect(resolveFlaggedClick(null, invalid)).toBe('select');
+  });
+
+  it('measures an adopted polygon with the same aggregate as pasting its exact ring', () => {
+    // Adopting must behave exactly like pasting the polygon's WKT: the
+    // same ring through the same estimator gives the same pooled rate.
+    const ring = adoptTargetRing(measured) as LonLat[];
+    const pasted = aggregateDrawnArea(run16.polygons, ring);
+    const adopted = aggregateDrawnArea(run16.polygons, ring, measured.candidate_id);
+    expect(adopted.pooled).toEqual(pasted.pooled);
+    expect(adopted.measuredPolygonCount).toBe(1);
+    expect(adopted.pooled?.rate_mm_day).toBeCloseTo(7.8, 1);
+  });
+
+  it('measures a concave adopted polygon whose centroid falls outside its own ring', () => {
+    // Five measured polygons in run #16 (C003, C009, C012, C014, C022)
+    // have centroids outside their own ring. Centroid containment alone
+    // would measure an adopted C003 as nothing; the adopted polygon is
+    // the target itself, so its pairs must enter the pool.
+    const c003 = run16.polygons.find(
+      (polygon) => polygon.candidate_id === 'GOFF_PR_P05023_D048_F074_BW2000_SH-C003',
+    ) as FlaggedPolygonRecord;
+    expect(pointInRing(c003.centroid.lon, c003.centroid.lat, c003.geometry.coordinates[0] ?? [])).toBe(false);
+    const ring = adoptTargetRing(c003) as LonLat[];
+    expect(aggregateDrawnArea(run16.polygons, ring).pooled).toBeNull();
+    const adopted = aggregateDrawnArea(run16.polygons, ring, c003.candidate_id);
+    expect(adopted.measuredPolygonCount).toBe(1);
+    expect(adopted.pooled).not.toBeNull();
+  });
+
+  it('measures every adopted measured polygon, under both rules', () => {
+    for (const rule of ['12px', '10px'] as const) {
+      const shown = visiblePolygons(run16.polygons, rule);
+      for (const polygon of shown.filter((item) => item.status === 'MEASURED')) {
+        const ring = adoptTargetRing(polygon) as LonLat[];
+        const adopted = aggregateDrawnArea(shown, ring, polygon.candidate_id);
+        expect(adopted.measuredPolygonCount).toBeGreaterThanOrEqual(1);
+        expect(adopted.pooled).not.toBeNull();
+      }
+    }
+  });
+
+  it('does not double-count an adopted polygon whose centroid is inside its ring', () => {
+    const ring = adoptTargetRing(measured) as LonLat[];
+    const plain = aggregateDrawnArea(run16.polygons, ring);
+    const adopted = aggregateDrawnArea(run16.polygons, ring, measured.candidate_id);
+    expect(adopted.polygonCount).toBe(plain.polygonCount);
+    expect(adopted.counts).toEqual(plain.counts);
+  });
+
+  it('keeps an adopted target after a rule switch only while its polygon is shown', () => {
+    const d149 = 'GOFF_PR_P05023_D149_F074_BW2000_SH-C001';
+    const c023 = 'GOFF_PR_P05023_A098_F016_BW4000_SH-C023';
+    expect(
+      adoptedTargetAfterRuleChange(d149, visiblePolygons(run16.polygons, '10px')),
+    ).toBe(d149);
+    expect(
+      adoptedTargetAfterRuleChange(d149, visiblePolygons(run16.polygons, '12px')),
+    ).toBeNull();
+    expect(
+      adoptedTargetAfterRuleChange(c023, visiblePolygons(run16.polygons, '12px')),
+    ).toBe(c023);
+    expect(adoptedTargetAfterRuleChange(null, visiblePolygons(run16.polygons, '12px'))).toBeNull();
   });
 });

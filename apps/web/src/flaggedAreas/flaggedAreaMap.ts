@@ -34,11 +34,18 @@ export function flaggedAreasMapOptions(): google.maps.MapOptions {
  * check could not clearly see thicken. Invalid areas get the same
  * treatment in grey (weight 7, near-black) so a selected grey area reads
  * as selected too.
+ *
+ * `referenceDrawing` is true only while the reference area is being
+ * drawn. Flagged polygons go quiet then — a tap must add a draw corner,
+ * not select anything — because a reference is drawn, never picked from
+ * a flagged area. While the TARGET is being drawn the polygons stay
+ * clickable, so a tap on one adopts it as the target; while nothing is
+ * being drawn a tap selects it for viewing.
  */
 export function flaggedPolygonStyle(
   polygon: FlaggedPolygonRecord,
   selected: boolean,
-  drawing: boolean,
+  referenceDrawing: boolean,
 ): google.maps.PolygonOptions {
   if (polygon.status === 'INVALID_FLAGGED_POLYGON') {
     return {
@@ -47,7 +54,7 @@ export function flaggedPolygonStyle(
       strokeWeight: selected ? 7 : 1.5,
       fillColor: '#9aa5ad',
       fillOpacity: selected ? 0.35 : 0.05,
-      clickable: !drawing,
+      clickable: !referenceDrawing,
       zIndex: selected ? 29 : 9,
     };
   }
@@ -57,7 +64,7 @@ export function flaggedPolygonStyle(
     strokeWeight: selected ? 8 : 2,
     fillColor: '#f59e0b',
     fillOpacity: selected ? 0.5 : 0.28,
-    clickable: !drawing,
+    clickable: !referenceDrawing,
     zIndex: selected ? 30 : 10,
   };
 }
