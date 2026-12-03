@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   aggregateDrawnArea,
   collectMeasuredPairRates,
+  countsLine,
   formatCmYear,
   formatRate,
   formatWindow,
@@ -342,5 +343,68 @@ describe('homeSeriesPooled', () => {
     expect(homeSeriesPooled(polygon)?.rate_mm_day).toBe(10);
     const invalid = testPolygon('P2', { lon: 85.5, lat: 28.2 }, [], 'INVALID_FLAGGED_POLYGON');
     expect(homeSeriesPooled(invalid)).toBeNull();
+  });
+});
+
+describe('countsLine', () => {
+  it('adds up: the total is the sum of all three categories, and the pooled pairs are named', () => {
+    // The live production check showed a target panel reading
+    // "8 pairs (3 measured, 5 below the detect floor, 4 without a rate)"
+    // — 3 + 5 + 4 is 12, not 8. The total counted only the pooled pairs
+    // while the breakdown listed all three categories.
+    const target: AreaAggregate = {
+      ...emptyAggregate(),
+      polygonCount: 2,
+      measuredPolygonCount: 2,
+      pooled: { rate_mm_day: 22.73, standard_error_mm_day: 1, ci_95pct_mm_day: [20, 25], pair_count: 8 },
+      counts: { measuredPairs: 3, belowFloorPairs: 5, noRatePairs: 4 },
+    };
+    expect(countsLine(target)).toBe(
+      'Based on 2 measured flagged areas; 12 pairs examined (3 measured, 5 below the detect floor, 4 without a rate), of which 8 enter the pooled rate.',
+    );
+  });
+
+  it('adds up for the live reference panel too', () => {
+    const reference: AreaAggregate = {
+      ...emptyAggregate(),
+      polygonCount: 4,
+      measuredPolygonCount: 4,
+      pooled: { rate_mm_day: 8.09, standard_error_mm_day: 1, ci_95pct_mm_day: [6, 10], pair_count: 16 },
+      counts: { measuredPairs: 4, belowFloorPairs: 12, noRatePairs: 8 },
+    };
+    expect(countsLine(reference)).toBe(
+      'Based on 4 measured flagged areas; 24 pairs examined (4 measured, 12 below the detect floor, 8 without a rate), of which 16 enter the pooled rate.',
+    );
+  });
+
+  it('adds up on a real aggregate, and names invalid areas inside the drawing', () => {
+    const inside = testPolygon('IN', { lon: 85.5, lat: 28.2 }, [
+      { status: 'MEASURED', rate: 10, se: 1 },
+      { status: 'BELOW_FLOOR', rate: 4, se: 2 },
+      { status: 'INSUFFICIENT_INSIDE_SUPPORT' },
+      { status: 'MEASURED' },
+    ]);
+    const invalidInside = testPolygon('INV', { lon: 85.501, lat: 28.201 }, [], 'INVALID_FLAGGED_POLYGON');
+    const ring: LonLat[] = [
+      [85.49, 28.19], [85.51, 28.19], [85.51, 28.21], [85.49, 28.21], [85.49, 28.19],
+    ];
+    const aggregate = aggregateDrawnArea([inside, invalidInside], ring);
+    expect(aggregate.counts).toEqual({ measuredPairs: 1, belowFloorPairs: 1, noRatePairs: 2 });
+    expect(countsLine(aggregate)).toBe(
+      'Based on 1 measured flagged area; 4 pairs examined (1 measured, 1 below the detect floor, 2 without a rate), of which 2 enter the pooled rate; 1 invalid area inside your drawing with no velocity.',
+    );
+  });
+
+  it('keeps the singulars straight', () => {
+    const single: AreaAggregate = {
+      ...emptyAggregate(),
+      polygonCount: 1,
+      measuredPolygonCount: 1,
+      pooled: { rate_mm_day: 10, standard_error_mm_day: 1, ci_95pct_mm_day: [8, 12], pair_count: 1 },
+      counts: { measuredPairs: 1, belowFloorPairs: 0, noRatePairs: 0 },
+    };
+    expect(countsLine(single)).toBe(
+      'Based on 1 measured flagged area; 1 pair examined (1 measured, 0 below the detect floor, 0 without a rate), of which 1 enters the pooled rate.',
+    );
   });
 });
