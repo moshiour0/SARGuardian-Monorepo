@@ -104,6 +104,73 @@ describe('selected polygon style', () => {
   });
 });
 
+describe('pasted polygon (WKT)', () => {
+  const pastedWkt =
+    'POLYGON((85.488 28.228, 85.498 28.228, 85.498 28.238, 85.488 28.238, 85.488 28.228))';
+
+  function renderPastedPanel(aggregate: AreaAggregate, closed: boolean): string {
+    return renderToStaticMarkup(
+      <AreaResultPanel
+        title="Area you want to measure"
+        intro="Draw the area you want to measure on the map."
+        aggregate={aggregate}
+        verdict={verdictForDrawnArea(aggregate, null)}
+        closed={closed}
+        source="pasted"
+        appliedWkt={pastedWkt}
+      />,
+    );
+  }
+
+  it('says "the polygon you pasted" and shows the exact WKT when nothing is measured', () => {
+    // A pasted polygon is not drawn, so the panel must not say "the area
+    // you drew" — and the researcher must see exactly what was measured.
+    const html = renderPastedPanel(emptyAggregate(), true);
+    expect(html).toContain('No measured flagged area falls inside the polygon you pasted');
+    expect(html).toContain('Try a larger polygon');
+    expect(html).toContain('Measuring exactly this polygon:');
+    expect(html).toContain(pastedWkt);
+    expect(html).not.toContain('the area you drew');
+  });
+
+  it('says "the polygon you pasted" when it holds only invalid polygons', () => {
+    const aggregate: AreaAggregate = {
+      ...emptyAggregate(),
+      polygonCount: 2,
+      invalidPolygonCount: 2,
+    };
+    const html = renderPastedPanel(aggregate, true);
+    expect(html).toContain('The polygon you pasted holds 2 flagged areas');
+    expect(html).toContain(pastedWkt);
+    expect(html).not.toContain('the area you drew');
+  });
+
+  it('shows the exact WKT alongside a measured rate', () => {
+    const aggregate: AreaAggregate = {
+      ...emptyAggregate(),
+      polygonCount: 1,
+      measuredPolygonCount: 1,
+      pooled: {
+        rate_mm_day: 32.97,
+        standard_error_mm_day: 1.5,
+        ci_95pct_mm_day: [30.03, 35.91],
+        pair_count: 4,
+      },
+      counts: { measuredPairs: 3, belowFloorPairs: 1, noRatePairs: 0 },
+    };
+    const html = renderPastedPanel(aggregate, true);
+    expect(html).toContain('32.97 mm/day');
+    expect(html).toContain('Measuring exactly this polygon:');
+    expect(html).toContain(pastedWkt);
+  });
+
+  it('keeps the drawn wording when no WKT was pasted', () => {
+    const html = renderPanel(emptyAggregate(), true);
+    expect(html).toContain('No measured flagged area falls inside the area you drew');
+    expect(html).not.toContain('Measuring exactly this polygon:');
+  });
+});
+
 describe('draw map options', () => {
   it('switches double-click zoom off so rapid taps each add a corner', () => {
     // With double-click zoom on, the Maps API holds the first tap to see
