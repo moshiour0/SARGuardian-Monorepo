@@ -131,12 +131,16 @@ export type GoffSeriesRecord = {
   pairs: PairRecord[];
 };
 
+export type FlaggedPolygonGeometry =
+  | { type: 'Polygon'; coordinates: LonLat[][] }
+  | { type: 'MultiPolygon'; coordinates: LonLat[][][] };
+
 export type FlaggedPolygonRecord = {
   candidate_id: string;
   series_id: string | null;
   status: 'MEASURED' | 'INVALID_FLAGGED_POLYGON';
   error: string | null;
-  geometry: { type: 'Polygon'; coordinates: LonLat[][] };
+  geometry: FlaggedPolygonGeometry;
   centroid: { lon: number; lat: number };
   area_km2: number;
   pixels_approx: number;
@@ -317,15 +321,56 @@ export type AreaAggregate = {
 };
 
 /**
- * The ring an adopted target measures: the flagged polygon's own first
- * ring. Only a MEASURED polygon can be adopted — a measured polygon has
- * exactly one ring by the Stage 2 validity rule, so the first ring is
- * the whole outline. An invalid polygon has more than one ring and no
- * velocity, so there is nothing to adopt: null.
+ * Every ring of a flagged polygon's geometry, flattened: all rings of
+ * a Polygon (exterior first, then holes) and all rings of every part
+ * of a MultiPolygon. Stage 2 measures the whole geometry — holes
+ * excluded, all parts included — so the map draws every ring, not
+ * just the first.
+ */
+export function geometryRings(polygon: FlaggedPolygonRecord): LonLat[][] {
+  if (polygon.geometry.type === 'MultiPolygon') {
+    return polygon.geometry.coordinates.flat();
+  }
+  return polygon.geometry.coordinates;
+}
+
+/** True when the geometry is one exterior ring and nothing else. */
+export function isSingleRingGeometry(polygon: FlaggedPolygonRecord): boolean {
+  return polygon.geometry.type === 'Polygon' && polygon.geometry.coordinates.length === 1;
+}
+
+/**
+ * Whether the polygon can be adopted as the target. Adoption turns the
+ * polygon into a single-ring WKT target for Known Place analysis, which
+ * requires one ring; a measured polygon with holes or several parts
+ * cannot be adopted without silently measuring a different area than
+ * the flagged one, so it is selected for viewing instead. Its Stage 2
+ * velocity is unaffected — adoption and measurement are separate.
+ */
+export function canAdoptAsTarget(polygon: FlaggedPolygonRecord): boolean {
+  return polygon.status === 'MEASURED' && isSingleRingGeometry(polygon);
+}
+
+/** Why a measured polygon cannot be adopted, or null when it can. */
+export function adoptionBlockedReason(polygon: FlaggedPolygonRecord): string | null {
+  if (polygon.status !== 'MEASURED') return null;
+  if (isSingleRingGeometry(polygon)) return null;
+  return 'This flagged area has more than one ring, so it cannot be adopted as a single-ring target. '
+    + 'It is measured — its rate is shown in the panel below — but adopting it would measure a different area than the flagged one.';
+}
+
+/**
+ * The ring an adopted target measures: the flagged polygon's own ring.
+ * Only a MEASURED single-ring polygon can be adopted — a measured
+ * polygon has exactly one ring, so its first ring is the whole
+ * outline. A measured polygon with holes or several parts returns
+ * null: adopting its first ring alone would measure a subset of the
+ * flagged area. An invalid polygon has no velocity, so there is
+ * nothing to adopt: null.
  */
 export function adoptTargetRing(polygon: FlaggedPolygonRecord): LonLat[] | null {
-  if (polygon.status !== 'MEASURED') return null;
-  const first = polygon.geometry.coordinates[0];
+  if (!canAdoptAsTarget(polygon)) return null;
+  const first = (polygon.geometry as { type: 'Polygon'; coordinates: LonLat[][] }).coordinates[0];
   if (!first || first.length < 3) return null;
   return first.map(([lon, lat]) => [lon, lat] as LonLat);
 }
@@ -337,6 +382,9 @@ export type FlaggedClickDecision = 'adopt' | 'select' | 'ignore';
  * adoption rule in one place, so the page and the tests agree:
  *
  * - target-draw mode + measured polygon → adopt it as the target;
+ * - target-draw mode + measured polygon with holes or several parts →
+ *   do not adopt (it would measure a different area); select it for
+ *   viewing instead, so its rate is shown;
  * - target-draw mode + invalid polygon → do not adopt; select it for
  *   viewing instead, so its no-velocity message is shown;
  * - reference-draw mode → ignore the click: a reference is drawn, never
@@ -349,7 +397,7 @@ export function resolveFlaggedClick(
   polygon: FlaggedPolygonRecord,
 ): FlaggedClickDecision {
   if (drawingRole === 'reference') return 'ignore';
-  if (drawingRole === 'target') return polygon.status === 'MEASURED' ? 'adopt' : 'select';
+  if (drawingRole === 'target') return canAdoptAsTarget(polygon) ? 'adopt' : 'select';
   return 'select';
 }
 

@@ -230,6 +230,25 @@ def _patch_polygon_wkt(margin_px: int = 1) -> str:
     return "POLYGON ((" + ", ".join(f"{lon:.9f} {lat:.9f}" for lon, lat in coords_wgs) + "))"
 
 
+def _pixel_rect_ring(row0: int, row1: int, col0: int, col1: int) -> list[list[float]]:
+    """WGS84 ring for a pixel rectangle on the synthetic grid.
+
+    The rectangle covers rows row0:row1 and cols col0:col1 (half-open,
+    as in the raster writes). A pixel centre is inside exactly when its
+    row is in row0:row1-1 and its column in col0:col1-1, so a hole ring
+    built this way excludes exactly (row1 - row0) * (col1 - col0)
+    pixels.
+    """
+    transform = Affine(80.0, 0.0, 500000.0, 0.0, -80.0, 3100000.0)
+    x0 = transform.c + col0 * 80
+    x1 = transform.c + col1 * 80
+    y0 = transform.f - row1 * 80
+    y1 = transform.f - row0 * 80
+    project = Transformer.from_crs("EPSG:32645", "EPSG:4326", always_xy=True)
+    corners = [(x0, y1), (x1, y1), (x1, y0), (x0, y0), (x0, y1)]
+    return [[lon, lat] for lon, lat in (project.transform(x, y) for x, y in corners)]
+
+
 def _flagged_feature(candidate_id: str = "GOFF_PR_P05023_A098_F016_BW4000_SH-C001") -> dict:
     ring_text = _patch_polygon_wkt().removeprefix("POLYGON ((").removesuffix("))")
     ring = [
@@ -785,7 +804,14 @@ def test_stage2_no_flagged_polygons_measures_nothing(tmp_path: Path) -> None:
     assert out["polygons"] == []
 
 
-def test_stage2_rejects_invalid_flagged_polygons() -> None:
+def test_stage2_flagged_polygon_contract_accepts_holes_and_multipolygons() -> None:
+    """Contract 1.1: holes and multipolygons are valid flagged geometry.
+
+    A holed polygon validates with its interior ring counted, and a
+    multipolygon validates as two parts with one measurement over its
+    union. A non-polygon geometry and an empty ring list are still
+    rejected: those are validity failures, not geometry limitations.
+    """
     holed = {
         "type": "Feature",
         "properties": {"candidate_id": "X"},
@@ -797,8 +823,41 @@ def test_stage2_rejects_invalid_flagged_polygons() -> None:
             ],
         },
     }
-    with pytest.raises(ValueError, match="EXACTLY_ONE_RING"):
-        validate_flagged_polygon(holed["geometry"])
+    validated = validate_flagged_polygon(holed["geometry"])
+    assert validated["type"] == "Polygon"
+    assert validated["part_count"] == 1
+    assert validated["ring_count"] == 2
+    assert validated["interior_ring_count"] == 1
+    # Exterior 1° x 1° at the equator (12,363.68 km2) minus the
+    # 0.6° x 0.6° hole (4,450.96 km2): the hole is subtracted, not added.
+    assert validated["area_km2"] == pytest.approx(7912.72, rel=0.001)
+    multi = {
+        "type": "Feature",
+        "properties": {"candidate_id": "Z"},
+        "geometry": {
+            "type": "MultiPolygon",
+            "coordinates": [
+                [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]],
+                [[[2, 2], [3, 2], [3, 3], [2, 3], [2, 2]]],
+            ],
+        },
+    }
+    validated = validate_flagged_polygon(multi["geometry"])
+    assert validated["type"] == "MultiPolygon"
+    assert validated["part_count"] == 2
+    assert validated["ring_count"] == 2
+    assert validated["interior_ring_count"] == 0
+    # Two 1° x 1° squares: the union area is their sum.
+    assert validated["area_km2"] == pytest.approx(24727.37, rel=0.001)
+    with pytest.raises(ValueError, match="POLYGON_OR_MULTIPOLYGON"):
+        validate_flagged_polygon({"type": "Point", "coordinates": [0, 0]})
+    with pytest.raises(ValueError, match="HAS_NO_RINGS"):
+        validate_flagged_polygon({"type": "Polygon", "coordinates": []})
+
+
+def test_stage2_rejects_unclosed_flagged_polygons() -> None:
+    """An unclosed ring is still rejected: that is a validity check,
+    not a geometry limitation."""
     unclosed = {
         "type": "Feature",
         "properties": {"candidate_id": "Y"},
@@ -809,13 +868,94 @@ def test_stage2_rejects_invalid_flagged_polygons() -> None:
     }
     with pytest.raises(ValueError, match="MUST_BE_CLOSED"):
         validate_flagged_polygon(unclosed["geometry"])
-    multi = {
+    unclosed_multi = {
         "type": "Feature",
-        "properties": {"candidate_id": "Z"},
+        "properties": {"candidate_id": "Y2"},
         "geometry": {
             "type": "MultiPolygon",
-            "coordinates": [[[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]]],
+            "coordinates": [[[[0, 0], [1, 0], [1, 1], [0, 1]]]],
         },
     }
-    with pytest.raises(ValueError, match="SINGLE_POLYGON"):
-        validate_flagged_polygon(multi["geometry"])
+    with pytest.raises(ValueError, match="MUST_BE_CLOSED"):
+        validate_flagged_polygon(unclosed_multi["geometry"])
+
+
+def test_stage2_holed_polygon_excludes_hole_from_mask(tmp_path: Path) -> None:
+    """A hole is excluded from the mask: patch pixels inside the hole
+    contribute nothing, patch pixels outside it still do."""
+    rows = [_write_goff(tmp_path, "prod-goff-a", "20260620", "20260702", seed=12)]
+    plain = _flagged_feature()
+    hole_ring = _pixel_rect_ring(52, 59, 57, 64)
+    holed = {
+        "type": "Feature",
+        "properties": {
+            "candidate_id": "GOFF_PR_P05023_A098_F016_BW4000_SH-C001",
+            "series_id": "GOFF_PR_P05023_A098_F016_BW4000_SH",
+        },
+        "geometry": {
+            "type": "Polygon",
+            "coordinates": [plain["geometry"]["coordinates"][0], hole_ring],
+        },
+    }
+    out = run_stage2([holed], rows, tmp_path, tmp_path / "stage2-holed", _aoi_wkt())
+    polygon = out["polygons"][0]
+    assert polygon["status"] == "MEASURED"
+    assert polygon["flagged_geometry"]["ring_count"] == 2
+    assert polygon["flagged_geometry"]["interior_ring_count"] == 1
+    mask_info = polygon["mask_rasters"][0]
+    with rasterio.open(tmp_path / "stage2-holed" / mask_info["path"]) as ds:
+        mask = ds.read(1)
+    # (55, 60) is inside the hole; (46, 51) is patch outside the hole.
+    assert mask[55, 60] == 0
+    assert mask[46, 51] == 1
+    assert mask[15, 15] == 0
+    # Area check: the holed mask is the plain mask minus exactly the
+    # 7 x 7 = 49 hole pixels.
+    plain_out = run_stage2([plain], rows, tmp_path, tmp_path / "stage2-plain", _aoi_wkt())
+    plain_info = plain_out["polygons"][0]["mask_rasters"][0]
+    with rasterio.open(tmp_path / "stage2-plain" / plain_info["path"]) as ds:
+        plain_mask = ds.read(1)
+    assert int(mask.sum()) == int(plain_mask.sum()) - 49
+    # The rate survives losing 49 of 441 patch pixels: the median is
+    # robust to the hole.
+    pooled = out["polygons"][0]["goff"][0]["pooled_interval_rate"]
+    assert pooled is not None
+    assert 50.0 < pooled["rate_mm_day"] < 120.0, pooled
+
+
+def test_stage2_multipolygon_measured_as_one_candidate(tmp_path: Path) -> None:
+    """Two disjoint parts are one candidate: one id, one measurement
+    over the union."""
+    rows = [_write_goff(tmp_path, "prod-goff-a", "20260620", "20260702", seed=12)]
+    plain = _flagged_feature()
+    noise_ring = _pixel_rect_ring(10, 20, 10, 20)
+    multi = {
+        "type": "Feature",
+        "properties": {
+            "candidate_id": "GOFF_PR_P05023_A098_F016_BW4000_SH-C001",
+            "series_id": "GOFF_PR_P05023_A098_F016_BW4000_SH",
+        },
+        "geometry": {
+            "type": "MultiPolygon",
+            "coordinates": [
+                [plain["geometry"]["coordinates"][0]],
+                [noise_ring],
+            ],
+        },
+    }
+    out = run_stage2([multi], rows, tmp_path, tmp_path / "stage2", _aoi_wkt())
+    assert out["status"] == "COMPLETED"
+    assert len(out["polygons"]) == 1
+    polygon = out["polygons"][0]
+    assert polygon["status"] == "MEASURED"
+    assert polygon["flagged_geometry"]["type"] == "MultiPolygon"
+    assert polygon["flagged_geometry"]["part_count"] == 2
+    assert polygon["flagged_geometry"]["ring_count"] == 2
+    assert polygon["flagged_geometry"]["interior_ring_count"] == 0
+    assert len(polygon["goff"]) == 1
+    pooled = polygon["goff"][0]["pooled_interval_rate"]
+    assert pooled is not None
+    # The patch (441 px near 1000 mm) dominates the median over the
+    # union with the 100 px noise part, so the rate matches the
+    # single-ring patch rate.
+    assert 50.0 < pooled["rate_mm_day"] < 120.0, pooled
