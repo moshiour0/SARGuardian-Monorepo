@@ -57,14 +57,14 @@ export const FLAGGING_RULES: Record<FlaggingRule, FlaggingRuleDetail> = {
     shortLabel: '12 pixels (calibrated)',
     longLabel: '12-pixel minimum — calibrated',
     standingNote:
-      'Calibrated rule (policy v2.0): the calibration re-runs flagged nothing on 5.576 km² of stable ground — false-positive rate 0/km². 14 small areas from this run are hidden.',
+      'Calibrated rule (policy v2.0): the calibration re-runs flagged nothing on 5.576 km² of stable ground — false-positive rate 0/km². No areas from this run are hidden: all 46 flagged areas are at or above 12 pixels.',
   },
   '10px': {
     minPixels: 10,
     shortLabel: '10 pixels (exploratory)',
     longLabel: '10-pixel minimum — exploratory',
     standingNote:
-      'Exploratory rule (policy v1.0, the rule this run was flagged under): the calibration flagged one 11-pixel patch on stable ground — measured false-positive rate 0.18/km². The extra areas are review candidates, not confirmed movement.',
+      'Exploratory rule (policy v1.0): the calibration flagged one 11-pixel patch on stable ground — measured false-positive rate 0.18/km². On this run it shows the same 46 areas as the 12-pixel rule; all are review candidates, not confirmed movement.',
   },
 };
 
