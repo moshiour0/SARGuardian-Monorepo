@@ -5,15 +5,19 @@ import {
   FLAGGING_RULES,
   adoptedTargetAfterRuleChange,
   adoptTargetRing,
+  adoptionBlockedReason,
   aggregateDrawnArea,
+  canAdoptAsTarget,
   collectMeasuredPairRates,
   countsLine,
   formatCmYear,
   formatRate,
   formatWindow,
+  geometryRings,
   homeSeriesPooled,
   intervalExcludesZero,
   isImplausibleRate,
+  isSingleRingGeometry,
   mmDayToCmYear,
   pointInRing,
   polygonsInDrawnArea,
@@ -36,13 +40,15 @@ function testPolygon(
   centroid: { lon: number; lat: number },
   pairs: Array<{ status: string; rate?: number; se?: number }>,
   status: 'MEASURED' | 'INVALID_FLAGGED_POLYGON' = 'MEASURED',
+  geometry?: FlaggedPolygonRecord['geometry'],
+  pixelsApprox: number = 10,
 ): FlaggedPolygonRecord {
   return {
     candidate_id: candidateId,
     series_id: status === 'MEASURED' ? `GOFF_PR_P05023_TEST_${candidateId}` : null,
     status,
     error: status === 'INVALID_FLAGGED_POLYGON' ? 'FLAGGED_POLYGON_MUST_HAVE_EXACTLY_ONE_RING' : null,
-    geometry: {
+    geometry: geometry ?? {
       type: 'Polygon',
       coordinates: [[
         [centroid.lon - 0.001, centroid.lat - 0.001],
@@ -54,7 +60,7 @@ function testPolygon(
     },
     centroid,
     area_km2: 0.05,
-    pixels_approx: 10,
+    pixels_approx: pixelsApprox,
     pairs_with_candidate: 2,
     pair_persistence_median: 2,
     interpretation: 'AOI-wide offset-anomaly review candidate; not a confirmed displacement or hazard',
@@ -507,7 +513,9 @@ describe('adopting a flagged area as the target', () => {
     const c003 = run16.polygons.find(
       (polygon) => polygon.candidate_id === 'GOFF_PR_P05023_D048_F074_BW2000_SH-C003',
     ) as FlaggedPolygonRecord;
-    expect(pointInRing(c003.centroid.lon, c003.centroid.lat, c003.geometry.coordinates[0] ?? [])).toBe(false);
+    const exteriorRing =
+      c003.geometry.type === 'Polygon' ? c003.geometry.coordinates[0] ?? [] : [];
+    expect(pointInRing(c003.centroid.lon, c003.centroid.lat, exteriorRing)).toBe(false);
     const ring = adoptTargetRing(c003) as LonLat[];
     expect(aggregateDrawnArea(run16.polygons, ring).pooled).toBeNull();
     const adopted = aggregateDrawnArea(run16.polygons, ring, c003.candidate_id);
@@ -548,5 +556,141 @@ describe('adopting a flagged area as the target', () => {
       adoptedTargetAfterRuleChange(c023, visiblePolygons(run16.polygons, '12px')),
     ).toBe(c023);
     expect(adoptedTargetAfterRuleChange(null, visiblePolygons(run16.polygons, '12px'))).toBeNull();
+  });
+});
+
+describe('multi-ring flagged geometry (Stage 2 contract 1.1)', () => {
+  const outer: LonLat[] = [
+    [85.499, 28.199], [85.501, 28.199], [85.501, 28.201], [85.499, 28.201], [85.499, 28.199],
+  ];
+  const hole: LonLat[] = [
+    [85.4998, 28.1998], [85.5002, 28.1998], [85.5002, 28.2002], [85.4998, 28.2002], [85.4998, 28.1998],
+  ];
+  const secondPart: LonLat[] = [
+    [85.502, 28.202], [85.503, 28.202], [85.503, 28.203], [85.502, 28.203], [85.502, 28.202],
+  ];
+  const holed = testPolygon(
+    'HOLED', { lon: 85.5, lat: 28.2 },
+    [{ status: 'MEASURED', rate: 10, se: 1 }],
+    'MEASURED',
+    { type: 'Polygon', coordinates: [outer, hole] },
+  );
+  const multi = testPolygon(
+    'MULTI', { lon: 85.5, lat: 28.2 },
+    [{ status: 'MEASURED', rate: 10, se: 1 }],
+    'MEASURED',
+    { type: 'MultiPolygon', coordinates: [[outer], [secondPart]] },
+  );
+  const single = testPolygon(
+    'SINGLE', { lon: 85.5, lat: 28.2 },
+    [{ status: 'MEASURED', rate: 10, se: 1 }],
+  );
+
+  it('recognises a single-ring polygon and nothing else as single-ring', () => {
+    expect(isSingleRingGeometry(single)).toBe(true);
+    expect(isSingleRingGeometry(holed)).toBe(false);
+    expect(isSingleRingGeometry(multi)).toBe(false);
+  });
+
+  it('adopts a measured single-ring polygon but not a holed or multipolygon one', () => {
+    const ring = adoptTargetRing(single);
+    expect(ring).not.toBeNull();
+    expect(ring?.length).toBe(5);
+    expect(ring?.[0]?.[0]).toBeCloseTo(85.499, 10);
+    expect(ring?.[0]?.[1]).toBeCloseTo(28.199, 10);
+    // Adopting the first ring alone would measure a subset of the
+    // flagged area, so a holed or multipolygon measured polygon is
+    // not adoptable — its velocity is unaffected.
+    expect(adoptTargetRing(holed)).toBeNull();
+    expect(adoptTargetRing(multi)).toBeNull();
+    expect(canAdoptAsTarget(single)).toBe(true);
+    expect(canAdoptAsTarget(holed)).toBe(false);
+    expect(canAdoptAsTarget(multi)).toBe(false);
+  });
+
+  it('routes a target-draw click on a holed measured polygon to select, not adopt', () => {
+    expect(resolveFlaggedClick('target', single)).toBe('adopt');
+    expect(resolveFlaggedClick('target', holed)).toBe('select');
+    expect(resolveFlaggedClick('target', multi)).toBe('select');
+    expect(resolveFlaggedClick(null, holed)).toBe('select');
+    expect(resolveFlaggedClick('reference', holed)).toBe('ignore');
+  });
+
+  it('names why adoption is blocked, and says nothing when it is not', () => {
+    expect(adoptionBlockedReason(single)).toBeNull();
+    expect(adoptionBlockedReason(holed)).toContain('more than one ring');
+    expect(adoptionBlockedReason(multi)).toContain('more than one ring');
+    expect(adoptionBlockedReason(holed)).toContain('It is measured');
+  });
+
+  it('flattens every ring for drawing, holes and extra parts included', () => {
+    expect(geometryRings(single)).toHaveLength(1);
+    expect(geometryRings(holed)).toHaveLength(2);
+    expect(geometryRings(holed)[1]).toEqual(hole);
+    expect(geometryRings(multi)).toHaveLength(2);
+    expect(geometryRings(multi)[1]).toEqual(secondPart);
+  });
+
+  it('counts a measured holed polygon as measured in a drawn-area aggregate', () => {
+    const ring: LonLat[] = [
+      [85.49, 28.19], [85.51, 28.19], [85.51, 28.21], [85.49, 28.21], [85.49, 28.19],
+    ];
+    const aggregate = aggregateDrawnArea([holed, multi], ring);
+    expect(aggregate.measuredPolygonCount).toBe(2);
+    expect(aggregate.invalidPolygonCount).toBe(0);
+    expect(aggregate.pooled?.rate_mm_day).toBeCloseTo(10, 10);
+  });
+});
+
+describe('FD-23 outcome shape (Stage 2 contract 1.1)', () => {
+  // The FD-23 acceptance re-run measured all 46 candidates: the 31
+  // single-ring polygons plus the 15 previously invalid multi-ring
+  // ones (2–6 rings each), with zero INVALID_FLAGGED_POLYGON. The
+  // page must therefore count all 46 as measured and none as invalid.
+  // The live data file is still run #16 (45 measured, 15 invalid);
+  // this test guards the rendering logic against the fixed outcome,
+  // not the frozen file.
+  it('counts 46 measured and 0 invalid when the 15 multi-ring flags are measured', () => {
+    const polygons: FlaggedPolygonRecord[] = [];
+    for (let index = 0; index < 46; index += 1) {
+      const holed = index >= 31;
+      const lon = 85.5 + (index % 8) * 0.002;
+      const lat = 28.2 + Math.floor(index / 8) * 0.002;
+      polygons.push(testPolygon(
+        `FD23-C${String(index + 1).padStart(3, '0')}`,
+        { lon, lat },
+        [{ status: 'MEASURED', rate: 10 + index, se: 1 }],
+        'MEASURED',
+        holed
+          ? {
+              type: 'Polygon',
+              coordinates: [
+                [
+                  [lon - 0.001, lat - 0.001], [lon + 0.001, lat - 0.001],
+                  [lon + 0.001, lat + 0.001], [lon - 0.001, lat + 0.001],
+                  [lon - 0.001, lat - 0.001],
+                ],
+                [
+                  [lon - 0.0002, lat - 0.0002], [lon + 0.0002, lat - 0.0002],
+                  [lon + 0.0002, lat + 0.0002], [lon - 0.0002, lat + 0.0002],
+                  [lon - 0.0002, lat - 0.0002],
+                ],
+              ],
+            }
+          : undefined,
+        // FD-23 ran under policy v2.0 (12 px minimum): every flag has
+        // at least 12 pixels, so all 46 are visible under the 12px rule.
+        12,
+      ));
+    }
+    expect(ruleCounts(polygons, '12px')).toEqual({ total: 46, measured: 46, invalid: 0 });
+    expect(visiblePolygons(polygons, '12px')).toHaveLength(46);
+    const ring: LonLat[] = [
+      [85.49, 28.19], [85.52, 28.19], [85.52, 28.22], [85.49, 28.22], [85.49, 28.19],
+    ];
+    const aggregate = aggregateDrawnArea(polygons, ring);
+    expect(aggregate.measuredPolygonCount).toBe(46);
+    expect(aggregate.invalidPolygonCount).toBe(0);
+    expect(aggregate.pooled).not.toBeNull();
   });
 });

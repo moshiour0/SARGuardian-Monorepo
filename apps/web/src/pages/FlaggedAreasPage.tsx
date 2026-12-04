@@ -7,11 +7,13 @@ import {
   FLAGGING_RULES,
   adoptedTargetAfterRuleChange,
   adoptTargetRing,
+  adoptionBlockedReason,
   aggregateDrawnArea,
   countsLine,
   formatCmYear,
   formatRate,
   formatWindow,
+  geometryRings,
   homeSeriesPooled,
   isImplausibleRate,
   relativeMovement,
@@ -473,6 +475,13 @@ export function FlaggedAreasPage() {
         adoptTarget(polygon);
         return;
       }
+      // A measured polygon with holes or several parts cannot be
+      // adopted as a single-ring target; say so plainly instead of
+      // silently doing nothing on the click.
+      if (drawingRoleRef.current === 'target') {
+        const blocked = adoptionBlockedReason(polygon);
+        if (blocked) setDrawNote(blocked);
+      }
       setSelectedId(polygon.candidate_id);
     },
     [adoptTarget],
@@ -540,7 +549,7 @@ export function FlaggedAreasPage() {
     for (const polygon of visible) {
       const created: google.maps.Polygon[] = [];
       const hitCreated: google.maps.Polygon[] = [];
-      for (const ring of polygon.geometry.coordinates) {
+      for (const ring of geometryRings(polygon)) {
         const overlay = new google.maps.Polygon({
           paths: ring.map(([lng, lat]) => ({ lng, lat })),
           ...flaggedPolygonStyle(polygon, false, false),

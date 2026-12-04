@@ -87,6 +87,12 @@ describe('run #16 flagged-areas data file', () => {
   it('holds real, closed, in-area geometries and honest interpretations', () => {
     for (const polygon of data.polygons) {
       expect(polygon.geometry.type).toBe('Polygon');
+      // Run #16 predates multi-ring support: every recorded geometry
+      // is a Polygon. The narrowing below is for the type checker only;
+      // the expect above is what guards the data.
+      if (polygon.geometry.type !== 'Polygon') {
+        continue;
+      }
       expect(polygon.geometry.coordinates.length).toBeGreaterThanOrEqual(1);
       for (const ring of polygon.geometry.coordinates) {
         expect(ring.length).toBeGreaterThanOrEqual(4);

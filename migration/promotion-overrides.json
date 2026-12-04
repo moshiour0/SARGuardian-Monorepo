@@ -704,14 +704,15 @@
       "source_path": "migration/source-snapshots/backend-main/tools/tests/test_aoi_wide_displacement_screen.py",
       "destination_path": "engines/find-displacements/tools/tests/test_aoi_wide_displacement_screen.py",
       "source_blob_sha": "5a3666c0b430758f7f21c00f75d1a791a9cee545",
-      "destination_blob_sha": "513e7e7b9e4297b5a9a4018060062793fdb8933b",
+      "destination_blob_sha": "562bdaa4c385cdea612c822439e81d186bb9f88e",
       "mode": "100644",
       "object_type": "blob",
-      "reason": "P1 tests: flagging-policy conformance (JSON matches code), calibration machinery (noise-only control flags nothing, control metrics, reader-floor summary, threshold sensitivity, uncalibrated report, proposed control polygons), and Stage 2 (flagged-only GOFF rate, uncertainty always present, noise-only control consistent with zero, GUNW withheld without a repeated network, GUNW OLS inside-only, mask audit, no-flagged-polygons, polygon validation). Policy v2.0 (2026-12-03): the conformance test now pins the v2.0 JSON (12 px) with a guard that v1.0 stays frozen at 10 px; the C4 tests cover the top-level-status fix with a real-shaped screen summary.",
+      "reason": "P1 tests: flagging-policy conformance (JSON matches code), calibration machinery (noise-only control flags nothing, control metrics, reader-floor summary, threshold sensitivity, uncalibrated report, proposed control polygons), and Stage 2 (flagged-only GOFF rate, uncertainty always present, noise-only control consistent with zero, GUNW withheld without a repeated network, GUNW OLS inside-only, mask audit, no-flagged-polygons, polygon validation). Policy v2.0 (2026-12-03): the conformance test now pins the v2.0 JSON (12 px) with a guard that v1.0 stays frozen at 10 px; the C4 tests cover the top-level-status fix with a real-shaped screen summary. Stage-2 multi-ring fix (PR #26, 2026-12-04): the test file now covers holed-mask exclusion (area check), multipolygon-as-one-candidate and the widened validator, and pins the FD-23 acceptance outcome (46 measured, 0 invalid) with the 31 previously measured home rates bit-identical.",
       "implementation_commits": [
         "c6add322614b81fcd607111378de0434ddd2da88",
         "1eff9e109f344d0191c579fd4039d487f95a565f",
-        "c830d6619749b6aca74d07899b776d580cdeafd1"
+        "c830d6619749b6aca74d07899b776d580cdeafd1",
+        "59ef109586e4baf5896e87fa62c2c6150b89c3e1"
       ],
       "verification_paths": [
         "engines/find-displacements/tools/tests/test_aoi_wide_displacement_screen.py"

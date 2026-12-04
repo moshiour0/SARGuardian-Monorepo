@@ -44,7 +44,12 @@ from rasterio.features import geometry_mask
 from rasterio.warp import transform_geom
 
 STAGE2_SCHEMA = "sarguardian-find-displacements-stage2-flagged-velocity/1.0"
-STAGE2_CONTRACT_VERSION = "1.0"
+# 1.1: the input contract widened from single-ring polygons to Polygon
+# with interior rings and MultiPolygon (Stage-2 multi-ring geometry fix).
+# A multipolygon candidate keeps one candidate_id and one measurement
+# over its union; interior rings are holes. The measurement itself is
+# unchanged: same mask rule, same estimator, same uncertainty.
+STAGE2_CONTRACT_VERSION = "1.1"
 
 INVERSE_VELOCITY_DECISION = {
     "status": "WITHHELD",
@@ -118,19 +123,12 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
-def validate_flagged_polygon(geometry: dict[str, Any]) -> list[list[float]]:
-    """Validate a flagged polygon against the Stage 2 input contract.
-
-    Single ring, explicitly closed, no holes or multipolygons (the same
-    contract as the web app's investigation.ts polygon). Returns the ring
-    as [lon, lat] pairs. Raises ValueError with a machine-readable code.
+def _clean_ring(ring: Any) -> list[list[float]]:
+    """Validate one ring: at least four positions, explicitly closed,
+    every coordinate a finite WGS84 lon/lat pair. Returns the cleaned
+    ring as [lon, lat] pairs. Raises ValueError with a machine-readable
+    code. A closed ring is a validity check, not a geometry limitation.
     """
-    if not isinstance(geometry, dict) or geometry.get("type") != "Polygon":
-        raise ValueError("FLAGGED_POLYGON_MUST_BE_A_SINGLE_POLYGON")
-    coordinates = geometry.get("coordinates")
-    if not isinstance(coordinates, list) or len(coordinates) != 1:
-        raise ValueError("FLAGGED_POLYGON_MUST_HAVE_EXACTLY_ONE_RING")
-    ring = coordinates[0]
     if not isinstance(ring, list) or len(ring) < 4:
         raise ValueError("FLAGGED_POLYGON_RING_TOO_SHORT")
     if ring[0] != ring[-1]:
@@ -139,12 +137,75 @@ def validate_flagged_polygon(geometry: dict[str, Any]) -> list[list[float]]:
     for point in ring:
         if not isinstance(point, (list, tuple)) or len(point) != 2:
             raise ValueError("FLAGGED_POLYGON_COORDINATE_MALFORMED")
-        lon, lat = float(point[0]), float(point[1])
+        try:
+            lon, lat = float(point[0]), float(point[1])
+        except (TypeError, ValueError):
+            raise ValueError("FLAGGED_POLYGON_COORDINATE_MALFORMED")
         if not (math.isfinite(lon) and math.isfinite(lat)
                 and -180 <= lon <= 180 and -90 <= lat <= 90):
             raise ValueError("FLAGGED_POLYGON_COORDINATE_OUTSIDE_WGS84")
         cleaned.append([lon, lat])
     return cleaned
+
+
+def _spherical_ring_area_km2(ring: list[list[float]]) -> float:
+    """Spherical area of one ring in km2, same formula as
+    apps/api/science_adapter/geometry.py: |sum(dlon * (sin(lat_a) +
+    sin(lat_b)))| * R^2 / 2. Always non-negative; the caller subtracts
+    interior rings from their exterior ring.
+    """
+    total = math.fsum(
+        math.radians(b[0] - a[0])
+        * (math.sin(math.radians(a[1])) + math.sin(math.radians(b[1])))
+        for a, b in zip(ring, ring[1:])
+    )
+    return abs(total) * 6_371_000 ** 2 / 2 / 1_000_000
+
+
+def validate_flagged_polygon(geometry: dict[str, Any]) -> dict[str, Any]:
+    """Validate a flagged polygon against the Stage 2 input contract.
+
+    Accepts a GeoJSON Polygon (one exterior ring plus any number of
+    interior rings, which are holes) or a MultiPolygon (any number of
+    parts, each with its own rings). A multipolygon candidate keeps one
+    candidate_id and one measurement over its union. Every ring must be
+    explicitly closed with at least four positions, and every coordinate
+    must be a finite WGS84 lon/lat pair. Returns the cleaned geometry
+    plus its auditable shape — type, part count, ring count, interior
+    ring count and spherical area in km2 — so the measurement records
+    the geometry as received. Raises ValueError with a machine-readable
+    code. (Contract 1.1: earlier versions accepted a single-ring
+    Polygon only and raised FLAGGED_POLYGON_MUST_HAVE_EXACTLY_ONE_RING
+    for anything else; that code is retired.)
+    """
+    if not isinstance(geometry, dict) or geometry.get("type") not in (
+        "Polygon", "MultiPolygon",
+    ):
+        raise ValueError("FLAGGED_POLYGON_MUST_BE_POLYGON_OR_MULTIPOLYGON")
+    coordinates = geometry.get("coordinates")
+    if not isinstance(coordinates, list) or len(coordinates) == 0:
+        raise ValueError("FLAGGED_POLYGON_HAS_NO_RINGS")
+    parts = [coordinates] if geometry["type"] == "Polygon" else coordinates
+    cleaned_parts: list[list[list[list[float]]]] = []
+    for part in parts:
+        if not isinstance(part, list) or len(part) == 0:
+            raise ValueError("FLAGGED_POLYGON_HAS_NO_RINGS")
+        cleaned_parts.append([_clean_ring(ring) for ring in part])
+    area_km2 = math.fsum(
+        _spherical_ring_area_km2(part[0])
+        - math.fsum(_spherical_ring_area_km2(ring) for ring in part[1:])
+        for part in cleaned_parts
+    )
+    return {
+        "type": geometry["type"],
+        "coordinates": (
+            cleaned_parts[0] if geometry["type"] == "Polygon" else cleaned_parts
+        ),
+        "part_count": len(cleaned_parts),
+        "ring_count": sum(len(part) for part in cleaned_parts),
+        "interior_ring_count": sum(len(part) - 1 for part in cleaned_parts),
+        "area_km2": area_km2,
+    }
 
 
 def _source_stem(value: Any) -> str:
@@ -297,11 +358,21 @@ def _relative_median(
 
 
 def _polygon_mask(
-    ring: list[list[float]], crs: Any, transform: Any, shape: tuple[int, int]
+    geometry: dict[str, Any], crs: Any, transform: Any, shape: tuple[int, int]
 ) -> np.ndarray:
-    polygon = transform_geom("EPSG:4326", crs, {"type": "Polygon", "coordinates": [ring]})
+    """Rasterise a validated flagged geometry on the export grid.
+
+    Interior rings are holes (excluded) and every part of a
+    multipolygon is included, so the mask is the geometry's union.
+    A single-ring Polygon rasterises exactly as before.
+    """
+    projected = transform_geom(
+        "EPSG:4326", crs,
+        {"type": geometry["type"], "coordinates": geometry["coordinates"]},
+    )
     return geometry_mask(
-        [polygon], out_shape=shape, transform=transform, invert=True, all_touched=False
+        [projected], out_shape=shape, transform=transform, invert=True,
+        all_touched=False,
     )
 
 
@@ -713,7 +784,7 @@ def run_stage2(
         polygon_dir = out_dir / candidate_id
         polygon_dir.mkdir(parents=True, exist_ok=True)
         try:
-            ring = validate_flagged_polygon(feature.get("geometry") or {})
+            validated = validate_flagged_polygon(feature.get("geometry") or {})
         except ValueError as exc:
             result["polygons"].append({
                 "candidate_id": candidate_id,
@@ -726,6 +797,15 @@ def run_stage2(
             "series_id": properties.get("series_id"),
             "status": "MEASURED",
             "flagged_polygon": feature.get("geometry"),
+            # The geometry as received, so the measurement stays auditable:
+            # a multipolygon is measured over its union, holes excluded.
+            "flagged_geometry": {
+                "type": validated["type"],
+                "part_count": validated["part_count"],
+                "ring_count": validated["ring_count"],
+                "interior_ring_count": validated["interior_ring_count"],
+                "area_km2": validated["area_km2"],
+            },
             "flagging_policy_version": policy_version,
         }
         # One grid per family-series; the mask is written per grid used.
@@ -746,10 +826,10 @@ def run_stage2(
                     })
                     continue
                 mask = _polygon_mask(
-                    ring, first["crs"], first["transform"], first["shape"]
+                    validated, first["crs"], first["transform"], first["shape"]
                 )
                 inside_aoi = _polygon_mask(
-                    aoi_ring, first["crs"], first["transform"], first["shape"]
+                    aoi_geometry, first["crs"], first["transform"], first["shape"]
                 )
                 mask_path = (
                     polygon_dir
