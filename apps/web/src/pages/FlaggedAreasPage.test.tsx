@@ -14,8 +14,10 @@ import {
 } from '../flaggedAreas/flaggedAreaMath';
 
 const RULE_COUNTS: Record<'12px' | '10px', RuleCounts> = {
-  '12px': { total: 46, measured: 31, invalid: 15 },
-  '10px': { total: 60, measured: 45, invalid: 15 },
+  // Run #23 was flagged under policy v2.0 (12 px minimum): every polygon
+  // is at or above 12 pixels, so both rules show the same 46 areas.
+  '12px': { total: 46, measured: 46, invalid: 0 },
+  '10px': { total: 46, measured: 46, invalid: 0 },
 };
 
 function emptyAggregate(): AreaAggregate {
@@ -198,8 +200,8 @@ describe('flagging rule toggle', () => {
 
   it('offers both rules with their counts from the data', () => {
     const html = renderToggle('12px');
-    expect(html).toContain('12 pixels (calibrated) · 46 flagged, 31 measured');
-    expect(html).toContain('10 pixels (exploratory) · 60 flagged, 45 measured');
+    expect(html).toContain('12 pixels (calibrated) · 46 flagged, 46 measured');
+    expect(html).toContain('10 pixels (exploratory) · 46 flagged, 46 measured');
     expect(html).toContain(FLAGGING_RULES['12px'].standingNote);
     expect(html).not.toContain(FLAGGING_RULES['10px'].standingNote);
   });
@@ -212,12 +214,12 @@ describe('flagging rule toggle', () => {
     expect(html10).not.toContain(FLAGGING_RULES['12px'].standingNote);
   });
 
-  it('opens the full page on 12 px: 46 flagged, D149 hidden, C023 listed', () => {
+  it('opens the full page on 12 px: 46 flagged, 46 measured, D149 absent, C023 listed', () => {
     // renderToStaticMarkup runs no effects, so no map loads here — the
     // header, toggle, list and panels still render, which is what the
     // default rule pins down.
     const html = renderToStaticMarkup(<FlaggedAreasPage />);
-    expect(html).toContain('46 flagged areas, 31 measured');
+    expect(html).toContain('46 flagged areas, 46 measured');
     expect(html).toContain('12-pixel minimum — calibrated');
     expect(html).toContain('UNOSAT detachment outline (paper)');
     expect(html).toContain('GOFF_PR_P05023_A098_F016_BW4000_SH-C023');

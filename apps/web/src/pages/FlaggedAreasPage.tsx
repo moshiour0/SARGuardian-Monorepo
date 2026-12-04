@@ -960,7 +960,7 @@ export function FlaggedAreasPage() {
                   { label: 'Stable-ground control 01', wkt: STABLE_GROUND_CONTROL_01_WKT },
                   { label: 'Stable-ground control 02', wkt: STABLE_GROUND_CONTROL_02_WKT },
                 ]}
-                note="Measured stable ground from the calibration runs: control 02 (2.543 km², 4,304 m from the nearest scar edge) flagged nothing in run #18; control 01 sits closer to the scar and flagged one 11 px component in run #17. Either way, expect no reference rate — stable ground holds no measured flagged area, and that is what quiet ground looks like."
+                note="Measured stable ground from the calibration runs: control 02 (2.543 km², 4,304 m from the nearest scar edge) flagged nothing in run #18 and holds no flagged area in this run either — expect no reference rate there, and that is what quiet ground looks like. Control 01 sits closer to the scar and flagged one 11 px component in run #17, and in this run it holds one measured flagged area (A098 C011, about 85 mm/day pooled), so pasting it as a reference returns a rate: it is not quiet ground in this run."
                 onTextChange={(text) => setWktText((texts) => ({ ...texts, reference: text }))}
                 onApply={() => applyWkt('reference', wktText.reference)}
                 onPrefill={(wkt) => applyWkt('reference', wkt)}
