@@ -33,7 +33,7 @@ import {
   type LonLat,
 } from './flaggedAreaMath';
 
-const run16 = rawData as unknown as FlaggedAreasFile;
+const run23 = rawData as unknown as FlaggedAreasFile;
 
 function testPolygon(
   candidateId: string,
@@ -99,7 +99,7 @@ function emptyAggregate(): AreaAggregate {
 }
 
 describe('Stage 2 pooled estimator (poolIntervalRates)', () => {
-  it('reproduces Stage 2 exactly for run #16 polygon C003 home series', () => {
+  it('reproduces Stage 2 exactly for run #23 polygon C003 home series', () => {
     // Real per-pair values from stage2-result.json for
     // GOFF_PR_P05023_D048_F074_BW2000_SH-C003, home series D048 BW2000:
     // GOFF-007 MEASURED 117.84497244896318 +/- 16.40951915551116,
@@ -433,46 +433,60 @@ describe('flagging rule filter', () => {
     expect(FLAGGING_RULES['10px'].minPixels).toBe(10);
   });
 
-  it('counts 46 flagged / 31 measured under 12 px and 60 / 45 under 10 px', () => {
+  it('counts 46 flagged / 46 measured under both rules', () => {
     // The counts come from the data file, not from hard-coded strings:
-    // 5 polygons at 10 px + 9 at 11 px drop out at 12 px, all measured.
-    expect(ruleCounts(run16.polygons, '12px')).toEqual({ total: 46, measured: 31, invalid: 15 });
-    expect(ruleCounts(run16.polygons, '10px')).toEqual({ total: 60, measured: 45, invalid: 15 });
+    // run #23 was flagged under policy v2.0 (12 px minimum), so every
+    // polygon is at or above 12 pixels and both rules show the same 46.
+    expect(ruleCounts(run23.polygons, '12px')).toEqual({ total: 46, measured: 46, invalid: 0 });
+    expect(ruleCounts(run23.polygons, '10px')).toEqual({ total: 46, measured: 46, invalid: 0 });
   });
 
-  it('keeps every invalid polygon under both rules — none is below 12 px', () => {
-    const dropped = run16.polygons.filter((polygon) => polygon.pixels_approx < 12);
-    expect(dropped).toHaveLength(14);
-    expect(dropped.every((polygon) => polygon.status === 'MEASURED')).toBe(true);
+  it('hides nothing under either rule — no polygon is below 12 px', () => {
+    const dropped = run23.polygons.filter((polygon) => polygon.pixels_approx < 12);
+    expect(dropped).toHaveLength(0);
+    expect(run23.polygons.every((polygon) => polygon.status === 'MEASURED')).toBe(true);
   });
 
-  it('shows the D149-track candidate under 10 px and hides it under 12 px', () => {
+  it('has no D149-track candidate under either rule', () => {
+    // The D149-track candidate (11 px, 158.25 mm/day in run #16) is not
+    // in this run: the v2.0 screen never flagged it.
     const d149 = 'GOFF_PR_P05023_D149_F074_BW2000_SH-C001';
-    const under10 = visiblePolygons(run16.polygons, '10px');
-    const under12 = visiblePolygons(run16.polygons, '12px');
-    expect(under10.some((polygon) => polygon.candidate_id === d149)).toBe(true);
+    expect(run23.polygons.some((polygon) => polygon.candidate_id === d149)).toBe(false);
+    const under10 = visiblePolygons(run23.polygons, '10px');
+    const under12 = visiblePolygons(run23.polygons, '12px');
+    expect(under10.some((polygon) => polygon.candidate_id === d149)).toBe(false);
     expect(under12.some((polygon) => polygon.candidate_id === d149)).toBe(false);
-    const found = under10.find((polygon) => polygon.candidate_id === d149);
-    expect(found?.pixels_approx).toBe(11);
   });
 
-  it('shows the 9,256.60 mm/day C015 under 10 px and hides it under 12 px', () => {
-    const c015 = run16.polygons.find(
+  it('has no artifact-scale rate: the fastest home rate is 288.50 mm/day', () => {
+    // The artifact-scale D048 C015 (9,256.60 mm/day in run #16) is not
+    // in this run: it was below 12 px and the v2.0 screen never flagged
+    // it. The fastest home rate now is D048 C011 at 288.50 mm/day.
+    const c015 = run23.polygons.find(
       (polygon) => polygon.candidate_id === 'GOFF_PR_P05023_D048_F074_BW2000_SH-C015',
     );
-    expect(c015?.pixels_approx).toBe(11);
-    expect(visiblePolygons(run16.polygons, '10px')).toContain(c015);
-    expect(visiblePolygons(run16.polygons, '12px')).not.toContain(c015);
+    expect(c015).toBeUndefined();
+    const homeRates = run23.polygons.map((polygon) => {
+      const home = polygon.goff_series.find((series) => series.home_series);
+      return home?.pooled?.rate_mm_day ?? 0;
+    });
+    expect(Math.max(...homeRates)).toBeCloseTo(288.4991670843136, 6);
+    expect(homeRates.every((rate) => rate < 1000)).toBe(true);
   });
 });
 
 describe('adopting a flagged area as the target', () => {
-  const measured = run16.polygons.find(
+  const measured = run23.polygons.find(
     (polygon) => polygon.candidate_id === 'GOFF_PR_P05023_D048_F074_BW2000_SH-C013',
   ) as FlaggedPolygonRecord;
-  const invalid = run16.polygons.find(
-    (polygon) => polygon.status === 'INVALID_FLAGGED_POLYGON',
-  ) as FlaggedPolygonRecord;
+  // Run #23 has no invalid polygons at all, so the invalid fixture is
+  // built synthetically instead of being read from the data file.
+  const invalid = testPolygon(
+    'GOFF_PR_P05023_TEST_INVALID',
+    { lon: 85.5, lat: 28.25 },
+    [],
+    'INVALID_FLAGGED_POLYGON',
+  );
 
   it('adopts a measured polygon: its first ring is the target ring', () => {
     const ring = adoptTargetRing(measured);
@@ -498,35 +512,44 @@ describe('adopting a flagged area as the target', () => {
     // Adopting must behave exactly like pasting the polygon's WKT: the
     // same ring through the same estimator gives the same pooled rate.
     const ring = adoptTargetRing(measured) as LonLat[];
-    const pasted = aggregateDrawnArea(run16.polygons, ring);
-    const adopted = aggregateDrawnArea(run16.polygons, ring, measured.candidate_id);
+    const pasted = aggregateDrawnArea(run23.polygons, ring);
+    const adopted = aggregateDrawnArea(run23.polygons, ring, measured.candidate_id);
     expect(adopted.pooled).toEqual(pasted.pooled);
     expect(adopted.measuredPolygonCount).toBe(1);
     expect(adopted.pooled?.rate_mm_day).toBeCloseTo(7.8, 1);
   });
 
   it('measures a concave adopted polygon whose centroid falls outside its own ring', () => {
-    // Five measured polygons in run #16 (C003, C009, C012, C014, C022)
-    // have centroids outside their own ring. Centroid containment alone
-    // would measure an adopted C003 as nothing; the adopted polygon is
-    // the target itself, so its pairs must enter the pool.
-    const c003 = run16.polygons.find(
+    // Six measured polygons in run #23 (D048 C001/C003/C009, A098
+    // C012/C014/C022) have centroids outside their own outer ring.
+    // Centroid containment alone would measure an adopted C003 as
+    // nothing; the adopted polygon is the target itself, so its pairs
+    // must enter the pool.
+    const c003 = run23.polygons.find(
       (polygon) => polygon.candidate_id === 'GOFF_PR_P05023_D048_F074_BW2000_SH-C003',
     ) as FlaggedPolygonRecord;
     const exteriorRing =
       c003.geometry.type === 'Polygon' ? c003.geometry.coordinates[0] ?? [] : [];
     expect(pointInRing(c003.centroid.lon, c003.centroid.lat, exteriorRing)).toBe(false);
     const ring = adoptTargetRing(c003) as LonLat[];
-    expect(aggregateDrawnArea(run16.polygons, ring).pooled).toBeNull();
-    const adopted = aggregateDrawnArea(run16.polygons, ring, c003.candidate_id);
+    expect(aggregateDrawnArea(run23.polygons, ring).pooled).toBeNull();
+    const adopted = aggregateDrawnArea(run23.polygons, ring, c003.candidate_id);
     expect(adopted.measuredPolygonCount).toBe(1);
     expect(adopted.pooled).not.toBeNull();
   });
 
-  it('measures every adopted measured polygon, under both rules', () => {
+  it('measures every adoptable measured polygon, under both rules', () => {
     for (const rule of ['12px', '10px'] as const) {
-      const shown = visiblePolygons(run16.polygons, rule);
+      const shown = visiblePolygons(run23.polygons, rule);
       for (const polygon of shown.filter((item) => item.status === 'MEASURED')) {
+        if (!canAdoptAsTarget(polygon)) {
+          // A measured multi-ring polygon cannot be adopted: its rate
+          // is shown, but adopting its first ring alone would measure
+          // a different area than the flagged one.
+          expect(adoptTargetRing(polygon)).toBeNull();
+          expect(adoptionBlockedReason(polygon)).toContain('more than one ring');
+          continue;
+        }
         const ring = adoptTargetRing(polygon) as LonLat[];
         const adopted = aggregateDrawnArea(shown, ring, polygon.candidate_id);
         expect(adopted.measuredPolygonCount).toBeGreaterThanOrEqual(1);
@@ -535,27 +558,43 @@ describe('adopting a flagged area as the target', () => {
     }
   });
 
+  it('counts 31 adoptable and 15 adoption-blocked measured polygons', () => {
+    const adoptable = run23.polygons.filter((polygon) => canAdoptAsTarget(polygon));
+    const blocked = run23.polygons.filter(
+      (polygon) => polygon.status === 'MEASURED' && !canAdoptAsTarget(polygon),
+    );
+    expect(adoptable).toHaveLength(31);
+    expect(blocked).toHaveLength(15);
+  });
+
   it('does not double-count an adopted polygon whose centroid is inside its ring', () => {
     const ring = adoptTargetRing(measured) as LonLat[];
-    const plain = aggregateDrawnArea(run16.polygons, ring);
-    const adopted = aggregateDrawnArea(run16.polygons, ring, measured.candidate_id);
+    const plain = aggregateDrawnArea(run23.polygons, ring);
+    const adopted = aggregateDrawnArea(run23.polygons, ring, measured.candidate_id);
     expect(adopted.polygonCount).toBe(plain.polygonCount);
     expect(adopted.counts).toEqual(plain.counts);
   });
 
   it('keeps an adopted target after a rule switch only while its polygon is shown', () => {
+    // Both rules show the same 46 areas in run #23, so a shown target
+    // survives a switch either way; a target whose polygon is not in
+    // the new list — the D149-track candidate is not in this run at all —
+    // is cleared.
     const d149 = 'GOFF_PR_P05023_D149_F074_BW2000_SH-C001';
     const c023 = 'GOFF_PR_P05023_A098_F016_BW4000_SH-C023';
     expect(
-      adoptedTargetAfterRuleChange(d149, visiblePolygons(run16.polygons, '10px')),
-    ).toBe(d149);
+      adoptedTargetAfterRuleChange(c023, visiblePolygons(run23.polygons, '10px')),
+    ).toBe(c023);
     expect(
-      adoptedTargetAfterRuleChange(d149, visiblePolygons(run16.polygons, '12px')),
+      adoptedTargetAfterRuleChange(c023, visiblePolygons(run23.polygons, '12px')),
+    ).toBe(c023);
+    expect(
+      adoptedTargetAfterRuleChange(d149, visiblePolygons(run23.polygons, '10px')),
     ).toBeNull();
     expect(
-      adoptedTargetAfterRuleChange(c023, visiblePolygons(run16.polygons, '12px')),
-    ).toBe(c023);
-    expect(adoptedTargetAfterRuleChange(null, visiblePolygons(run16.polygons, '12px'))).toBeNull();
+      adoptedTargetAfterRuleChange(d149, visiblePolygons(run23.polygons, '12px')),
+    ).toBeNull();
+    expect(adoptedTargetAfterRuleChange(null, visiblePolygons(run23.polygons, '12px'))).toBeNull();
   });
 });
 
@@ -647,9 +686,9 @@ describe('FD-23 outcome shape (Stage 2 contract 1.1)', () => {
   // single-ring polygons plus the 15 previously invalid multi-ring
   // ones (2–6 rings each), with zero INVALID_FLAGGED_POLYGON. The
   // page must therefore count all 46 as measured and none as invalid.
-  // The live data file is still run #16 (45 measured, 15 invalid);
-  // this test guards the rendering logic against the fixed outcome,
-  // not the frozen file.
+  // The live data file is now run #23 (46 measured, 0 invalid); this
+  // test guards the rendering logic against the fixed outcome using
+  // synthetic polygons, not the live file.
   it('counts 46 measured and 0 invalid when the 15 multi-ring flags are measured', () => {
     const polygons: FlaggedPolygonRecord[] = [];
     for (let index = 0; index < 46; index += 1) {

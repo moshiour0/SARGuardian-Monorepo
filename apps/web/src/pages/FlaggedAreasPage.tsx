@@ -40,7 +40,7 @@ import { formatWktPolygon, parseWktPolygon } from '../flaggedAreas/wktPolygon';
 import './FlaggedAreasPage.css';
 
 const data = rawData as unknown as FlaggedAreasFile;
-const RUN_URL = 'https://github.com/moshiour0/SARGuardian-Monorepo/actions/runs/46733755242';
+const RUN_URL = 'https://github.com/moshiour0/SARGuardian-Monorepo/actions/runs/47095445346';
 
 type DrawRole = 'target' | 'reference';
 
@@ -83,7 +83,7 @@ function VerdictBadge({ verdict }: { verdict: AreaVerdict }) {
 }
 
 /**
- * The flagging-rule switch. Both rules read the same run #16 data; the
+ * The flagging-rule switch. Both rules read the same run #23 data; the
  * rule only decides which polygons are shown and measured, by their
  * pixel count. The counts come from the data, so they cannot drift from
  * what the map shows. Kept as its own component so the two states can be
@@ -336,7 +336,7 @@ export function FlaggedAreasPage() {
   const [map, setMap] = useState<google.maps.Map | null>(null);
   const [mapError, setMapError] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  // Which flagging rule the page shows. Both rules read the same run #16
+  // Which flagging rule the page shows. Both rules read the same run #23
   // data; the rule only filters by pixel count. The default is the
   // calibrated 12-pixel rule (DEFAULT_FLAGGING_RULE, one line to flip).
   const [flaggingRule, setFlaggingRule] = useState<FlaggingRule>(DEFAULT_FLAGGING_RULE);
@@ -838,8 +838,8 @@ export function FlaggedAreasPage() {
           <p className="section-eyebrow">SARGUARDIAN · LANGTANG, GOSAIKUNDA-04</p>
           <h1>Flagged areas — what moved, and how fast</h1>
           <p>
-            Run #16 · {formatWindow(provenance.window.start_date, provenance.window.end_date)} · science{' '}
-            {provenance.science_revision_short} · flagging policy v1.0 data · {shownCounts.total} flagged areas,{' '}
+            Run #23 · {formatWindow(provenance.window.start_date, provenance.window.end_date)} · science{' '}
+            {provenance.science_revision_short} · flagging policy v2.0 data · {shownCounts.total} flagged areas,{' '}
             {shownCounts.measured} measured, {shownCounts.invalid} without a velocity — showing the{' '}
             {FLAGGING_RULES[flaggingRule].longLabel} rule.
           </p>
@@ -853,7 +853,7 @@ export function FlaggedAreasPage() {
             ? `The 12-pixel rule is calibrated — the calibration re-runs flagged nothing on stable ground — but these ${shownCounts.total} areas are still review candidates, not confirmed displacement, and movement is not confirmed for this run.`
             : `The 10-pixel rule is not calibrated — it flagged one 11-pixel patch on stable ground in the calibration runs. These ${shownCounts.total} areas are review candidates, not confirmed displacement, and movement is not confirmed for this run.`}{' '}
           GUNW velocity is withheld for every area. The published detachment point (Wang et al. 2026) is not covered
-          — the nearest flagged edge is 1.26 km away.
+          — the nearest flagged edge is 1.42 km away.
         </div>
 
         <div className="flagged-map-shell">
@@ -899,7 +899,7 @@ export function FlaggedAreasPage() {
             className="flagged-map"
             ref={mapElementRef}
             role="application"
-            aria-label="Map of flagged areas from run 16, Langtang"
+            aria-label="Map of flagged areas from run 23, Langtang"
           />
           {mapError && (
             <div className="flagged-map-message is-error" role="alert">
@@ -946,7 +946,7 @@ export function FlaggedAreasPage() {
                   { label: 'Langtang detachment area', wkt: DETACHMENT_AREA_WKT },
                   { label: 'UNOSAT detachment outline (paper)', wkt: UNOSAT_DETACHMENT_AREA_WKT },
                 ]}
-                note="Two detachment pre-fills, and they are different ground. The Langtang detachment area is a 1 km square around the published point (Wang et al. 2026: 28.2801° N, 85.5496° E, 5,308 m) — the paper gives a point, not a polygon. Expect no measured area there: no flagged polygon covers it (nearest flagged edge 1.26 km away). The UNOSAT detachment outline is the mapped detachment from Kutoğlu et al. (2026), Remote Sensing 18(21), 3727: in this run it holds one measured area and returns about 10.25 mm/day. The paper itself reports +24.85 mm eastward and −19.03 mm vertical over its final pre-event 24-day window — component displacements over one window, a different quantity measured a different way, so the two numbers are not expected to match."
+                note="Two detachment pre-fills, and they are different ground. The Langtang detachment area is a 1 km square around the published point (Wang et al. 2026: 28.2801° N, 85.5496° E, 5,308 m) — the paper gives a point, not a polygon. Expect no measured area there: no flagged polygon covers it (nearest flagged edge 1.42 km away). The UNOSAT detachment outline is the mapped detachment from Kutoğlu et al. (2026), Remote Sensing 18(21), 3727: in this run it holds one measured area and returns about 10.25 mm/day. The paper itself reports +24.85 mm eastward and −19.03 mm vertical over its final pre-event 24-day window — component displacements over one window, a different quantity measured a different way, so the two numbers are not expected to match."
                 onTextChange={(text) => setWktText((texts) => ({ ...texts, target: text }))}
                 onApply={() => applyWkt('target', wktText.target)}
                 onPrefill={(wkt) => applyWkt('target', wkt)}
@@ -1177,11 +1177,11 @@ export function FlaggedAreasPage() {
           </p>
           <p>
             <strong>The flagging rule</strong> decides which areas count as flagged, by size: 12 pixels minimum is
-            the calibrated rule — the calibration re-runs flagged nothing on stable ground — and 10 pixels is the
-            exploratory rule this run was flagged under, which flagged one 11-pixel patch on stable ground. Switching
-            the rule switches the map, the list, and every measurement on this page to the same rule; the underlying
-            run does not change. The 14 areas that drop out at 12 pixels include the only candidate on the Langtang
-            track (11 pixels, 158.25 mm/day).
+            the calibrated rule — the calibration re-runs flagged nothing on stable ground — and this run was flagged
+            under it. 10 pixels is the exploratory rule, which flagged one 11-pixel patch on stable ground in the
+            calibration runs. Switching the rule switches the map, the list, and every measurement on this page to the
+            same rule; the underlying run does not change. On this run both rules show the same 46 areas: no areas
+            drop out at 12 pixels, and the D149-track candidate (11 pixels, 158.25 mm/day) is not in this run.
           </p>
           <p>
             <strong>Pasting a polygon (WKT)</strong> measures exactly the polygon you typed — same estimator, same
@@ -1193,9 +1193,9 @@ export function FlaggedAreasPage() {
 
         <footer className="flagged-provenance">
           <p>
-            Data: run #16 (<a href={RUN_URL}>GitHub Actions run 46733755242</a>), job{' '}
+            Data: run #23 (<a href={RUN_URL}>GitHub Actions run 47095445346</a>), job{' '}
             <code>{provenance.job_id}</code>, {formatWindow(provenance.window.start_date, provenance.window.end_date)}
-            , science {provenance.science_revision_short}, flagging policy v1.0 (uncalibrated, exploratory). Copied from
+            , science {provenance.science_revision_short}, flagging policy v2.0 (calibrated). Copied from
             the run&rsquo;s result files ({provenance.derived_from.join(', ')}); artifact SHA-256{' '}
             <code>{provenance.artifact_sha256.slice(0, 16)}…</code>
           </p>
