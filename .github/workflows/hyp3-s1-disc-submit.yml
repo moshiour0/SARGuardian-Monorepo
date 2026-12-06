@@ -1,0 +1,721 @@
+# T-7 full Sentinel-1 rock-disc test: submit ASF HyP3 INSAR_GAMMA jobs,
+# poll them to completion, and upload the products as workflow artifacts.
+#
+# Pre-registration: tests-2day/t-7-rock-motion-recovery.md
+#   Rock disc centre 85.5200 E, 28.2780 N, 500 m radius, 0% RGI ice.
+#   11 pre-registered 12-day Sentinel-1D pairs, June-September 2026:
+#   6 descending (relative orbit 19, frame 497) + 5 ascending
+#   (relative orbit 85, frame 88); 10x2 looks (40 m posting).
+#   Two pairs are EVENT-SPANNING (the 26 Aug 2026 collapse falls inside
+#   the pair interval): they are the co-event pipeline check and are
+#   EXCLUDED from the pre-collapse verdict.
+#
+# The submission script below is embedded (heredoc) so this is a single
+# file to land. Source of truth: t7-full-disc/hyp3_disc_submit.py.
+# The embedded copy is byte-identical to that file (checked by the
+# validation step). If the script changes, re-run build_workflow.py.
+#
+# Safety: the Earthdata token is referenced ONLY as
+# ${{ secrets.EARTHDATA_TOKEN }} and is used ONLY as the Bearer header
+# on HyP3 API calls. It is never printed, logged, or written to any
+# file. HyP3 product file URLs are presigned: they are used in-memory
+# for the download only and never appear in logs or artifacts.
+# The run is idempotent: re-running reuses jobs that already exist.
+
+name: T-7 full Sentinel-1 rock-disc HyP3 submission
+run-name: T-7 HyP3 S1 disc (dry_run=${{ inputs.dry_run }}, tracks=${{ inputs.tracks }})
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Validate the token and the job requests only; submit nothing."
+        type: boolean
+        default: false
+      tracks:
+        description: "Which tracks to submit."
+        type: choice
+        options:
+          - both
+          - descending
+          - ascending
+        default: both
+
+permissions:
+  contents: read
+
+concurrency:
+  group: monorepo-t7-hyp3-disc
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    name: Preflight gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check opt-in gate
+        run: |
+          if [ "${{ vars.MONOREPO_EARTHDATA_DIAGNOSTICS_ENABLED }}" != "true" ]; then
+            echo "ERROR: MONOREPO_EARTHDATA_DIAGNOSTICS_ENABLED is not 'true'."
+            echo "This workflow uses the repo EARTHDATA_TOKEN secret and is gated"
+            echo "behind the same opt-in variable as the earthdata smoke tests."
+            echo "Set the variable to 'true' (repository variables) and re-dispatch."
+            exit 1
+          fi
+          echo "Preflight gate passed."
+
+  submit-collect:
+    name: Submit, poll and collect HyP3 jobs
+    needs: preflight
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      EARTHDATA_TOKEN: ${{ secrets.EARTHDATA_TOKEN }}
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.13"
+
+      - name: Write submission script
+        run: |
+          cat > "$RUNNER_TEMP/hyp3_disc_submit.py" <<'PYEOF'
+          #!/usr/bin/env python3
+          """T-7 full Sentinel-1 rock-disc test: submit ASF HyP3 INSAR_GAMMA jobs,
+          poll them to completion, and download the products.
+          
+          Pre-registration (see tests-2day/t-7-rock-motion-recovery.md):
+            Rock disc centre 85.5200 E, 28.2780 N, 500 m radius, 0% RGI ice.
+            12-day pairs, June-September 2026, Sentinel-1D (S1A stopped acquiring
+            over Langtang after 18 Jun 2026; S1D took over the S1A scenario 24 Jun).
+            Descending relative orbit 19 (frame 497) and ascending relative
+            orbit 85 (frame 88). 10x2 looks = 40 m posting.
+            Sah 2026b used six descending pairs 25 Jun-5 Sep 2026; the sixth pair
+            (24 Aug-5 Sep) spans the 26 Aug 2026 02:52:10 UTC collapse and is
+            therefore EVENT-SPANNING: it is submitted as the co-event pipeline
+            check and is EXCLUDED from the pre-collapse verdict. The ascending
+            set is the symmetric set (five pairs, the last one event-spanning).
+          
+          SAFETY (hard rules, do not relax):
+            * The Earthdata token is read ONLY from the EARTHDATA_TOKEN
+              environment variable and is used ONLY as the value of the
+              Authorization: Bearer header on HyP3 API calls. It is never
+              printed, never written to any file, and never put on a command
+              line. Product file URLs are presigned S3 URLs: they are used
+              in-memory for the download only, never printed, and never written
+              to any file (manifests record filename, size and sha256 only).
+            * No request or response body is ever logged.
+            * Submission is idempotent: a job is (re)submitted only if no job
+              with its exact name already exists; re-running is safe.
+            * No granule list, pair, or parameter can be overridden from the
+              command line: the pre-registered set below is the only input.
+          
+          Usage (runs inside the GitHub workflow and locally for testing):
+            python3 hyp3_disc_submit.py --mode dry-run|submit|poll|download|all
+                [--tracks both|descending|ascending]
+                [--manifest-path PATH] [--out-dir DIR]
+                [--poll-timeout-minutes N] [--poll-interval-seconds N]
+          
+          Exit codes: 0 = all jobs SUCCEEDED (or dry-run validated);
+                      1 = usage / token / API error (fail closed);
+                      2 = one or more jobs FAILED or the poll timed out.
+          """
+          
+          from __future__ import annotations
+          
+          import argparse
+          import hashlib
+          import json
+          import os
+          import sys
+          import time
+          import urllib.error
+          import urllib.request
+          from datetime import datetime, timezone
+          
+          HYP3_API = "https://hyp3-api.asf.alaska.edu"
+          USER_AGENT = "SARGuardian-T7-HyP3-disc/1.0"
+          
+          # Collapse time: 26 Aug 2026 02:52:10 UTC (Roy et al. 2026).
+          COLLAPSE_UTC = "2026-08-26T02:52:10Z"
+          
+          # Shared INSAR_GAMMA parameters. Validated against the HyP3 API OpenAPI
+          # spec v10.19.3 (https://hyp3-api.asf.alaska.edu/openapi.json):
+          #   looks enum ["20x4", "10x2"], default "20x4" -- we need "10x2" (40 m).
+          #   include_los_displacement is deprecated; include_displacement_maps
+          #   replaces it. include_dem is False: the processing DEM is the HyP3
+          #   default (Copernicus GLO-30); the extraction step fetches GLO-30
+          #   once for the disc tile instead of carrying a DEM in every product.
+          JOB_PARAMETERS = {
+              "looks": "10x2",
+              "include_inc_map": True,
+              "include_displacement_maps": True,
+              "include_wrapped_phase": True,
+              "include_dem": False,
+              "include_look_vectors": False,
+              "include_los_displacement": False,
+              "apply_water_mask": False,
+              "phase_filter_parameter": 0.6,
+          }
+          
+          # Pre-registered pairs. Granule names copied verbatim from the live ASF
+          # Search API (api.daac.asf.alaska.edu) on 2026-12-06. All are
+          # Sentinel-1D IW SLC 1SDV (VV+VH), descending frame 497 / ascending
+          # frame 88. "pair_class" is fixed by the collapse time, not by choice.
+          PAIRS = [
+              # Descending, relative orbit 19, frame 497.
+              {"job_name": "T7-D19-20260625-20260707", "track": "descending",
+               "relative_orbit": 19, "frame": 497, "pair_class": "pre-collapse",
+               "reference_granule": "S1D_IW_SLC__1SDV_20260625T001840_20260625T001907_003385_005F45_A3A2",
+               "secondary_granule": "S1D_IW_SLC__1SDV_20260707T001841_20260707T001908_003560_006530_B2E7"},
+              {"job_name": "T7-D19-20260707-20260719", "track": "descending",
+               "relative_orbit": 19, "frame": 497, "pair_class": "pre-collapse",
+               "reference_granule": "S1D_IW_SLC__1SDV_20260707T001841_20260707T001908_003560_006530_B2E7",
+               "secondary_granule": "S1D_IW_SLC__1SDV_20260719T001842_20260719T001908_003735_006B26_238B"},
+              {"job_name": "T7-D19-20260719-20260731", "track": "descending",
+               "relative_orbit": 19, "frame": 497, "pair_class": "pre-collapse",
+               "reference_granule": "S1D_IW_SLC__1SDV_20260719T001842_20260719T001908_003735_006B26_238B",
+               "secondary_granule": "S1D_IW_SLC__1SDV_20260731T001842_20260731T001909_003910_007127_D448"},
+              {"job_name": "T7-D19-20260731-20260812", "track": "descending",
+               "relative_orbit": 19, "frame": 497, "pair_class": "pre-collapse",
+               "reference_granule": "S1D_IW_SLC__1SDV_20260731T001842_20260731T001909_003910_007127_D448",
+               "secondary_granule": "S1D_IW_SLC__1SDV_20260812T001843_20260812T001910_004085_007738_6C82"},
+              {"job_name": "T7-D19-20260812-20260824", "track": "descending",
+               "relative_orbit": 19, "frame": 497, "pair_class": "pre-collapse",
+               "reference_granule": "S1D_IW_SLC__1SDV_20260812T001843_20260812T001910_004085_007738_6C82",
+               "secondary_granule": "S1D_IW_SLC__1SDV_20260824T001843_20260824T001910_004260_007D5D_98CC"},
+              {"job_name": "T7-D19-20260824-20260905", "track": "descending",
+               "relative_orbit": 19, "frame": 497, "pair_class": "event-spanning",
+               "reference_granule": "S1D_IW_SLC__1SDV_20260824T001843_20260824T001910_004260_007D5D_98CC",
+               "secondary_granule": "S1D_IW_SLC__1SDV_20260905T001843_20260905T001910_004435_00837B_F6E1"},
+              # Ascending, relative orbit 85, frame 88.
+              {"job_name": "T7-A85-20260629-20260711", "track": "ascending",
+               "relative_orbit": 85, "frame": 88, "pair_class": "pre-collapse",
+               "reference_granule": "S1D_IW_SLC__1SDV_20260629T122137_20260629T122204_003451_006174_16A3",
+               "secondary_granule": "S1D_IW_SLC__1SDV_20260711T122137_20260711T122205_003626_00675A_00BF"},
+              {"job_name": "T7-A85-20260711-20260723", "track": "ascending",
+               "relative_orbit": 85, "frame": 88, "pair_class": "pre-collapse",
+               "reference_granule": "S1D_IW_SLC__1SDV_20260711T122137_20260711T122205_003626_00675A_00BF",
+               "secondary_granule": "S1D_IW_SLC__1SDV_20260723T122138_20260723T122206_003801_006D5D_9AA0"},
+              {"job_name": "T7-A85-20260723-20260804", "track": "ascending",
+               "relative_orbit": 85, "frame": 88, "pair_class": "pre-collapse",
+               "reference_granule": "S1D_IW_SLC__1SDV_20260723T122138_20260723T122206_003801_006D5D_9AA0",
+               "secondary_granule": "S1D_IW_SLC__1SDV_20260804T122139_20260804T122206_003976_00737A_F90B"},
+              {"job_name": "T7-A85-20260804-20260816", "track": "ascending",
+               "relative_orbit": 85, "frame": 88, "pair_class": "pre-collapse",
+               "reference_granule": "S1D_IW_SLC__1SDV_20260804T122139_20260804T122206_003976_00737A_F90B",
+               "secondary_granule": "S1D_IW_SLC__1SDV_20260816T122139_20260816T122207_004151_007980_0444"},
+              {"job_name": "T7-A85-20260816-20260828", "track": "ascending",
+               "relative_orbit": 85, "frame": 88, "pair_class": "event-spanning",
+               "reference_granule": "S1D_IW_SLC__1SDV_20260816T122139_20260816T122207_004151_007980_0444",
+               "secondary_granule": "S1D_IW_SLC__1SDV_20260828T122140_20260828T122208_004326_007FA4_93F8"},
+          ]
+          
+          TERMINAL_STATUSES = ("SUCCEEDED", "FAILED")
+          
+          
+          def log(msg: str) -> None:
+              """One log line. Callers must never pass the token or a URL here."""
+              stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+              print(f"[{stamp}] {msg}", flush=True)
+          
+          
+          def read_token() -> str:
+              token = os.environ.get("EARTHDATA_TOKEN", "")
+              if not token:
+                  raise SystemExit("ERROR: EARTHDATA_TOKEN is not set; refusing to run.")
+              return token
+          
+          
+          def api_request(method: str, path: str, token: str, body: dict | None = None,
+                         max_attempts: int = 3):
+              """One HyP3 API call. Returns the parsed JSON body (or None for 204).
+          
+              `path` is a path ("/jobs") or a full HyP3 API URL (used for the
+              pagination `next` URL). A full URL outside the HyP3 API is refused
+              outright: the Authorization header must never go to another host.
+              Retries transient 429 / 5xx GETs with backoff. The submit POST is
+              NOT retried blindly (a lost response could mean the jobs were
+              created); callers re-check by name instead. Bodies are never logged.
+              """
+              if path.startswith("https://"):
+                  if not path.startswith(HYP3_API):
+                      raise SystemExit(
+                          "ERROR: refusing to call a URL outside the HyP3 API.")
+                  url = path
+              else:
+                  url = HYP3_API + path
+              data = json.dumps(body).encode("utf-8") if body is not None else None
+              headers = {
+                  "Authorization": f"Bearer {token}",
+                  "Content-Type": "application/json",
+                  "User-Agent": USER_AGENT,
+              }
+              for attempt in range(1, max_attempts + 1):
+                  req = urllib.request.Request(url, data=data,
+                                               headers=headers, method=method)
+                  try:
+                      with urllib.request.urlopen(req, timeout=60) as resp:
+                          raw = resp.read()
+                          return json.loads(raw) if raw else None
+                  except urllib.error.HTTPError as exc:
+                      # Status + reason only. Never the body: it must not be assumed
+                      # free of credentials, and it is never needed to act.
+                      if exc.code in (429, 500, 502, 503, 504) and attempt < max_attempts:
+                          wait = 2 ** attempt
+                          log(f"WARN: {method} {path} -> HTTP {exc.code}; "
+                              f"retry {attempt}/{max_attempts} in {wait}s")
+                          time.sleep(wait)
+                          continue
+                      raise SystemExit(
+                          f"ERROR: {method} {path} -> HTTP {exc.code} {exc.reason}; "
+                          "aborting (no token or URL is shown here by design).")
+                  except urllib.error.URLError as exc:
+                      if attempt < max_attempts:
+                          wait = 2 ** attempt
+                          log(f"WARN: {method} {path} -> network error {exc.reason}; "
+                              f"retry {attempt}/{max_attempts} in {wait}s")
+                          time.sleep(wait)
+                          continue
+                      raise SystemExit(f"ERROR: {method} {path} -> network error "
+                                       f"{exc.reason}; aborting.")
+          
+          
+          def check_token(token: str) -> str:
+              """GET /user: fail closed if the token is not accepted. Returns the
+              HyP3 user id. The user id is NOT logged (it is the Earthdata
+              username; the run log does not need it) — it is recorded in the
+              job manifest as provenance instead."""
+              user = api_request("GET", "/user", token)
+              user_id = (user or {}).get("user_id", "?")
+              log("HYP3_TOKEN_CHECK=PASS")
+              return user_id
+          
+          
+          def list_jobs_by_name(token: str, name: str) -> list:
+              """Jobs with this exact name (client-side exact match, so the result
+              is correct whatever the server-side name filter does). Follows the
+              HyP3 pagination `next` URL until exhausted, so a job on a later
+              page is never missed (a miss would mean a duplicate submission)."""
+              found = []
+              path = f"/jobs?name={name}&job_type=INSAR_GAMMA"
+              while path:
+                  page = api_request("GET", path, token) or {}
+                  found.extend(j for j in page.get("jobs", [])
+                               if j.get("name") == name)
+                  nxt = page.get("next")
+                  path = None
+                  if nxt:
+                      if nxt.startswith("https://"):
+                          if not nxt.startswith(HYP3_API):
+                              raise SystemExit(
+                                  "ERROR: HyP3 returned a pagination URL outside "
+                                  "its own API; refusing to follow it.")
+                          path = nxt[len(HYP3_API):] or "/jobs"
+                      elif nxt.startswith("/"):
+                          path = nxt
+                      else:
+                          raise SystemExit(
+                              "ERROR: HyP3 returned an unrecognised pagination "
+                              "URL; refusing to follow it.")
+              return found
+          
+          
+          def build_job(pair: dict) -> dict:
+              return {
+                  "job_type": "INSAR_GAMMA",
+                  "name": pair["job_name"],
+                  "job_parameters": {
+                      "granules": [pair["reference_granule"],
+                                   pair["secondary_granule"]],
+                      **JOB_PARAMETERS,
+                  },
+              }
+          
+          
+          def select_pairs(tracks: str) -> list:
+              if tracks == "descending":
+                  return [p for p in PAIRS if p["track"] == "descending"]
+              if tracks == "ascending":
+                  return [p for p in PAIRS if p["track"] == "ascending"]
+              return list(PAIRS)
+          
+          
+          def submit(token: str, pairs: list, dry_run: bool) -> list:
+              """Idempotent submit. Returns the manifest job entries."""
+              jobs = []
+              to_submit = []
+              for pair in pairs:
+                  existing = list_jobs_by_name(token, pair["job_name"])
+                  if existing:
+                      job = existing[0]
+                      log(f"REUSE existing job {pair['job_name']} "
+                          f"id={job.get('job_id')} status={job.get('status_code')}")
+                      jobs.append({"pair": pair, "job_id": job.get("job_id"),
+                                   "status": job.get("status_code"),
+                                   "submitted_by_this_run": False})
+                  else:
+                      to_submit.append(pair)
+          
+              def post_jobs(job_pairs: list) -> dict:
+                  # One place builds the POST body, so the retry path can never
+                  # lose validate_only (a dry-run retry without it would really
+                  # submit the jobs).
+                  payload = {"jobs": [build_job(p) for p in job_pairs]}
+                  if dry_run:
+                      payload["validate_only"] = True
+                  return api_request("POST", "/jobs", token, payload, max_attempts=1)
+          
+              if to_submit:
+                  try:
+                      resp = post_jobs(to_submit)
+                  except SystemExit:
+                      # The POST may have succeeded server-side while the response
+                      # was lost. Re-check by name; resubmit only what is missing.
+                      log("WARN: submit POST failed; re-checking by name before "
+                          "any resubmission (a lost response is not a failure).")
+                      still_missing = []
+                      for pair in to_submit:
+                          existing = list_jobs_by_name(token, pair["job_name"])
+                          if existing:
+                              jobs.append({"pair": pair,
+                                           "job_id": existing[0].get("job_id"),
+                                           "status": existing[0].get("status_code"),
+                                           "submitted_by_this_run": False})
+                          else:
+                              still_missing.append(pair)
+                      if not still_missing:
+                          return jobs
+                      resp = post_jobs(still_missing)
+                      to_submit = still_missing
+                  submitted = (resp or {}).get("jobs", [])
+                  if dry_run:
+                      log(f"DRY_RUN validated {len(to_submit)} job requests; "
+                          "nothing was submitted.")
+                      return jobs + [{"pair": p, "job_id": None, "status": "VALIDATED",
+                                      "submitted_by_this_run": False}
+                                     for p in to_submit]
+                  by_name = {j.get("name"): j for j in submitted}
+                  for pair in to_submit:
+                      job = by_name.get(pair["job_name"])
+                      if job is None:
+                          raise SystemExit(
+                              f"ERROR: submitted job {pair['job_name']} is missing "
+                              "from the HyP3 response; aborting.")
+                      log(f"SUBMITTED {pair['job_name']} id={job.get('job_id')} "
+                          f"status={job.get('status_code')}")
+                      jobs.append({"pair": pair, "job_id": job.get("job_id"),
+                                   "status": job.get("status_code"),
+                                   "submitted_by_this_run": True})
+              return jobs
+          
+          
+          def poll(token: str, jobs: list, timeout_minutes: float,
+                   interval_seconds: float) -> list:
+              """Poll until every job is SUCCEEDED or FAILED, or the timeout hits."""
+              deadline = time.time() + timeout_minutes * 60
+              pending = {j["job_id"]: j for j in jobs if j.get("job_id")}
+              while pending:
+                  for job_id, entry in list(pending.items()):
+                      job = api_request("GET", f"/jobs/{job_id}", token) or {}
+                      status = job.get("status_code", "?")
+                      entry["status"] = status
+                      if status in TERMINAL_STATUSES:
+                          log(f"POLL {entry['pair']['job_name']} id={job_id} -> "
+                              f"{status}")
+                          del pending[job_id]
+                  if not pending:
+                      break
+                  if time.time() >= deadline:
+                      names = ", ".join(e["pair"]["job_name"] for e in pending.values())
+                      log(f"POLL TIMEOUT after {timeout_minutes} min; still running: "
+                          f"{names}. Re-run is safe (submit is idempotent).")
+                      break
+                  counts = {}
+                  for entry in pending.values():
+                      counts[entry["status"]] = counts.get(entry["status"], 0) + 1
+                  log(f"POLL waiting: {len(pending)} still running {counts}; "
+                      f"next check in {int(interval_seconds)}s")
+                  time.sleep(interval_seconds)
+              return jobs
+          
+          
+          def _download_one(url: str, dest: str) -> tuple[int, str]:
+              """Download one presigned file URL (no Authorization header: the
+              URL is presigned). Retries transient failures; a partial file is
+              discarded by re-opening it fresh on each attempt. Returns
+              (size, sha256 hex). Errors report the HTTP status only, never the
+              URL (it carries a signature)."""
+              for attempt in range(1, 4):
+                  try:
+                      req = urllib.request.Request(
+                          url, headers={"User-Agent": USER_AGENT}, method="GET")
+                      digest = hashlib.sha256()
+                      size = 0
+                      with urllib.request.urlopen(req, timeout=300) as resp, \
+                              open(dest, "wb") as fh:
+                          while True:
+                              chunk = resp.read(1024 * 1024)
+                              if not chunk:
+                                  break
+                              fh.write(chunk)
+                              digest.update(chunk)
+                              size += len(chunk)
+                      return size, digest.hexdigest()
+                  except urllib.error.HTTPError as exc:
+                      if exc.code in (429, 500, 502, 503, 504) and attempt < 3:
+                          wait = 2 ** attempt
+                          log(f"WARN: file download -> HTTP {exc.code}; "
+                              f"retry {attempt}/3 in {wait}s")
+                          time.sleep(wait)
+                          continue
+                      raise SystemExit(
+                          f"ERROR: file download -> HTTP {exc.code} {exc.reason}; "
+                          "aborting (the URL is not shown here by design).")
+                  except urllib.error.URLError as exc:
+                      if attempt < 3:
+                          wait = 2 ** attempt
+                          log(f"WARN: file download -> network error {exc.reason}; "
+                              f"retry {attempt}/3 in {wait}s")
+                          time.sleep(wait)
+                          continue
+                      raise SystemExit(f"ERROR: file download -> network error "
+                                       f"{exc.reason}; aborting.")
+          
+          
+          def download(token: str, jobs: list, out_dir: str) -> list:
+              """Download every file of every SUCCEEDED job. File URLs are used
+              in-memory only and are never logged or stored; the manifest records
+              filename, size and sha256. Downloads need no Authorization header
+              (the URLs are presigned)."""
+              for entry in jobs:
+                  if entry["status"] != "SUCCEEDED":
+                      log(f"DOWNLOAD skip {entry['pair']['job_name']} "
+                          f"(status {entry['status']})")
+                      continue
+                  job = api_request("GET", f"/jobs/{entry['job_id']}", token) or {}
+                  files = job.get("files", [])
+                  if not files:
+                      raise SystemExit(
+                          f"ERROR: job {entry['pair']['job_name']} is SUCCEEDED but "
+                          "HyP3 returned no files; aborting rather than reporting "
+                          "a success with nothing downloaded.")
+                  job_dir = os.path.join(out_dir, entry["pair"]["job_name"])
+                  os.makedirs(job_dir, exist_ok=True)
+                  downloaded = []
+                  for f in files:
+                      filename = f.get("filename")
+                      expected_size = f.get("size")
+                      url = f.get("url")
+                      if not filename or not url:
+                          raise SystemExit(
+                              f"ERROR: job {entry['pair']['job_name']} has a file "
+                              "entry without filename or URL; aborting.")
+                      dest = os.path.join(job_dir, filename)
+                      size, sha256 = _download_one(url, dest)
+                      if expected_size is not None and size != expected_size:
+                          raise SystemExit(
+                              f"ERROR: {filename} downloaded {size} bytes, "
+                              f"expected {expected_size}; aborting.")
+                      log(f"DOWNLOADED {entry['pair']['job_name']}/{filename} "
+                          f"{size} bytes sha256={sha256[:16]}...")
+                      downloaded.append({"filename": filename, "size": size,
+                                         "sha256": sha256})
+                  entry["files"] = downloaded
+              return jobs
+          
+          
+          def write_manifest(jobs: list, path: str, mode: str,
+                             user_id: str | None = None) -> None:
+              manifest = {
+                  "test": "T-7 full Sentinel-1 rock-disc test",
+                  "hyp3_api": HYP3_API,
+                  "job_type": "INSAR_GAMMA",
+                  "job_parameters": JOB_PARAMETERS,
+                  "collapse_utc": COLLAPSE_UTC,
+                  "submitted_by_user_id": user_id,
+                  "generated_at_utc": datetime.now(timezone.utc).strftime(
+                      "%Y-%m-%dT%H:%M:%SZ"),
+                  "mode": mode,
+                  "jobs": [
+                      {
+                          "job_name": e["pair"]["job_name"],
+                          "job_id": e.get("job_id"),
+                          "status": e.get("status"),
+                          "track": e["pair"]["track"],
+                          "relative_orbit": e["pair"]["relative_orbit"],
+                          "frame": e["pair"]["frame"],
+                          "pair_class": e["pair"]["pair_class"],
+                          "reference_granule": e["pair"]["reference_granule"],
+                          "secondary_granule": e["pair"]["secondary_granule"],
+                          "submitted_by_this_run": e.get("submitted_by_this_run"),
+                          "files": e.get("files", []),
+                      }
+                      for e in jobs
+                  ],
+              }
+              os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+              with open(path, "w", encoding="utf-8") as fh:
+                  json.dump(manifest, fh, indent=2)
+              log(f"MANIFEST written to {path} ({len(jobs)} jobs)")
+          
+          
+          def load_manifest(path: str) -> tuple[list, str | None]:
+              """Returns (jobs, submitted_by_user_id). Rejects any job name that
+              is not a pre-registered pair."""
+              with open(path, encoding="utf-8") as fh:
+                  manifest = json.load(fh)
+              by_name = {p["job_name"]: p for p in PAIRS}
+              jobs = []
+              for mj in manifest["jobs"]:
+                  pair = by_name.get(mj["job_name"])
+                  if pair is None:
+                      raise SystemExit(
+                          f"ERROR: manifest job {mj['job_name']} is not a "
+                          "pre-registered pair; refusing to act on it.")
+                  jobs.append({"pair": pair, "job_id": mj.get("job_id"),
+                               "status": mj.get("status"),
+                               "submitted_by_this_run": False,
+                               "files": mj.get("files", [])})
+              return jobs, manifest.get("submitted_by_user_id")
+          
+          
+          def main(argv=None) -> int:
+              parser = argparse.ArgumentParser(description=__doc__)
+              parser.add_argument("--mode", required=True,
+                                  choices=["dry-run", "submit", "poll", "download",
+                                           "all"])
+              parser.add_argument("--tracks", default="both",
+                                  choices=["both", "descending", "ascending"])
+              parser.add_argument("--manifest-path", default="t7-hyp3-manifest.json")
+              parser.add_argument("--out-dir", default="t7-hyp3-products")
+              parser.add_argument("--poll-timeout-minutes", type=float, default=300)
+              parser.add_argument("--poll-interval-seconds", type=float, default=300)
+              args = parser.parse_args(argv)
+          
+              token = read_token()
+              submitted_by = check_token(token)
+              pairs = select_pairs(args.tracks)
+          
+              if args.mode == "dry-run":
+                  jobs = submit(token, pairs, dry_run=True)
+                  write_manifest(jobs, args.manifest_path, args.mode, submitted_by)
+                  validated = sum(1 for j in jobs if j["status"] == "VALIDATED")
+                  log(f"T7_HYP3_RESULT mode=dry-run validated={validated} "
+                      "submitted=0")
+                  return 0
+          
+              if args.mode in ("submit", "all"):
+                  jobs = submit(token, pairs, dry_run=False)
+                  write_manifest(jobs, args.manifest_path, args.mode, submitted_by)
+              else:
+                  jobs, submitted_by = load_manifest(args.manifest_path)
+          
+              if args.mode in ("poll", "all"):
+                  jobs = poll(token, jobs, args.poll_timeout_minutes,
+                              args.poll_interval_seconds)
+                  write_manifest(jobs, args.manifest_path, args.mode, submitted_by)
+          
+              if args.mode in ("download", "all"):
+                  try:
+                      jobs = download(token, jobs, args.out_dir)
+                  finally:
+                      # Persist what was downloaded even if a later file fails,
+                      # so the products upload step still has the completed ones
+                      # and the manifest never claims more than was downloaded.
+                      write_manifest(jobs, args.manifest_path, args.mode,
+                                     submitted_by)
+          
+              succeeded = sum(1 for j in jobs if j["status"] == "SUCCEEDED")
+              failed = sum(1 for j in jobs if j["status"] == "FAILED")
+              running = len(jobs) - succeeded - failed
+              log(f"T7_HYP3_RESULT mode={args.mode} total={len(jobs)} "
+                  f"succeeded={succeeded} failed={failed} running={running}")
+              if failed:
+                  return 2
+              if running and args.mode in ("poll", "all"):
+                  return 2
+              return 0
+          
+          
+          if __name__ == "__main__":
+              sys.exit(main())
+          PYEOF
+          python3 -m py_compile "$RUNNER_TEMP/hyp3_disc_submit.py"
+          echo "Submission script written and compiled."
+
+      - name: Dry-run validation (token + request check only)
+        if: ${{ inputs.dry_run }}
+        run: |
+          python3 "$RUNNER_TEMP/hyp3_disc_submit.py" --mode dry-run \
+            --tracks "${{ inputs.tracks }}" \
+            --manifest-path "$RUNNER_TEMP/t7-hyp3-manifest.json"
+
+      - name: Submit, poll and download
+        if: ${{ !inputs.dry_run }}
+        run: |
+          python3 "$RUNNER_TEMP/hyp3_disc_submit.py" --mode all \
+            --tracks "${{ inputs.tracks }}" \
+            --manifest-path "$RUNNER_TEMP/t7-hyp3-manifest.json" \
+            --out-dir "$RUNNER_TEMP/t7-hyp3-products" \
+            --poll-timeout-minutes 300 --poll-interval-seconds 300
+
+      - name: Upload job manifest
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: t7-hyp3-job-manifest
+          path: ${{ runner.temp }}/t7-hyp3-manifest.json
+          if-no-files-found: warn
+          retention-days: 90
+
+      - name: Upload products
+        if: ${{ !inputs.dry_run && (success() || failure()) }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: t7-hyp3-products
+          path: ${{ runner.temp }}/t7-hyp3-products
+          if-no-files-found: warn
+          retention-days: 90
+
+      - name: Write step summary
+        if: always()
+        run: |
+          python3 - <<'PYEOF'
+          import json, os
+          path = os.path.join(os.environ["RUNNER_TEMP"],
+                              "t7-hyp3-manifest.json")
+          summary = os.environ["GITHUB_STEP_SUMMARY"]
+          with open(summary, "a", encoding="utf-8") as out:
+              out.write("## T-7 HyP3 S1 disc submission\n\n")
+              if not os.path.exists(path):
+                  out.write("No job manifest was produced (the run failed "
+                            "before submission). Check the step logs.\n")
+                  raise SystemExit(0)
+              with open(path, encoding="utf-8") as fh:
+                  manifest = json.load(fh)
+              jobs = manifest["jobs"]
+              ok = sum(1 for j in jobs if j["status"] == "SUCCEEDED")
+              bad = sum(1 for j in jobs if j["status"] == "FAILED")
+              out.write(f"Mode: {manifest['mode']} | jobs: {len(jobs)} | "
+                        f"SUCCEEDED: {ok} | FAILED: {bad}\n\n")
+              out.write("| Job | Track | Class | Status | HyP3 job id | "
+                        "Files |\n|---|---|---|---|---|---|\n")
+              for j in jobs:
+                  files = j.get("files") or []
+                  total = sum(f.get("size", 0) for f in files)
+                  out.write(f"| {j['job_name']} | {j['track']} | "
+                            f"{j['pair_class']} | {j['status']} | "
+                            f"{j.get('job_id') or '-'} | "
+                            f"{len(files)} file(s), {total} bytes |\n")
+              out.write("\nEvent-spanning pairs are the co-event pipeline "
+                        "check and are EXCLUDED from the pre-collapse "
+                        "verdict.\n")
+          PYEOF
