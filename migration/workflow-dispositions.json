@@ -4,7 +4,7 @@
   "monorepo_repository": "moshiour0/SARGuardian-Monorepo",
   "monorepo_branch": "migration/source-snapshot-import",
   "monorepo_base_head": "3420eaea6b3d97175c075d4eb4da00423d89c176",
-  "expected_root_workflow_count": 42,
+  "expected_root_workflow_count": 44,
   "sources": [
     {
       "id": "dynamic-main",
@@ -1078,7 +1078,7 @@
   ],
   "summary": {
     "source_workflow_instances": 82,
-    "root_workflow_files": 42,
+    "root_workflow_files": 44,
     "disposition_counts": {
       "ci-consolidated-parity-review": 3,
       "renamed-root-port-contract-review": 6,
