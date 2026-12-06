@@ -111,7 +111,10 @@ jobs:
               line. Product file URLs are presigned S3 URLs: they are used
               in-memory for the download only, never printed, and never written
               to any file (manifests record filename, size and sha256 only).
-            * No request or response body is ever logged.
+            * Request bodies are never logged. An error response body is logged
+              only after the token and any URL are stripped out of it (see
+              _sanitize_error_body): that body is what names a rejected field
+              on a 400, and discarding it destroyed the evidence in dry-run #1.
             * Submission is idempotent: a job is (re)submitted only if no job
               with its exact name already exists; re-running is safe.
             * No granule list, pair, or parameter can be overridden from the
@@ -134,6 +137,7 @@ jobs:
           import hashlib
           import json
           import os
+          import re
           import sys
           import time
           import urllib.error
@@ -149,8 +153,10 @@ jobs:
           # Shared INSAR_GAMMA parameters. Validated against the HyP3 API OpenAPI
           # spec v10.19.3 (https://hyp3-api.asf.alaska.edu/openapi.json):
           #   looks enum ["20x4", "10x2"], default "20x4" -- we need "10x2" (40 m).
-          #   include_los_displacement is deprecated; include_displacement_maps
-          #   replaces it. include_dem is False: the processing DEM is the HyP3
+          #   include_los_displacement is a separate legacy LOS product (an
+          #   ordinary boolean in the API spec — no deprecation flag on it);
+          #   include_displacement_maps is the current displacement product.
+          #   include_dem is False: the processing DEM is the HyP3
           #   default (Copernicus GLO-30); the extraction step fetches GLO-30
           #   once for the disc tile instead of carrying a DEM in every product.
           JOB_PARAMETERS = {
@@ -169,6 +175,10 @@ jobs:
           # Search API (api.daac.asf.alaska.edu) on 2026-12-06. All are
           # Sentinel-1D IW SLC 1SDV (VV+VH), descending frame 497 / ascending
           # frame 88. "pair_class" is fixed by the collapse time, not by choice.
+          # Corrected 2026-12-06 after dry-run #1 (HTTP 400): the 11 Jul 2026
+          # ascending granule ends 00E5, not 00BF — 00BF returns no entry from
+          # the ASF catalogue (verified against api.daac.asf.alaska.edu); the
+          # 00BF suffix was a transcription error in the first pair list.
           PAIRS = [
               # Descending, relative orbit 19, frame 497.
               {"job_name": "T7-D19-20260625-20260707", "track": "descending",
@@ -199,10 +209,10 @@ jobs:
               {"job_name": "T7-A85-20260629-20260711", "track": "ascending",
                "relative_orbit": 85, "frame": 88, "pair_class": "pre-collapse",
                "reference_granule": "S1D_IW_SLC__1SDV_20260629T122137_20260629T122204_003451_006174_16A3",
-               "secondary_granule": "S1D_IW_SLC__1SDV_20260711T122137_20260711T122205_003626_00675A_00BF"},
+               "secondary_granule": "S1D_IW_SLC__1SDV_20260711T122137_20260711T122205_003626_00675A_00E5"},
               {"job_name": "T7-A85-20260711-20260723", "track": "ascending",
                "relative_orbit": 85, "frame": 88, "pair_class": "pre-collapse",
-               "reference_granule": "S1D_IW_SLC__1SDV_20260711T122137_20260711T122205_003626_00675A_00BF",
+               "reference_granule": "S1D_IW_SLC__1SDV_20260711T122137_20260711T122205_003626_00675A_00E5",
                "secondary_granule": "S1D_IW_SLC__1SDV_20260723T122138_20260723T122206_003801_006D5D_9AA0"},
               {"job_name": "T7-A85-20260723-20260804", "track": "ascending",
                "relative_orbit": 85, "frame": 88, "pair_class": "pre-collapse",
@@ -234,6 +244,22 @@ jobs:
               return token
           
           
+          def _sanitize_error_body(raw: bytes, token: str) -> str:
+              """Decode an HTTP error body for the log, with the token and any
+              URL removed. HyP3 error bodies are short JSON validation errors;
+              they carry no credential, but the body is untrusted text, so the
+              token value and anything shaped like a URL are stripped before
+              anything is printed. Returns "" when the body is empty."""
+              try:
+                  text = raw.decode("utf-8", errors="replace")
+              except Exception:
+                  return ""
+              if token:
+                  text = text.replace(token, "<redacted>")
+              text = re.sub(r"https?://\S+", "<url>", text)
+              return text.strip()[:2000]
+          
+          
           def api_request(method: str, path: str, token: str, body: dict | None = None,
                          max_attempts: int = 3):
               """One HyP3 API call. Returns the parsed JSON body (or None for 204).
@@ -243,7 +269,9 @@ jobs:
               outright: the Authorization header must never go to another host.
               Retries transient 429 / 5xx GETs with backoff. The submit POST is
               NOT retried blindly (a lost response could mean the jobs were
-              created); callers re-check by name instead. Bodies are never logged.
+              created); callers re-check by name instead. Request bodies are
+              never logged. An error response body is surfaced only after
+              sanitizing (see _sanitize_error_body).
               """
               if path.startswith("https://"):
                   if not path.startswith(HYP3_API):
@@ -266,17 +294,25 @@ jobs:
                           raw = resp.read()
                           return json.loads(raw) if raw else None
                   except urllib.error.HTTPError as exc:
-                      # Status + reason only. Never the body: it must not be assumed
-                      # free of credentials, and it is never needed to act.
                       if exc.code in (429, 500, 502, 503, 504) and attempt < max_attempts:
                           wait = 2 ** attempt
                           log(f"WARN: {method} {path} -> HTTP {exc.code}; "
                               f"retry {attempt}/{max_attempts} in {wait}s")
                           time.sleep(wait)
                           continue
+                      # Terminal failure: surface the server's own reason. The
+                      # body is sanitized first (token and URLs stripped); this
+                      # is what names a rejected field on a 400, and discarding
+                      # it destroyed the evidence in dry-run #1.
+                      detail = ""
+                      try:
+                          detail = _sanitize_error_body(exc.read(), token)
+                      except Exception:
+                          detail = ""
+                      suffix = f" Server detail: {detail}" if detail else ""
                       raise SystemExit(
                           f"ERROR: {method} {path} -> HTTP {exc.code} {exc.reason}; "
-                          "aborting (no token or URL is shown here by design).")
+                          f"aborting (no token or URL is shown here by design).{suffix}")
                   except urllib.error.URLError as exc:
                       if attempt < max_attempts:
                           wait = 2 ** attempt
