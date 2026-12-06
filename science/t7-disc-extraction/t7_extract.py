@@ -1628,10 +1628,28 @@ def cmd_extract(products_dir: str, manifest_path: str, controls_desc: str,
               f"phase-check diff {d['phase_check_diff_mm']:.3f} mm "
               f"corr {d['corr_med']:.2f}")
 
+    # Method string from achieved run metadata (round-20 fix): the
+    # pre-registered control target is CONTROL_N (120 per track), but the
+    # achieved matched-control count is len(controls[track]) — 7 per track
+    # in the executed run. The archived t7_results.json still carries the
+    # stale "120 matched controls" string; see the adjacent
+    # t7_results_erratum.json (its corrected value is reproduced exactly
+    # here when both tracks have the same achieved count).
+    n_ctrl = {"descending": len(controls["descending"]),
+              "ascending": len(controls["ascending"])}
+    if n_ctrl["descending"] == n_ctrl["ascending"]:
+        method_controls = (f"median of {n_ctrl['descending']} "
+                           "matched controls per track")
+    else:
+        method_controls = (f"median of {n_ctrl['descending']} matched "
+                           f"controls descending, {n_ctrl['ascending']} "
+                           "ascending")
     results = {
         "test": "T-7 full Sentinel-1 rock-disc test",
-        "method": "HyP3 INSAR_GAMMA _los_disp.tif, per-pair stable-ground "
-                  "re-reference (median of 120 matched controls)",
+        "method": ("HyP3 INSAR_GAMMA _los_disp.tif, per-pair stable-ground "
+                   f"re-reference ({method_controls})"),
+        "pre_registered_control_target": CONTROL_N,
+        "matched_control_count": n_ctrl,
         "disc": {"lon": DISC_LON, "lat": DISC_LAT, "radius_m": DISC_R_M,
                  "slope_deg": DISC_SLOPE_DEG, "aspect_deg": DISC_ASPECT_DEG,
                  "elev_m": DISC_ELEV_M},
