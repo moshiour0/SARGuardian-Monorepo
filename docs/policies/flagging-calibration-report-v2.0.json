@@ -31,7 +31,42 @@
             "state": "succeeded"
           }
         ],
-        "note": "Re-run under v2.0 pending."
+        "note": "Re-run under v2.0 DONE (FD-20-FD-22, 2026-12-03, zero components).",
+        "v2_0_rerun": [
+          {
+            "run": "FD-20 (#20)",
+            "control": "LANGTANG-CONTROL-01",
+            "github_run_id": 47043789754,
+            "job_id": "53da5a07-843d-425f-b376-685f1711b660",
+            "workflow_head": "38d35e56",
+            "state": "succeeded",
+            "duration": "18 min 02 s",
+            "components_flagged": 0,
+            "dashboard_artifact_sha256": "6a17ea043b10226c1df0edd80be1883323f614e835bb71ab87f37ee681244190"
+          },
+          {
+            "run": "FD-21 (#21)",
+            "control": "LANGTANG-CONTROL-02",
+            "github_run_id": 47046389559,
+            "job_id": "2a58ef7e-b56c-49be-9e49-8e0274e940d7",
+            "workflow_head": "38d35e56",
+            "state": "succeeded",
+            "duration": "5 min 05 s",
+            "components_flagged": 0,
+            "dashboard_artifact_sha256": "5b7bb7ae8e959e13e3d3a91495592c9a5c4defaf34a7a0639d1a2af8d02a44b5"
+          },
+          {
+            "run": "FD-22 (#22)",
+            "control": "LANGTANG-CONTROL-01 (repeat)",
+            "github_run_id": 47047299369,
+            "job_id": "514e2b6d-71c7-47fc-b464-e1c0c38040e0",
+            "workflow_head": "38d35e56",
+            "state": "succeeded",
+            "duration": "5 min 31 s",
+            "components_flagged": 0,
+            "dashboard_artifact_sha256": "bc2cfffc92c881011bb3693225743407118161949df718d0bb99360e06401335"
+          }
+        ]
       }
     },
     "C2": {
@@ -43,7 +78,10 @@
         "pooled_components_per_km2": 0.18,
         "pooled_components": 1,
         "pooled_area_km2": 5.576,
-        "note": "Re-measure under v2.0 pending. Only 10/16 products (control-01) and 12/16 (control-02) carry screen data; the rate is measured on the available data."
+        "note": "Re-measured under v2.0 (FD-20-FD-22): 0 components on both controls, pooled 0/km2 on 5.576 km2. Only 10/16 products (control-01) and 12/16 (control-02) carry screen data under v1.0; the v2.0 rate is measured on the available data.",
+        "v2_0_pooled_components_per_km2": 0,
+        "v2_0_pooled_components": 0,
+        "v2_0_pooled_area_km2": 5.576
       }
     },
     "C3": {
@@ -63,7 +101,9 @@
           "pairs_with_candidate": 2,
           "mean_cross_pair_directional_coherence": 0.9868
         },
-        "note": "Target owner-approved 2026-12-02, before the runs. Same zero target applies to the v2.0 re-run."
+        "note": "Target owner-approved 2026-12-02, before the runs. Same zero target applies to the v2.0 re-run, and the re-run MET it: 0 components on control-01 (FD-20) and 0 on control-02 (FD-21).",
+        "v2_0_control_01_components": 0,
+        "v2_0_control_02_components": 0
       }
     },
     "C4": {
@@ -88,7 +128,7 @@
         },
         "positive_components": 60,
         "positive_components_surviving_v2_0": 46,
-        "note": "PASS under v1.0 via the manual status mapping (top-level COMPLETED_EXPLORATORY_RANKING with series EXPLORATORY_RANKING_ONLY). The C4 status-string defect is fixed in v2.0. Computed from run #16 data under v2.0: 46 of 60 candidates survive the 12-px floor; re-run confirmation pending."
+        "note": "PASS under v1.0 via the manual status mapping (top-level COMPLETED_EXPLORATORY_RANKING with series EXPLORATORY_RANKING_ONLY). The C4 status-string defect is fixed in v2.0. Computed from run #16 data under v2.0: 46 of 60 candidates survive the 12-px floor. Confirmed by the fresh v2.0 Langtang run FD-23 (id 47095445346, main 36297b97): 46 flagged, 46/46 measured under the fixed Stage-2 geometry."
       }
     },
     "C5": {
@@ -154,7 +194,17 @@
           "D048_BW4000": "6e19d8bd",
           "X05026": "b73ee5ba"
         },
-        "note": "All four persistent_candidate_mask.tif byte-identical; candidates.geojson and candidates.csv SHAs identical. C6 remains a manual operator step in the code; re-run comparison pending."
+        "note": "All four persistent_candidate_mask.tif byte-identical under v1.0 (#19 vs #17) and under v2.0 (FD-22 vs FD-20); candidates.geojson and candidates.csv SHAs identical on both repeats. C6 remains a manual operator step in the code.",
+        "v2_0_repeat_run": "FD-22 (47047299369)",
+        "v2_0_control_run": "FD-20 (47043789754)",
+        "v2_0_mask_sha256": {
+          "A098_BW4000": "f4d4a86f0b32",
+          "D048_BW2000": "0e91b169cf5a",
+          "D048_BW4000": "6e19d8bdece1",
+          "X05026": "b73ee5ba95b3"
+        },
+        "v2_0_candidates_geojson_sha256": "1502d3af05ad0575",
+        "v2_0_candidates_csv_sha256": "f0e31973878e83b8"
       }
     },
     "C7": {
@@ -164,7 +214,7 @@
   },
   "threshold_sensitivity": {
     "status": "NOT_RUN",
-    "reason": "Threshold sensitivity needs at least two screen summaries from the same inputs at different threshold sets; the v2.0 re-run has not happened yet. The v1.0-vs-v2.0 comparison (60 vs 46 candidates on run #16 data) is computed in the v2.0 report \u00a74, not by this function.",
+    "reason": "Threshold sensitivity needs at least two screen summaries from the same inputs at different threshold sets; the v2.0 re-run has now happened (FD-20-FD-22, 2026-12-03) but the sensitivity function itself has not been re-run against the new summaries. The v1.0-vs-v2.0 comparison (60 vs 46 candidates on run #16 data) is computed in the v2.0 report \u00a74, not by this function.",
     "sets": []
   },
   "rerun_requirements": [
@@ -181,6 +231,60 @@
     "change": "minimum_component_pixels (AOI-wide screen) 10 -> 12. Every other threshold value is identical to v1.0.",
     "consequence_for_the_positive_control": "14 of run #16's 60 flagged candidates drop (5 at 10 px + 9 at 11 px); 46 remain. The 14 include the 11-px D149-track candidate (pooled 158.25 mm/day) and the 11-px C015 artifact (9,256.60 mm/day).",
     "caveat": "Tuned on n=1 (one false positive); a noise-floor argument, not a measured separation.",
-    "re_run_pending": true
+    "re_run_pending": false,
+    "re_run": {
+      "date": "2026-12-03",
+      "runs": [
+        "FD-20 (47043789754)",
+        "FD-21 (47046389559)",
+        "FD-22 (47047299369)"
+      ],
+      "workflow_head": "38d35e56",
+      "outcome": "0 components on both controls; pooled false-positive rate 0/km2 on 5.576 km2"
+    }
+  },
+  "v2_0_rerun": {
+    "date": "2026-12-03",
+    "workflow_head": "38d35e56",
+    "science_revision": "006d4cd1485cf80e509eaf8717c12e9c6390ac09",
+    "runs": [
+      {
+        "run": "FD-20 (#20)",
+        "control": "LANGTANG-CONTROL-01",
+        "github_run_id": 47043789754,
+        "job_id": "53da5a07-843d-425f-b376-685f1711b660",
+        "workflow_head": "38d35e56",
+        "state": "succeeded",
+        "duration": "18 min 02 s",
+        "components_flagged": 0,
+        "dashboard_artifact_sha256": "6a17ea043b10226c1df0edd80be1883323f614e835bb71ab87f37ee681244190"
+      },
+      {
+        "run": "FD-21 (#21)",
+        "control": "LANGTANG-CONTROL-02",
+        "github_run_id": 47046389559,
+        "job_id": "2a58ef7e-b56c-49be-9e49-8e0274e940d7",
+        "workflow_head": "38d35e56",
+        "state": "succeeded",
+        "duration": "5 min 05 s",
+        "components_flagged": 0,
+        "dashboard_artifact_sha256": "5b7bb7ae8e959e13e3d3a91495592c9a5c4defaf34a7a0639d1a2af8d02a44b5"
+      },
+      {
+        "run": "FD-22 (#22)",
+        "control": "LANGTANG-CONTROL-01 (repeat)",
+        "github_run_id": 47047299369,
+        "job_id": "514e2b6d-71c7-47fc-b464-e1c0c38040e0",
+        "workflow_head": "38d35e56",
+        "state": "succeeded",
+        "duration": "5 min 31 s",
+        "components_flagged": 0,
+        "dashboard_artifact_sha256": "bc2cfffc92c881011bb3693225743407118161949df718d0bb99360e06401335"
+      }
+    ],
+    "pooled_components": 0,
+    "pooled_area_km2": 5.576,
+    "pooled_components_per_km2": 0,
+    "note": "Recorded 2026-12-06 (round 19). Screen summaries verified locally: candidate_count 0 on all three runs. Verdict stays NOT_CALIBRATED: the formal re-computation with calibrate_flagging.py against these summaries has not been run and recorded, and the control set was used for tuning (in-sample)."
   }
 }
