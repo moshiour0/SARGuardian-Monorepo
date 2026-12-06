@@ -49,7 +49,8 @@
  *     holds no flagged polygon in run #16, so it is the cleanest stable
  *     ground on record. Control 01 is kept here too — it sits 1,128 m
  *     from the nearest scar edge and flagged one 11 px component in run
- *     #17, so it is stable ground with a known false positive.
+ *     #17, so it is an owner-designated control polygon with a known false positive,
+ *     not independently verified stable ground.
  *
  * What each pre-fill measures in run #16 (checked locally against the
  * data file before this was written): the detachment box holds no flagged
