@@ -16,7 +16,7 @@
 
 ## 1. What this report is
 
-Calibration is a single, pre-registered exercise (policy v2.0, §6). The v1.0 instalment of this report recorded the machinery, the positive-control side measured from real stored data, and the proposed control polygons — with the control run still pending. That run has now happened: three control runs (#17, #18, #19) completed on 2026-12-02, and the criteria were computed from their real screen summaries plus the positive control (run #16). The result is recorded in §2–§3: the calibration failed C3 under v1.0. The owner then approved a threshold revision (§4), which policy v2.0 issues. This report is the v2.0 record: the v1.0 outcome, the revision and its evidence, the C4 machinery fix (§5), and the re-run the v2.0 set still needs (§6).
+Calibration is a single, pre-registered exercise (policy v2.0, §6). The v1.0 instalment of this report recorded the machinery, the positive-control side measured from real stored data, and the proposed control polygons — with the control run still pending. That run has now happened: three control runs (#17, #18, #19) completed on 2026-12-02, and the criteria were computed from their real screen summaries plus the positive control (run #16). The result is recorded in §2–§3: the calibration failed C3 under v1.0. The owner then approved a threshold revision (§4), which policy v2.0 issues. This report is the v2.0 record: the v1.0 outcome, the revision and its evidence, the C4 machinery fix (§5), the completed v2.0 control rerun (FD-20–FD-22; §7), and the formal recomputation that remains outstanding (§2 and §7).
 
 ---
 
