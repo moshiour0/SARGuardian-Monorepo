@@ -113,4 +113,4 @@ Revisit only with an explicit owner decision and a pre-registered acceleration c
 - **Stable-ground control.** Noise-only rasters return no measurable velocity above their uncertainty.
 - **GUNW withheld.** A network with no repeated component withholds the OLS velocity with the reason, and does not substitute an AOI-wide value.
 - **Mask audit.** The written mask raster is re-read and compared against the polygon: 1s only inside it.
-- **Polygon contract.** Holes, multipolygons and unclosed rings are rejected.
+- **Polygon contract.** Polygon holes and MultiPolygon candidates are accepted and measured over the polygon interior / MultiPolygon union; unclosed rings, non-finite coordinates and unsupported/empty geometries are rejected.
