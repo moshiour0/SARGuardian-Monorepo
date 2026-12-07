@@ -138,9 +138,12 @@ controls, both tracks) is unchanged.
       (4957 m native / 4886 m UTM-30 m — a 71 m discretisation
       difference, inside the +-300 m matching tolerance) are unchanged.
       Consequence: control matching targets TRUE aspect 320 deg; the
-      expected downslope LOS sign is still negative on both tracks
-      (recomputed sensitivities: descending ~0.19, ascending ~0.74 at
-      35 deg incidence, vs 0.34/0.88 under the old 220 deg value). The
+      expected downslope LOS sign for the executed run is track-specific:
+      +1 descending (median local incidence 66.5 deg, sensitivity 0.29)
+      and -1 ascending (median local incidence 40.6 deg, sensitivity
+      0.72), where +1 means towards the satellite. The ~0.19 / ~0.74
+      sensitivities at 35 deg incidence are incidence-dependent and do
+      not describe the executed run. The
       round-17 paper text stating aspect 220 deg (SW) needs this
       correction in round 18.
   R14 CORRECTION — the 120-disc null cannot reach 120. Measured on the
