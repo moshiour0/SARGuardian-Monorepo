@@ -476,7 +476,12 @@ def main() -> int:
             "Find Displacements tools promotion",
             "migration/source-snapshots/backend-main/tools/",
             "engines/find-displacements/tools/",
-            ("river_shift/",),
+            # Monorepo-only additions for the observability state machine
+            # (round 27, problem 8): the pure state derivation and its
+            # tests. They have no counterpart in the frozen backend-main
+            # snapshot and are reviewed by the new observability tests
+            # (engines/find-displacements/tools/tests/test_observability.py).
+            ("river_shift/", "observability.py", "tests/test_observability.py"),
         ),
         (
             "RiverShift GCOV engine promotion",
