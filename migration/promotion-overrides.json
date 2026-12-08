@@ -637,12 +637,13 @@
       "source_path": "migration/source-snapshots/backend-main/tools/drive_resumable_upload.py",
       "destination_path": "engines/find-displacements/tools/drive_resumable_upload.py",
       "source_blob_sha": "84a6b32c39d456644fe6af1a6d803b26de12b27b",
-      "destination_blob_sha": "497b95429a136c9321e47114d813f561c82b573d",
+      "destination_blob_sha": "0876cfa50e17e5e0b1e80feddf5c086588fd6d18",
       "mode": "100644",
       "object_type": "blob",
-      "reason": "Surface the Drive OAuth token-refresh error code (for example invalid_grant) in DRIVE_TOKEN_REFRESH_HTTP_* so revoked versus transient failures are distinguishable.",
+      "reason": "Surface the Drive OAuth token-refresh error code (for example invalid_grant) in DRIVE_TOKEN_REFRESH_HTTP_* so revoked versus transient failures are distinguishable. Follow-up (run #44, 2026-12-08): allow a same-run retry to replace source-inventory.json in Drive. That file embeds a created_utc timestamp, so a retry regenerates different bytes for byte-identical source and the upload failed closed with DRIVE_EXISTING_FILE_CONFLICT; the worker only enables replacement after proving the raw source bytes are identical.",
       "implementation_commits": [
-        "cd3b23a645c344341d6f4e217ae377e061549228"
+        "cd3b23a645c344341d6f4e217ae377e061549228",
+        "384cbe5333f1e1dd4876c6a1e418aac86ce090e2"
       ],
       "verification_paths": [
         "engines/find-displacements/tools/tests/test_aggregate_aoi_run.py"
