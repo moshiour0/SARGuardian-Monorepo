@@ -682,7 +682,7 @@ jobs:
           set -euo pipefail
           mkdir -p "$RUN_ROOT/curated"
           python - <<'PY'
-          import json, os
+          import json, os, re
           from pathlib import Path
           root = Path(os.environ["RUN_ROOT"])
           curated = root / "curated"
