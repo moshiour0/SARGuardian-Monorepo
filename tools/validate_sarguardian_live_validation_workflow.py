@@ -50,7 +50,7 @@ EXPECTED_SOURCE_TOOL_BLOBS = {
 # granule download retry and the Drive OAuth error code.
 EXPECTED_PROMOTED_TOOL_BLOBS = {
     "download_nisar_product.py": "de0cffacf62ab9ee7bbdc27ae743c1a40d501c41",
-    "drive_resumable_upload.py": "497b95429a136c9321e47114d813f561c82b573d",
+    "drive_resumable_upload.py": "0876cfa50e17e5e0b1e80feddf5c086588fd6d18",
     "validate_product_aoi.py": "97b9be365df3a5876f8a2499a955f340782a3f15",
     "sarguardian_hdf5_archive.py": "d056aa86c3341eed92a6f39b515d418d610efc00",
     "verify_reader_equivalence.py": "56fc6b98b4b3cdb83225ae6239cfbf008c17d26a",

@@ -480,6 +480,12 @@ REPLACEABLE_RETRY_SIDECAR_NAMES = frozenset({
     "product-processing.json",
     "drive-retention-receipt.json",
     "local-cleanup-receipt.json",
+    # source-inventory.json embeds a created_utc timestamp, so a same-run retry
+    # regenerates different bytes for byte-identical source and would otherwise
+    # fail closed with DRIVE_EXISTING_FILE_CONFLICT. The worker only enables
+    # replacement after proving the raw source bytes are identical, so the
+    # inventoried datasets are unchanged; only the attempt timestamp differs.
+    "source-inventory.json",
 })
 
 
