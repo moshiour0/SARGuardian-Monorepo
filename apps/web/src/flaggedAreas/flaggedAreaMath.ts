@@ -29,11 +29,14 @@
 export type LonLat = [number, number];
 
 /**
- * The flagging rule the page shows. Both rules read the same run #16
- * data file (policy v1.0, 60 polygons); the rule only decides which
+ * The flagging rule the page shows. Both rules read the same run #23
+ * data file (policy v2.0, 46 polygons); the rule only decides which
  * polygons are shown and measured, by their pixel count — the screen's
- * minimum_component_pixels. 12 px is the calibrated rule (policy v2.0,
- * C1–C7 PASS under the calibration re-runs); 10 px is the exploratory
+ * minimum_component_pixels. 12 px is the uncalibrated (exploratory) rule
+ * (policy v2.0; the v2.0 control re-runs flagged nothing on stable ground,
+ * but the policy stays NOT_CALIBRATED — no formal calibrate_flagging.py
+ * recomputation is on record and the controls were used for tuning);
+ * 10 px is the exploratory
  * rule the run was flagged under (policy v1.0: one 11 px false positive
  * on stable ground, measured false-positive rate 0.18/km²).
  */
@@ -54,10 +57,10 @@ export type FlaggingRuleDetail = {
 export const FLAGGING_RULES: Record<FlaggingRule, FlaggingRuleDetail> = {
   '12px': {
     minPixels: 12,
-    shortLabel: '12 pixels (calibrated)',
-    longLabel: '12-pixel minimum — calibrated',
+    shortLabel: '12 pixels (uncalibrated)',
+    longLabel: '12-pixel minimum — uncalibrated (exploratory)',
     standingNote:
-      'Calibrated rule (policy v2.0): the calibration re-runs flagged nothing on 5.576 km² of stable ground — false-positive rate 0/km². No areas from this run are hidden: all 46 flagged areas are at or above 12 pixels.',
+      'Uncalibrated (exploratory) rule (policy v2.0): the v2.0 control re-runs flagged nothing on 5.576 km² of stable ground — false-positive rate 0/km² — but the formal calibration recomputation has not been run and the controls were used for tuning, so the policy stays uncalibrated. No areas from this run are hidden: all 46 flagged areas are at or above 12 pixels.',
   },
   '10px': {
     minPixels: 10,
@@ -160,6 +163,8 @@ export type FlaggedAreasFile = {
     science_revision_short: string;
     flagging_policy_version: string;
     flagging_policy_status: string;
+    flagging_policy_status_note?: string;
+    previous_filename?: string;
     stage2_status: string;
     screen_status: string;
     window: { start_date: string; end_date: string };
