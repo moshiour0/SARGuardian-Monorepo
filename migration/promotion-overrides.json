@@ -637,12 +637,13 @@
       "source_path": "migration/source-snapshots/backend-main/tools/drive_resumable_upload.py",
       "destination_path": "engines/find-displacements/tools/drive_resumable_upload.py",
       "source_blob_sha": "84a6b32c39d456644fe6af1a6d803b26de12b27b",
-      "destination_blob_sha": "497b95429a136c9321e47114d813f561c82b573d",
+      "destination_blob_sha": "0876cfa50e17e5e0b1e80feddf5c086588fd6d18",
       "mode": "100644",
       "object_type": "blob",
-      "reason": "Surface the Drive OAuth token-refresh error code (for example invalid_grant) in DRIVE_TOKEN_REFRESH_HTTP_* so revoked versus transient failures are distinguishable.",
+      "reason": "Surface the Drive OAuth token-refresh error code (for example invalid_grant) in DRIVE_TOKEN_REFRESH_HTTP_* so revoked versus transient failures are distinguishable. Follow-up (run #44, 2026-12-08): allow a same-run retry to replace source-inventory.json in Drive. That file embeds a created_utc timestamp, so a retry regenerates different bytes for byte-identical source and the upload failed closed with DRIVE_EXISTING_FILE_CONFLICT; the worker only enables replacement after proving the raw source bytes are identical.",
       "implementation_commits": [
-        "cd3b23a645c344341d6f4e217ae377e061549228"
+        "cd3b23a645c344341d6f4e217ae377e061549228",
+        "384cbe5333f1e1dd4876c6a1e418aac86ce090e2"
       ],
       "verification_paths": [
         "engines/find-displacements/tools/tests/test_aggregate_aoi_run.py"
@@ -653,13 +654,14 @@
       "source_path": "migration/source-snapshots/backend-main/tools/aggregate_aoi_run.py",
       "destination_path": "engines/find-displacements/tools/aggregate_aoi_run.py",
       "source_blob_sha": "c6606dc5d2f5ef81f5422aba2636a4eb6b28f17b",
-      "destination_blob_sha": "312a651891a3a4cea3e43385af1e55ffc7f15fcf",
+      "destination_blob_sha": "0c1bef53d000c13674d2363a5e40cb27b45e783c",
       "mode": "100644",
       "object_type": "blob",
-      "reason": "P1 Stage 2: run the flagged-only velocity measurement after the Stage 1 screen and carry stage2_flagged_velocity in the run summary; a Stage 2 failure is appended to errors so the run becomes PARTIAL (fail-closed, Assemble gate exits 1). Zero flagged polygons measures nothing and is not a failure. Policy v2.0 (2026-12-03): the Stage 2 failure record now carries the flagging policy version read from the screen output instead of a hardcoded 1.0, so a run under v2.0 records v2.0.",
+      "reason": "P1 Stage 2: run the flagged-only velocity measurement after the Stage 1 screen and carry stage2_flagged_velocity in the run summary; a Stage 2 failure is appended to errors so the run becomes PARTIAL (fail-closed, Assemble gate exits 1). Zero flagged polygons measures nothing and is not a failure. Policy v2.0 (2026-12-03): the Stage 2 failure record now carries the flagging policy version read from the screen output instead of a hardcoded 1.0, so a run under v2.0 records v2.0. Round 27 problem 8 (observability state machine): the aggregate now derives observability for the failed-screen fallback (SCREEN_FAILED -> PROCESSING_FAILED); a normally completed screen already carries the field from run_aoi_wide_screen. No flagging gate changed.",
       "implementation_commits": [
         "c6add322614b81fcd607111378de0434ddd2da88",
-        "1eff9e109f344d0191c579fd4039d487f95a565f"
+        "1eff9e109f344d0191c579fd4039d487f95a565f",
+        "5261000903a3eb7f496d1a13236934b743f990b0"
       ],
       "verification_paths": [
         "engines/find-displacements/tools/tests/test_aggregate_aoi_run.py",
@@ -671,16 +673,18 @@
       "source_path": "migration/source-snapshots/backend-main/tools/aoi_wide_displacement_screen.py",
       "destination_path": "engines/find-displacements/tools/aoi_wide_displacement_screen.py",
       "source_blob_sha": "cea9a8bd7f95a3107f3aec0bbc66f9bdce253141",
-      "destination_blob_sha": "1898f684ee1d408def7c7580c3fb5d3c0de39b1b",
+      "destination_blob_sha": "dcc88225734c6ee635e6d960637946275b5a43a6",
       "mode": "100644",
       "object_type": "blob",
-      "reason": "P1 flagging policy v1.0: thresholds are now sourced from a frozen FLAGGING_POLICY dict (version 1.0, status UNCALIBRATED_EXPLORATORY) and the screen summary records the policy version and status. No threshold value changed. Policy v2.0 (2026-12-03, owner decision): minimum_component_pixels 10 -> 12; the screen records policy version 2.0. v1.0 stays frozen.",
+      "reason": "P1 flagging policy v1.0: thresholds are now sourced from a frozen FLAGGING_POLICY dict (version 1.0, status UNCALIBRATED_EXPLORATORY) and the screen summary records the policy version and status. No threshold value changed. Policy v2.0 (2026-12-03, owner decision): minimum_component_pixels 10 -> 12; the screen records policy version 2.0. v1.0 stays frozen. Round 27 problem 8 (observability state machine): run_aoi_wide_screen now derives the four-state observability verdict from the summary and attaches it as observability before screen-summary.json is written; no flagging gate changed.",
       "implementation_commits": [
         "c6add322614b81fcd607111378de0434ddd2da88",
-        "1eff9e109f344d0191c579fd4039d487f95a565f"
+        "1eff9e109f344d0191c579fd4039d487f95a565f",
+        "5261000903a3eb7f496d1a13236934b743f990b0"
       ],
       "verification_paths": [
-        "engines/find-displacements/tools/tests/test_aoi_wide_displacement_screen.py"
+        "engines/find-displacements/tools/tests/test_aoi_wide_displacement_screen.py",
+        "engines/find-displacements/tools/tests/test_observability.py"
       ]
     },
     {

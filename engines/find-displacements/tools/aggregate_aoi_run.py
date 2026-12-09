@@ -637,6 +637,16 @@ def aggregate(args: argparse.Namespace) -> dict[str, Any]:
                 "No target point or crown polygon was substituted.",
             ],
         }
+    # Observability state machine (round 27, problem 8): a screen that
+    # completed normally already carries "observability" from
+    # run_aoi_wide_screen; only the failed-screen fallback above lacks
+    # it, and it derives to PROCESSING_FAILED. This keeps every
+    # aoi_wide_displacement_screen in the run manifest carrying the
+    # field. It changes no flagging gate.
+    if "observability" not in aoi_wide_screen:
+        from tools.observability import derive_observability_state
+
+        aoi_wide_screen["observability"] = derive_observability_state(aoi_wide_screen)
     # The existing GUNW per-pixel stack is another target-free analysis, but it
     # measures LOS phase and remains separate from GOFF range/along-track offsets.
     _gunw_stack = science_diagnostics.get("pixel_stack") if isinstance(science_diagnostics, dict) else {}

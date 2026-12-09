@@ -19,6 +19,7 @@ import numpy as np
 import rasterio
 from rasterio.features import geometry_mask, shapes
 from rasterio.warp import transform_geom
+from tools.observability import derive_observability_state
 
 SCHEMA = "sarguardian-find-displacements-aoi-screen/1.0"
 
@@ -763,6 +764,11 @@ def run_aoi_wide_screen(
         "candidates_geojson": sha256_file(geojson_path),
         "candidates_csv": sha256_file(csv_path),
     }
+    # Observability state machine (round 27, problem 8): derive the
+    # four-state verdict from the summary itself and attach it before
+    # the summary is written or returned. This changes no flagging
+    # gate; the dashboard renders the state and reason verbatim.
+    summary["observability"] = derive_observability_state(summary)
     (out_dir / "screen-summary.json").write_text(
         json.dumps(summary, indent=2, ensure_ascii=False, allow_nan=False) + "\n", encoding="utf-8"
     )
