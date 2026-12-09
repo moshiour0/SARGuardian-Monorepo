@@ -86,7 +86,7 @@
     {
       "repository": "moshiour0/SARGuardian",
       "ref": "006d4cd1485cf80e509eaf8717c12e9c6390ac09",
-      "role": "immutable source used by backend dynamic AOI worker",
+      "role": "immutable source used by backend dynamic AOI worker and by the deployed API science_adapter/run_displacement.py SCIENCE_REF (since 2026-12-10)",
       "import_status": "verified",
       "commit": "006d4cd1485cf80e509eaf8717c12e9c6390ac09",
       "ref_kind": "commit",
@@ -106,10 +106,10 @@
       "repository": "moshiour0/SARGuardian",
       "ref": "f038e4dfdb53c8d9793aaaefe173570a1032026c",
       "commit": "f038e4dfdb53c8d9793aaaefe173570a1032026c",
-      "role": "Dynamic active API science_adapter/run_displacement.py SCIENCE_REF",
-      "status": "ancestor_of_current_nisar_science_main",
+      "role": "Former Dynamic API science_adapter/run_displacement.py SCIENCE_REF (superseded by the canonical 006d4cd pin, 2026-12-10)",
+      "status": "superseded_by_canonical_science_revision",
       "import_status": "preserved_in_history",
-      "notes": "Verified with GitHub compare: this exact source revision is an ancestor of NISAR science main and is therefore reachable through the imported main source history."
+      "notes": "Superseded 2026-12-10: run_displacement.py SCIENCE_REF is now 006d4cd1485cf80e509eaf8717c12e9c6390ac09 (canonical science revision since the P0-6 promotion of 2026-12-01). This exact source revision is an ancestor of NISAR science main and remains reachable through the imported main source history."
     },
     {
       "repository": "moshiour0/SARGuardian_Dynamic",
