@@ -39,6 +39,16 @@
    "validation": "Pre-collapse flagging run (FD-23, last date 20 Aug 2026, collapse 26 Aug 2026). No section-4 verdict exists for this run: the 46 flagged areas are review candidates, not confirmed displacement, and movement is not confirmed for this run. The C009 Known Place velocities (about 206 mm/day horizontal) are a separate deep measurement and are not part of this file's numbers."
   }
  },
+ "candidate_list_order": {
+  "rule": "Stage 1 component-size order within each series block (largest first)",
+  "series_blocks": [
+   "GOFF_PR_P05023_D048_F074_BW2000_SH",
+   "GOFF_PR_P05023_A098_F016_BW4000_SH"
+  ],
+  "is_priority_order": false,
+  "velocities_play_no_part_in_order": true,
+  "note": "Candidates are listed in Stage 1 component-size order within each series block (largest first; D048 block, then A098 block). This order is NOT a priority order. Velocities are shown per candidate but play no part in the order."
+ },
  "aoi_wkt": "POLYGON ((85.389753999999996 28.359010999999999, 85.204359999999994 28.188479000000001, 85.402113999999997 28.081909, 85.731703999999993 28.189689000000001, 85.690505000000002 28.296151999999999, 85.389753999999996 28.359010999999999))",
  "polygons": [
   {
