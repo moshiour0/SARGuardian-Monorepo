@@ -934,6 +934,22 @@
         "apps/web/src/routing.test.ts"
       ],
       "promotion_scope": "Dynamic frontend promotion"
+    },
+    {
+      "source_path": "migration/source-snapshots/dynamic/Backend/science_adapter/run_displacement.py",
+      "destination_path": "apps/api/science_adapter/run_displacement.py",
+      "source_blob_sha": "8a568200aa0742ccb50185df661f0567475026a0",
+      "destination_blob_sha": "a3cd5e2e357f5fd755d7adde3e339066b6c3e00d",
+      "mode": "100644",
+      "object_type": "blob",
+      "reason": "Pin the deployed API worker to the canonical NISAR science revision 006d4cd (P0-6 promotion, 2026-12-01). The worker SCIENCE_REF was f038e4d, an older ancestor; every function and attribute the worker uses exists with identical signatures at 006d4cd. The immutable Dynamic source snapshot remains unchanged.",
+      "implementation_commits": [
+        "9be1efff4336e0454d8c12143c1f195071eff4d5"
+      ],
+      "verification_paths": [
+        "apps/api/tests/test_science_adapter.py"
+      ],
+      "promotion_scope": "Dynamic active API promotion"
     }
   ]
 }
