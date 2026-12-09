@@ -481,7 +481,25 @@ def main() -> int:
             # tests. They have no counterpart in the frozen backend-main
             # snapshot and are reviewed by the new observability tests
             # (engines/find-displacements/tools/tests/test_observability.py).
-            ("river_shift/", "observability.py", "tests/test_observability.py"),
+            # Monorepo-only additions for the candidate-ranking labelling
+            # and D6/D7 human review (roadmap workstream A, PR #39): the
+            # offline home-rate ordering evaluation, the D6 evidence-dossier
+            # assembler and D7 review record, and the ranking
+            # pre-registration conformance tests. They have no counterpart
+            # in the frozen backend-main snapshot and are reviewed by the
+            # new tests (engines/find-displacements/tools/tests/
+            # test_review_dossier.py, test_offline_home_rate_ordering.py,
+            # test_candidate_ranking_pre_registration.py).
+            (
+                "river_shift/",
+                "observability.py",
+                "tests/test_observability.py",
+                "review_dossier.py",
+                "analysis/",
+                "tests/test_candidate_ranking_pre_registration.py",
+                "tests/test_offline_home_rate_ordering.py",
+                "tests/test_review_dossier.py",
+            ),
         ),
         (
             "RiverShift GCOV engine promotion",

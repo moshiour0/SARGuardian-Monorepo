@@ -147,4 +147,45 @@ describe('run #23 flagged-areas data file', () => {
     expect(serialized).not.toContain('44.49');
     expect(serialized).not.toContain('3.708');
   });
+
+  it('labels the candidate-list order: size order within series blocks, not a priority order', () => {
+    // Roadmap ranking workstream: the only honest change until a ranking is
+    // validated is to label the order that exists, next to the list.
+    expect(data.candidate_list_order.rule).toBe(
+      'Stage 1 component-size order within each series block (largest first)',
+    );
+    expect(data.candidate_list_order.series_blocks).toEqual([
+      'GOFF_PR_P05023_D048_F074_BW2000_SH',
+      'GOFF_PR_P05023_A098_F016_BW4000_SH',
+    ]);
+    expect(data.candidate_list_order.is_priority_order).toBe(false);
+    expect(data.candidate_list_order.velocities_play_no_part_in_order).toBe(true);
+    expect(data.candidate_list_order.note).toBe(
+      'Candidates are listed in Stage 1 component-size order within each series block (largest first; D048 block, then A098 block). This order is NOT a priority order. Velocities are shown per candidate but play no part in the order.',
+    );
+    // The file order itself is that order: D048 block first (13 polygons,
+    // pixels descending), then A098 block (33 polygons, pixels descending).
+    const ids = data.polygons.map((polygon) => polygon.candidate_id);
+    expect(ids.slice(0, 13).every((id) => id.includes('_D048_'))).toBe(true);
+    expect(ids.slice(13).every((id) => id.includes('_A098_'))).toBe(true);
+    const pixels = data.polygons.map((polygon) => polygon.pixels_approx);
+    const d048Pixels = pixels.slice(0, 13);
+    const a098Pixels = pixels.slice(13);
+    expect([...d048Pixels].sort((a, b) => b - a)).toEqual(d048Pixels);
+    expect([...a098Pixels].sort((a, b) => b - a)).toEqual(a098Pixels);
+  });
+
+  it('carries no rank, score, priority or Top-N field anywhere in the file', () => {
+    const serialized = JSON.stringify(data);
+    expect(serialized).not.toMatch(/"rank"/);
+    expect(serialized).not.toMatch(/"score"/);
+    expect(serialized).not.toMatch(/"priority"/);
+    expect(serialized).not.toMatch(/"top_n"/i);
+    expect(serialized).not.toContain('priority_score');
+    for (const polygon of data.polygons) {
+      expect(Object.keys(polygon)).not.toContain('rank');
+      expect(Object.keys(polygon)).not.toContain('score');
+      expect(Object.keys(polygon)).not.toContain('priority');
+    }
+  });
 });
