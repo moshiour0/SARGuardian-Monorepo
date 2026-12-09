@@ -200,7 +200,7 @@ describe('flagging rule toggle', () => {
 
   it('offers both rules with their counts from the data', () => {
     const html = renderToggle('12px');
-    expect(html).toContain('12 pixels (calibrated) · 46 flagged, 46 measured');
+    expect(html).toContain('12 pixels (uncalibrated) · 46 flagged, 46 measured');
     expect(html).toContain('10 pixels (exploratory) · 46 flagged, 46 measured');
     expect(html).toContain(FLAGGING_RULES['12px'].standingNote);
     expect(html).not.toContain(FLAGGING_RULES['10px'].standingNote);
@@ -220,7 +220,7 @@ describe('flagging rule toggle', () => {
     // default rule pins down.
     const html = renderToStaticMarkup(<FlaggedAreasPage />);
     expect(html).toContain('46 flagged areas, 46 measured');
-    expect(html).toContain('12-pixel minimum — calibrated');
+    expect(html).toContain('12-pixel minimum — uncalibrated (exploratory)');
     expect(html).toContain('UNOSAT detachment outline (paper)');
     expect(html).toContain('GOFF_PR_P05023_A098_F016_BW4000_SH-C023');
     expect(html).not.toContain('GOFF_PR_P05023_D149_F074_BW2000_SH-C001');
