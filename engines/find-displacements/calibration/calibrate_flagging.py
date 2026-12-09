@@ -264,6 +264,106 @@ def threshold_sensitivity(
     return {"status": "MEASURED", "sets": sets}
 
 
+def _is_sha256_hex(value: object) -> bool:
+    """Whether ``value`` is a 64-character lowercase hex SHA-256 digest."""
+    if not isinstance(value, str) or len(value) != 64:
+        return False
+    return all(ch in "0123456789abcdef" for ch in value)
+
+
+def evaluate_mask_comparison(
+    mask_comparison: dict[str, Any] | None,
+) -> dict[str, Any]:
+    """Evaluate criterion C6 from human-supplied, SHA-evidenced mask data.
+
+    C6 is a manual operator step: the repeat run's masks are compared by a
+    human against the control run's masks, and the comparison is supplied
+    here as evidence. The function never computes the comparison itself and
+    never treats an absent comparison as a pass.
+
+    The evidence must carry, for the control/repeat pair:
+
+    * ``masks``: a non-empty mapping of series id to the SHA-256 of that
+      series' ``persistent_candidate_mask.tif`` (the same digest on both
+      runs — the caller supplies one digest per series, which is the digest
+      both runs produced), with every value a valid 64-hex digest;
+    * ``masks_identical``: True;
+    * ``candidates_geojson_sha_identical`` and
+      ``candidates_csv_sha_identical``: True, with the corresponding
+      ``candidates_geojson_sha256`` / ``candidates_csv_sha256`` digests
+      supplied as valid 64-hex digests.
+
+    Returns the C6 criterion entry (``status`` PASS / FAIL / NOT_RUN plus
+    evidence). ``None`` evidence means the manual step was not done and
+    stays NOT_RUN. Supplied evidence that is malformed, incomplete, or
+    records a mismatch is FAIL with the reason stated — a bad SHA is not
+    evidence, and a mismatch is a measured failure, not an unmeasured
+    criterion.
+    """
+    if mask_comparison is None:
+        return {"status": "NOT_RUN", "evidence": None}
+    evidence: dict[str, Any] = dict(mask_comparison)
+    if not isinstance(mask_comparison, dict):
+        return {
+            "status": "FAIL",
+            "evidence": {
+                "reason": "mask comparison evidence is not a JSON object",
+                "supplied": evidence,
+            },
+        }
+    masks = mask_comparison.get("masks")
+    if not isinstance(masks, dict) or not masks:
+        return {
+            "status": "FAIL",
+            "evidence": {
+                **evidence,
+                "reason": "mask comparison supplies no per-series mask SHA-256 digests",
+            },
+        }
+    bad_masks = sorted(
+        series for series, digest in masks.items()
+        if not _is_sha256_hex(digest)
+    )
+    if bad_masks:
+        return {
+            "status": "FAIL",
+            "evidence": {
+                **evidence,
+                "reason": (
+                    "mask comparison carries malformed SHA-256 digests for "
+                    f"series: {', '.join(bad_masks)}"
+                ),
+            },
+        }
+    if mask_comparison.get("masks_identical") is not True:
+        return {
+            "status": "FAIL",
+            "evidence": {
+                **evidence,
+                "reason": "repeat run did not reproduce the control masks (masks_identical is not True)",
+            },
+        }
+    for key in ("candidates_geojson_sha256", "candidates_csv_sha256"):
+        if not _is_sha256_hex(mask_comparison.get(key)):
+            return {
+                "status": "FAIL",
+                "evidence": {
+                    **evidence,
+                    "reason": f"mask comparison lacks a valid SHA-256 digest for {key}",
+                },
+            }
+    for key in ("candidates_geojson_sha_identical", "candidates_csv_sha_identical"):
+        if mask_comparison.get(key) is not True:
+            return {
+                "status": "FAIL",
+                "evidence": {
+                    **evidence,
+                    "reason": f"repeat run did not reproduce {key.replace('_sha_identical', '')} ({key} is not True)",
+                },
+            }
+    return {"status": "PASS", "evidence": evidence}
+
+
 def calibration_report(
     *,
     policy_version: str,
@@ -275,8 +375,15 @@ def calibration_report(
     target_components: int | None,
     control_job: dict[str, Any] | None,
     positive_job: dict[str, Any] | None,
+    mask_comparison: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Assemble the calibration report with criterion statuses C1-C7."""
+    """Assemble the calibration report with criterion statuses C1-C7.
+
+    ``mask_comparison`` is the human-supplied, SHA-evidenced C6 mask
+    comparison (see :func:`evaluate_mask_comparison`). When it is omitted
+    the manual step is unrecorded and C6 stays NOT_RUN, so the report can
+    never read CALIBRATED on the strength of the other criteria alone.
+    """
     criteria: dict[str, dict[str, Any]] = {
         "C1": {
             "status": "PASS" if control_job else "NOT_RUN",
@@ -332,10 +439,7 @@ def calibration_report(
             "status": "PASS" if positive_floors is not None else "NOT_RUN",
             "evidence": positive_floors,
         },
-        "C6": {
-            "status": "NOT_RUN",
-            "evidence": None,
-        },
+        "C6": evaluate_mask_comparison(mask_comparison),
         "C7": {
             "status": "PASS",
             "evidence": (
@@ -389,6 +493,10 @@ def main() -> int:
                         help="JSON file with the positive-control job record")
     parser.add_argument("--product-stats", type=Path,
                         help="JSON list of per-product stats rows")
+    parser.add_argument("--mask-comparison", type=Path,
+                        help="JSON file with the human-supplied, SHA-evidenced "
+                        "C6 mask comparison (control vs repeat run). "
+                        "Without it, C6 stays NOT_RUN.")
     parser.add_argument("--pixel-area-m2", type=float, default=None)
     parser.add_argument("--target-components", type=int, default=None)
     parser.add_argument("--policy-version", default="2.0")
@@ -429,6 +537,10 @@ def main() -> int:
         json.loads(args.positive_job.read_text(encoding="utf-8"))
         if args.positive_job is not None else None
     )
+    mask_comparison = (
+        json.loads(args.mask_comparison.read_text(encoding="utf-8"))
+        if args.mask_comparison is not None else None
+    )
     report = calibration_report(
         policy_version=args.policy_version,
         science_revision=args.science_revision,
@@ -439,6 +551,7 @@ def main() -> int:
         target_components=args.target_components,
         control_job=control_job,
         positive_job=positive_job,
+        mask_comparison=mask_comparison,
     )
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(

@@ -1,0 +1,1013 @@
+{
+  "schema_version": "sarguardian-flagging-calibration-report/1.0",
+  "policy_version": "2.0",
+  "science_revision": "006d4cd1485cf80e509eaf8717c12e9c6390ac09",
+  "calibration_status": "CALIBRATED",
+  "criteria": {
+    "C1": {
+      "status": "PASS",
+      "evidence": {
+        "label": "held-out H1/H2/B pooled control set (12 runs)",
+        "runs": [
+          {
+            "unit": "H1",
+            "run": 33,
+            "github_run_id": 47987545772,
+            "workflow_head": "4061c83",
+            "state": "succeeded",
+            "stratum_km2": 21.1734,
+            "components": 0
+          },
+          {
+            "unit": "H2-0",
+            "run": 34,
+            "github_run_id": 47990361995,
+            "workflow_head": "4061c83",
+            "state": "succeeded",
+            "stratum_km2": 15.1048,
+            "components": 0
+          },
+          {
+            "unit": "H2-2",
+            "run": 35,
+            "github_run_id": 47997735505,
+            "workflow_head": "4061c83",
+            "state": "succeeded",
+            "stratum_km2": 6.3112,
+            "components": 0
+          },
+          {
+            "unit": "B1",
+            "run": 36,
+            "github_run_id": 48010514846,
+            "workflow_head": "4061c83",
+            "state": "succeeded",
+            "stratum_km2": 62.6101,
+            "components": 0
+          },
+          {
+            "unit": "B2",
+            "run": 37,
+            "github_run_id": 48014501992,
+            "workflow_head": "4061c83",
+            "state": "succeeded",
+            "stratum_km2": 28.4257,
+            "components": 0
+          },
+          {
+            "unit": "B3",
+            "run": 38,
+            "github_run_id": 48023764843,
+            "workflow_head": "4061c83",
+            "state": "succeeded",
+            "stratum_km2": 22.1059,
+            "components": 0
+          },
+          {
+            "unit": "B4",
+            "run": 45,
+            "github_run_id": 48079381779,
+            "workflow_head": "4061c83",
+            "state": "succeeded",
+            "stratum_km2": 4.9985,
+            "components": 0
+          },
+          {
+            "unit": "B5",
+            "run": 39,
+            "github_run_id": 48033862016,
+            "workflow_head": "4061c83",
+            "state": "succeeded",
+            "stratum_km2": 9.8797,
+            "components": 0
+          },
+          {
+            "unit": "B6",
+            "run": 40,
+            "github_run_id": 48045136736,
+            "workflow_head": "4061c83",
+            "state": "succeeded",
+            "stratum_km2": 8.6816,
+            "components": 0
+          },
+          {
+            "unit": "B7",
+            "run": 41,
+            "github_run_id": 48053991160,
+            "workflow_head": "4061c83",
+            "state": "succeeded",
+            "stratum_km2": 5.839,
+            "components": 0
+          },
+          {
+            "unit": "B8",
+            "run": 43,
+            "github_run_id": 48064393311,
+            "workflow_head": "4061c83",
+            "state": "succeeded",
+            "stratum_km2": 5.4577,
+            "components": 0
+          },
+          {
+            "unit": "B9",
+            "run": 42,
+            "github_run_id": 48056423537,
+            "workflow_head": "4061c83",
+            "state": "succeeded",
+            "stratum_km2": 5.4635,
+            "components": 0
+          }
+        ],
+        "window": "2026-06-20 to 2026-08-23",
+        "science_revision": "006d4cd1485cf80e509eaf8717c12e9c6390ac09",
+        "note": "Workflow head 4061c83 (PR #32 merge) differs from the FD-20-FD-22 head 38d35e56 only by the observability state machine (round 27, problem 8), which adds a summary key and touches no flagging gate; science pin 006d4cd and frozen v2.0 parameters are identical. Run #44 FAILED (checkpoint-upload timeout) and is not counted; B4 is counted once via #45."
+      }
+    },
+    "C2": {
+      "status": "PASS",
+      "evidence": {
+        "control": {
+          "label": "heldout-H1-H2-B-pooled",
+          "run_status": "COMPLETED_EXPLORATORY_RANKING",
+          "policy_version": "2.0",
+          "series_count": 60,
+          "persistent_pixels": 25,
+          "candidate_components": 0,
+          "valid_union_pixels": 145648,
+          "aoi_grid_pixels": 207544,
+          "flagged_fraction_of_valid_pixels": 0.0001716467098758651,
+          "flagged_area_km2": 0.16,
+          "valid_area_km2": 932.1472,
+          "components_per_km2": 0.0,
+          "denominator": "valid AOI pixels and km2 (pixel area supplied)",
+          "per_series": [
+            {
+              "series_id": "GOFF_PR_P05023_D048_F074_BW2000_SH",
+              "status": "EXPLORATORY_RANKING_ONLY",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 3624,
+              "aoi_grid_pixels": 3946
+            },
+            {
+              "series_id": "GOFF_PR_P05023_D048_F074_BW4000_SH",
+              "status": "INSUFFICIENT_TEMPORAL_SUPPORT",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 3344,
+              "aoi_grid_pixels": 3946
+            },
+            {
+              "series_id": "GOFF_PR_P05023_A098_F016_BW4000_SH",
+              "status": "EXPLORATORY_RANKING_ONLY",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 3894,
+              "aoi_grid_pixels": 3946
+            },
+            {
+              "series_id": "GOFF_PR_X05026_A098_F016_BW4000_SH",
+              "status": "INSUFFICIENT_TEMPORAL_SUPPORT",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 3127,
+              "aoi_grid_pixels": 3946
+            },
+            {
+              "series_id": "GOFF_PR_P05023_D149_F074_BW2000_SH",
+              "status": "EXPLORATORY_RANKING_ONLY",
+              "persistent_pixels": 5,
+              "candidate_components": 0,
+              "valid_union_pixels": 3578,
+              "aoi_grid_pixels": 3976
+            },
+            {
+              "series_id": "GOFF_PR_P05023_D149_F074_BW4000_SH",
+              "status": "INSUFFICIENT_TEMPORAL_SUPPORT",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 3333,
+              "aoi_grid_pixels": 3976
+            },
+            {
+              "series_id": "GOFF_PR_P05023_D048_F074_BW2000_SH",
+              "status": "EXPLORATORY_RANKING_ONLY",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 2545,
+              "aoi_grid_pixels": 3234
+            },
+            {
+              "series_id": "GOFF_PR_P05023_D048_F074_BW4000_SH",
+              "status": "INSUFFICIENT_TEMPORAL_SUPPORT",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 2200,
+              "aoi_grid_pixels": 3234
+            },
+            {
+              "series_id": "GOFF_PR_P05023_A098_F016_BW4000_SH",
+              "status": "EXPLORATORY_RANKING_ONLY",
+              "persistent_pixels": 7,
+              "candidate_components": 0,
+              "valid_union_pixels": 2748,
+              "aoi_grid_pixels": 3234
+            },
+            {
+              "series_id": "GOFF_PR_X05026_A098_F016_BW4000_SH",
+              "status": "INSUFFICIENT_TEMPORAL_SUPPORT",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 2318,
+              "aoi_grid_pixels": 3234
+            },
+            {
+              "series_id": "GOFF_PR_P05023_D048_F074_BW2000_SH",
+              "status": "EXPLORATORY_RANKING_ONLY",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 872,
+              "aoi_grid_pixels": 1075
+            },
+            {
+              "series_id": "GOFF_PR_P05023_D048_F074_BW4000_SH",
+              "status": "INSUFFICIENT_TEMPORAL_SUPPORT",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 810,
+              "aoi_grid_pixels": 1075
+            },
+            {
+              "series_id": "GOFF_PR_P05023_A098_F016_BW4000_SH",
+              "status": "EXPLORATORY_RANKING_ONLY",
+              "persistent_pixels": 4,
+              "candidate_components": 0,
+              "valid_union_pixels": 978,
+              "aoi_grid_pixels": 1075
+            },
+            {
+              "series_id": "GOFF_PR_X05026_A098_F016_BW4000_SH",
+              "status": "INSUFFICIENT_TEMPORAL_SUPPORT",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 895,
+              "aoi_grid_pixels": 1075
+            },
+            {
+              "series_id": "GOFF_PR_P05023_D048_F074_BW2000_SH",
+              "status": "EXPLORATORY_RANKING_ONLY",
+              "persistent_pixels": 2,
+              "candidate_components": 0,
+              "valid_union_pixels": 9685,
+              "aoi_grid_pixels": 11880
+            },
+            {
+              "series_id": "GOFF_PR_P05023_D048_F074_BW4000_SH",
+              "status": "INSUFFICIENT_TEMPORAL_SUPPORT",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 10019,
+              "aoi_grid_pixels": 11880
+            },
+            {
+              "series_id": "GOFF_PR_P05023_A098_F016_BW4000_SH",
+              "status": "EXPLORATORY_RANKING_ONLY",
+              "persistent_pixels": 6,
+              "candidate_components": 0,
+              "valid_union_pixels": 11111,
+              "aoi_grid_pixels": 11880
+            },
+            {
+              "series_id": "GOFF_PR_X05026_A098_F016_BW4000_SH",
+              "status": "INSUFFICIENT_TEMPORAL_SUPPORT",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 9723,
+              "aoi_grid_pixels": 11880
+            },
+            {
+              "series_id": "GOFF_PR_P05023_D149_F074_BW2000_SH",
+              "status": "EXPLORATORY_RANKING_ONLY",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 0,
+              "aoi_grid_pixels": 11917
+            },
+            {
+              "series_id": "GOFF_PR_P05023_D149_F074_BW4000_SH",
+              "status": "INSUFFICIENT_TEMPORAL_SUPPORT",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 0,
+              "aoi_grid_pixels": 11917
+            },
+            {
+              "series_id": "GOFF_PR_P05023_D048_F074_BW2000_SH",
+              "status": "EXPLORATORY_RANKING_ONLY",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 6070,
+              "aoi_grid_pixels": 6531
+            },
+            {
+              "series_id": "GOFF_PR_P05023_D048_F074_BW4000_SH",
+              "status": "INSUFFICIENT_TEMPORAL_SUPPORT",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 5121,
+              "aoi_grid_pixels": 6531
+            },
+            {
+              "series_id": "GOFF_PR_P05023_A098_F016_BW4000_SH",
+              "status": "EXPLORATORY_RANKING_ONLY",
+              "persistent_pixels": 1,
+              "candidate_components": 0,
+              "valid_union_pixels": 6227,
+              "aoi_grid_pixels": 6531
+            },
+            {
+              "series_id": "GOFF_PR_X05026_A098_F016_BW4000_SH",
+              "status": "INSUFFICIENT_TEMPORAL_SUPPORT",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 5133,
+              "aoi_grid_pixels": 6531
+            },
+            {
+              "series_id": "GOFF_PR_P05023_D149_F074_BW2000_SH",
+              "status": "EXPLORATORY_RANKING_ONLY",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 1769,
+              "aoi_grid_pixels": 6571
+            },
+            {
+              "series_id": "GOFF_PR_P05023_D149_F074_BW4000_SH",
+              "status": "INSUFFICIENT_TEMPORAL_SUPPORT",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 2272,
+              "aoi_grid_pixels": 6571
+            },
+            {
+              "series_id": "GOFF_PR_P05023_D048_F074_BW2000_SH",
+              "status": "EXPLORATORY_RANKING_ONLY",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 3777,
+              "aoi_grid_pixels": 4074
+            },
+            {
+              "series_id": "GOFF_PR_P05023_D048_F074_BW4000_SH",
+              "status": "INSUFFICIENT_TEMPORAL_SUPPORT",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 3407,
+              "aoi_grid_pixels": 4074
+            },
+            {
+              "series_id": "GOFF_PR_P05023_A098_F016_BW4000_SH",
+              "status": "EXPLORATORY_RANKING_ONLY",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 3878,
+              "aoi_grid_pixels": 4074
+            },
+            {
+              "series_id": "GOFF_PR_X05026_A098_F016_BW4000_SH",
+              "status": "INSUFFICIENT_TEMPORAL_SUPPORT",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 3237,
+              "aoi_grid_pixels": 4074
+            },
+            {
+              "series_id": "GOFF_PR_P05023_D149_F074_BW2000_SH",
+              "status": "EXPLORATORY_RANKING_ONLY",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 1627,
+              "aoi_grid_pixels": 4093
+            },
+            {
+              "series_id": "GOFF_PR_P05023_D149_F074_BW4000_SH",
+              "status": "INSUFFICIENT_TEMPORAL_SUPPORT",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 1823,
+              "aoi_grid_pixels": 4093
+            },
+            {
+              "series_id": "GOFF_PR_P05023_D048_F074_BW2000_SH",
+              "status": "EXPLORATORY_RANKING_ONLY",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 831,
+              "aoi_grid_pixels": 973
+            },
+            {
+              "series_id": "GOFF_PR_P05023_D048_F074_BW4000_SH",
+              "status": "INSUFFICIENT_TEMPORAL_SUPPORT",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 756,
+              "aoi_grid_pixels": 973
+            },
+            {
+              "series_id": "GOFF_PR_P05023_A098_F016_BW4000_SH",
+              "status": "EXPLORATORY_RANKING_ONLY",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 960,
+              "aoi_grid_pixels": 973
+            },
+            {
+              "series_id": "GOFF_PR_X05026_A098_F016_BW4000_SH",
+              "status": "INSUFFICIENT_TEMPORAL_SUPPORT",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 883,
+              "aoi_grid_pixels": 973
+            },
+            {
+              "series_id": "GOFF_PR_P05023_D149_F074_BW2000_SH",
+              "status": "EXPLORATORY_RANKING_ONLY",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 14,
+              "aoi_grid_pixels": 977
+            },
+            {
+              "series_id": "GOFF_PR_P05023_D149_F074_BW4000_SH",
+              "status": "INSUFFICIENT_TEMPORAL_SUPPORT",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 126,
+              "aoi_grid_pixels": 977
+            },
+            {
+              "series_id": "GOFF_PR_P05023_D048_F074_BW2000_SH",
+              "status": "EXPLORATORY_RANKING_ONLY",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 1626,
+              "aoi_grid_pixels": 1691
+            },
+            {
+              "series_id": "GOFF_PR_P05023_D048_F074_BW4000_SH",
+              "status": "INSUFFICIENT_TEMPORAL_SUPPORT",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 1532,
+              "aoi_grid_pixels": 1691
+            },
+            {
+              "series_id": "GOFF_PR_P05023_A098_F016_BW4000_SH",
+              "status": "EXPLORATORY_RANKING_ONLY",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 1646,
+              "aoi_grid_pixels": 1691
+            },
+            {
+              "series_id": "GOFF_PR_X05026_A098_F016_BW4000_SH",
+              "status": "INSUFFICIENT_TEMPORAL_SUPPORT",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 1469,
+              "aoi_grid_pixels": 1691
+            },
+            {
+              "series_id": "GOFF_PR_P05023_D048_F074_BW2000_SH",
+              "status": "EXPLORATORY_RANKING_ONLY",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 1362,
+              "aoi_grid_pixels": 1468
+            },
+            {
+              "series_id": "GOFF_PR_P05023_D048_F074_BW4000_SH",
+              "status": "INSUFFICIENT_TEMPORAL_SUPPORT",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 1349,
+              "aoi_grid_pixels": 1468
+            },
+            {
+              "series_id": "GOFF_PR_P05023_A098_F016_BW4000_SH",
+              "status": "EXPLORATORY_RANKING_ONLY",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 1341,
+              "aoi_grid_pixels": 1468
+            },
+            {
+              "series_id": "GOFF_PR_X05026_A098_F016_BW4000_SH",
+              "status": "INSUFFICIENT_TEMPORAL_SUPPORT",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 1195,
+              "aoi_grid_pixels": 1468
+            },
+            {
+              "series_id": "GOFF_PR_P05023_D048_F074_BW2000_SH",
+              "status": "EXPLORATORY_RANKING_ONLY",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 959,
+              "aoi_grid_pixels": 985
+            },
+            {
+              "series_id": "GOFF_PR_P05023_D048_F074_BW4000_SH",
+              "status": "INSUFFICIENT_TEMPORAL_SUPPORT",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 941,
+              "aoi_grid_pixels": 985
+            },
+            {
+              "series_id": "GOFF_PR_P05023_A098_F016_BW4000_SH",
+              "status": "EXPLORATORY_RANKING_ONLY",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 864,
+              "aoi_grid_pixels": 985
+            },
+            {
+              "series_id": "GOFF_PR_X05026_A098_F016_BW4000_SH",
+              "status": "INSUFFICIENT_TEMPORAL_SUPPORT",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 552,
+              "aoi_grid_pixels": 985
+            },
+            {
+              "series_id": "GOFF_PR_P05023_D149_F074_BW2000_SH",
+              "status": "EXPLORATORY_RANKING_ONLY",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 928,
+              "aoi_grid_pixels": 1002
+            },
+            {
+              "series_id": "GOFF_PR_P05023_D149_F074_BW4000_SH",
+              "status": "INSUFFICIENT_TEMPORAL_SUPPORT",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 864,
+              "aoi_grid_pixels": 1002
+            },
+            {
+              "series_id": "GOFF_PR_P05023_D048_F074_BW2000_SH",
+              "status": "EXPLORATORY_RANKING_ONLY",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 804,
+              "aoi_grid_pixels": 879
+            },
+            {
+              "series_id": "GOFF_PR_P05023_D048_F074_BW4000_SH",
+              "status": "INSUFFICIENT_TEMPORAL_SUPPORT",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 615,
+              "aoi_grid_pixels": 879
+            },
+            {
+              "series_id": "GOFF_PR_P05023_A098_F016_BW4000_SH",
+              "status": "EXPLORATORY_RANKING_ONLY",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 862,
+              "aoi_grid_pixels": 879
+            },
+            {
+              "series_id": "GOFF_PR_X05026_A098_F016_BW4000_SH",
+              "status": "INSUFFICIENT_TEMPORAL_SUPPORT",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 764,
+              "aoi_grid_pixels": 879
+            },
+            {
+              "series_id": "GOFF_PR_P05023_D048_F074_BW2000_SH",
+              "status": "EXPLORATORY_RANKING_ONLY",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 838,
+              "aoi_grid_pixels": 882
+            },
+            {
+              "series_id": "GOFF_PR_P05023_D048_F074_BW4000_SH",
+              "status": "INSUFFICIENT_TEMPORAL_SUPPORT",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 781,
+              "aoi_grid_pixels": 882
+            },
+            {
+              "series_id": "GOFF_PR_P05023_A098_F016_BW4000_SH",
+              "status": "EXPLORATORY_RANKING_ONLY",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 871,
+              "aoi_grid_pixels": 882
+            },
+            {
+              "series_id": "GOFF_PR_X05026_A098_F016_BW4000_SH",
+              "status": "INSUFFICIENT_TEMPORAL_SUPPORT",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 770,
+              "aoi_grid_pixels": 882
+            }
+          ]
+        },
+        "positive": {
+          "label": "positive-fd23",
+          "run_status": "COMPLETED_EXPLORATORY_RANKING",
+          "policy_version": "2.0",
+          "series_count": 6,
+          "persistent_pixels": 2755,
+          "candidate_components": 46,
+          "valid_union_pixels": 534454,
+          "aoi_grid_pixels": 896248,
+          "flagged_fraction_of_valid_pixels": 0.005154793490178762,
+          "flagged_area_km2": 17.632,
+          "valid_area_km2": 3420.5056,
+          "components_per_km2": 0.013448304250693231,
+          "denominator": "valid AOI pixels and km2 (pixel area supplied)",
+          "per_series": [
+            {
+              "series_id": "GOFF_PR_P05023_D048_F074_BW2000_SH",
+              "status": "EXPLORATORY_RANKING_ONLY",
+              "persistent_pixels": 959,
+              "candidate_components": 13,
+              "valid_union_pixels": 121218,
+              "aoi_grid_pixels": 149164
+            },
+            {
+              "series_id": "GOFF_PR_P05023_D048_F074_BW4000_SH",
+              "status": "INSUFFICIENT_TEMPORAL_SUPPORT",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 121628,
+              "aoi_grid_pixels": 149164
+            },
+            {
+              "series_id": "GOFF_PR_P05023_A098_F016_BW4000_SH",
+              "status": "EXPLORATORY_RANKING_ONLY",
+              "persistent_pixels": 1787,
+              "candidate_components": 33,
+              "valid_union_pixels": 140196,
+              "aoi_grid_pixels": 149164
+            },
+            {
+              "series_id": "GOFF_PR_X05026_A098_F016_BW4000_SH",
+              "status": "INSUFFICIENT_TEMPORAL_SUPPORT",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 124185,
+              "aoi_grid_pixels": 149164
+            },
+            {
+              "series_id": "GOFF_PR_P05023_D149_F074_BW2000_SH",
+              "status": "EXPLORATORY_RANKING_ONLY",
+              "persistent_pixels": 9,
+              "candidate_components": 0,
+              "valid_union_pixels": 12787,
+              "aoi_grid_pixels": 149796
+            },
+            {
+              "series_id": "GOFF_PR_P05023_D149_F074_BW4000_SH",
+              "status": "INSUFFICIENT_TEMPORAL_SUPPORT",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 14440,
+              "aoi_grid_pixels": 149796
+            }
+          ]
+        },
+        "note": null
+      }
+    },
+    "C3": {
+      "status": "PASS",
+      "evidence": {
+        "target_components": 0,
+        "control_components": 0
+      }
+    },
+    "C4": {
+      "status": "PASS",
+      "evidence": {
+        "positive_job": {
+          "label": "Langtang FD-23 positive control",
+          "job_id": "39b50003-6861-484c-81ab-1ff8dfd739ca",
+          "state": "succeeded",
+          "stage": "completed",
+          "github_run_id": 47095445346
+        },
+        "positive_components": 46
+      }
+    },
+    "C5": {
+      "status": "PASS",
+      "evidence": {
+        "product_count": 22,
+        "detect_floor_mm_day": {
+          "n": 11,
+          "missing": 11,
+          "min": 8.09,
+          "median": 20.04,
+          "max": 106.45,
+          "mean": 40.483636363636364,
+          "values": [
+            20.19,
+            19.09,
+            97.77,
+            80.26,
+            16.8,
+            106.45,
+            55.01,
+            13.07,
+            20.04,
+            8.55,
+            8.09
+          ]
+        },
+        "range_mad_sigma_mm": {
+          "n": 11,
+          "median": 80.77,
+          "min": 52.26,
+          "max": 425.8
+        },
+        "azimuth_mad_sigma_mm": {
+          "n": 11,
+          "median": 401.27,
+          "min": 84.44,
+          "max": 584.43
+        },
+        "span_days": [
+          12.0,
+          24.0
+        ],
+        "valid_pixels_total": 976294
+      }
+    },
+    "C6": {
+      "status": "PASS",
+      "evidence": {
+        "control_run": "heldout-B4 run #44 (48074919254)",
+        "repeat_run": "heldout-B4 run #45 (48079381779)",
+        "masks": {
+          "GOFF_PR_P05023_A098_F016_BW4000_SH": "c15401db984be4a59f54a04228afcff331d0cb6614025e32a1b9ecfc6637402b",
+          "GOFF_PR_P05023_D048_F074_BW2000_SH": "be3435740be721b35312a73a28e0df2ec0d8f716d7b1b20d1aaa1b3fbff84f49",
+          "GOFF_PR_P05023_D048_F074_BW4000_SH": "26bf22fa0f73f8cc5cd28f9ad225a14732a07d4f9970beed1069c93388d97b03",
+          "GOFF_PR_P05023_D149_F074_BW2000_SH": "6df7a2596d9790bcf51959b9d735870405e8db5de0da780fa0a682d2792f3096",
+          "GOFF_PR_P05023_D149_F074_BW4000_SH": "9092436f967e11b103dbf7dd2e9554e400101d2476708518f21ad667dce20db2",
+          "GOFF_PR_X05026_A098_F016_BW4000_SH": "c06f0c3aa1fef3ab22f4fa0720dc5ce7a8e11091284ec8a4a9d84cff2485e2bd"
+        },
+        "masks_identical": true,
+        "candidates_geojson_sha256": "800a04d918171e88011f72c93743a8551f90145a9fba2ff3ecde621fb36916d5",
+        "candidates_geojson_sha_identical": true,
+        "candidates_csv_sha256": "1f09687b7e061f6b19923b18247ae27fff510b2d9fbaffbe07de208fd1456208",
+        "candidates_csv_sha_identical": true,
+        "scope": "Repeat pair for held-out unit B4 only (run #44 vs #45); the other 11 held-out units have no repeat run.",
+        "control": "heldout-B4",
+        "note": "Run #44 FAILED overall on a checkpoint-upload timeout, AFTER its screen completed: all six persistent_candidate_mask.tif files and the candidates.geojson/csv outputs are byte-identical to run #45's (full SHA-256 digests in masks / candidates_*_sha256). The C6 comparison is therefore a screen-stage reproducibility pair, not a clean full-workflow repeat; the failure mode is disclosed, not hidden."
+      }
+    },
+    "C7": {
+      "status": "PASS",
+      "evidence": "Policy v2.0 matches a fresh read of run_aoi_wide_screen and build_aoi_spatial_candidate_report on 006d4cd1485cf80e509eaf8717c12e9c6390ac09; enforced by test_flagging_policy_matches_code."
+    }
+  },
+  "threshold_sensitivity": {
+    "status": "MEASURED",
+    "sets": [
+      {
+        "label": "heldout-control",
+        "candidate_components": 0,
+        "persistent_pixels": 25,
+        "flagged_fraction_of_valid_pixels": 0.0001716467098758651,
+        "components_per_km2": null
+      },
+      {
+        "label": "positive-fd23",
+        "candidate_components": 46,
+        "persistent_pixels": 2755,
+        "flagged_fraction_of_valid_pixels": 0.005154793490178762,
+        "components_per_km2": null
+      }
+    ]
+  },
+  "rerun_requirements": [
+    "Control run: one Find Displacements Stage 1 job per approved control polygon, same dates (2026-06-20 to 2026-08-23), same product types, same pinned science revision, policy v2.0 parameters. Retain screen-summary.json and persistent_candidate_mask.tif per control, with run status.",
+    "Positive-control re-run: the Langtang job configuration (AOI POLYGON((85.389754 28.359011, 85.20436 28.188479, 85.402114 28.081909, 85.731704 28.189689, 85.690505 28.296152, 85.389754 28.359011)), 2026-06-20 to 2026-08-23) under policy v2.0 on 006d4cd, with its screen mask stored in Supabase alongside the job (the historical job's mask is not in the database).",
+    "Reproducibility pair (C6): a second run of the control on the same inputs, code revision and parameters, with a mask comparison (identical mask SHA-256).",
+    "Pixel area (m2) of the mask raster grid, so flagged density can be reported per km2 as well as per valid pixel.",
+    "Owner-approved C3 target (criterion C3) recorded BEFORE the calibration run, not after seeing its results."
+  ],
+  "calibration_scope": "OUT_OF_SAMPLE_FALSE_POSITIVE_SIDE",
+  "scope_note": "CALIBRATED here is the C1-C7 verdict on the held-out H1/H2/B set for the FALSE-POSITIVE side only: the 12-px floor holds (0 flags) on 196.0511 km2 of steep bedrock / glacier margin that was never used to set any threshold, so the in-sample circle of the FD-20-FD-22 set is broken for C2/C3. The zero is gate-produced, not signal-free: 25 persistent pixels sit below the 12-px gate across the pooled set (H1 5, H2-0 7, H2-2 4, B1 8, B2 1), as control-01's 11 did under v2.0. This says NOTHING about detection capability: stable-ground zero-flags are never proof of detection (Part 15 rule 8); detection is bounded separately by the injection matrix (B5). C6 rests on the B4 repeat pair (#44 screen vs #45) only; the other 11 units have no repeat run.",
+  "heldout_set": {
+    "units": [
+      {
+        "unit": "H1",
+        "run": 33,
+        "github_run_id": 47987545772,
+        "workflow_head": "4061c83",
+        "stratum_km2": 21.1734,
+        "candidate_components": 0,
+        "persistent_pixels": 5,
+        "series_count": 6,
+        "valid_union_pixels": 20900,
+        "valid_area_km2": 133.76,
+        "source": "round27-build/heldout-h1-run33-results.md"
+      },
+      {
+        "unit": "H2-0",
+        "run": 34,
+        "github_run_id": 47990361995,
+        "workflow_head": "4061c83",
+        "stratum_km2": 15.1048,
+        "candidate_components": 0,
+        "persistent_pixels": 7,
+        "series_count": 4,
+        "valid_union_pixels": 9811,
+        "valid_area_km2": 62.7904,
+        "source": "round27-build/heldout-h2-run34-results.md"
+      },
+      {
+        "unit": "H2-2",
+        "run": 35,
+        "github_run_id": 47997735505,
+        "workflow_head": "4061c83",
+        "stratum_km2": 6.3112,
+        "candidate_components": 0,
+        "persistent_pixels": 4,
+        "series_count": 4,
+        "valid_union_pixels": 3555,
+        "valid_area_km2": 22.752,
+        "source": "round27-build/heldout-h2b-run35-results.md"
+      },
+      {
+        "unit": "B1",
+        "run": 36,
+        "github_run_id": 48010514846,
+        "workflow_head": "4061c83",
+        "stratum_km2": 62.6101,
+        "candidate_components": 0,
+        "persistent_pixels": 8,
+        "series_count": 6,
+        "valid_union_pixels": 40538,
+        "valid_area_km2": 259.4432,
+        "source": "round27-build/heldout-b1-run36-results.md"
+      },
+      {
+        "unit": "B2",
+        "run": 37,
+        "github_run_id": 48014501992,
+        "workflow_head": "4061c83",
+        "stratum_km2": 28.4257,
+        "candidate_components": 0,
+        "persistent_pixels": 1,
+        "series_count": 6,
+        "valid_union_pixels": 26592,
+        "valid_area_km2": 170.1888,
+        "source": "round27-build/heldout-b2-run37-results.md"
+      },
+      {
+        "unit": "B3",
+        "run": 38,
+        "github_run_id": 48023764843,
+        "workflow_head": "4061c83",
+        "stratum_km2": 22.1059,
+        "candidate_components": 0,
+        "persistent_pixels": 0,
+        "series_count": 6,
+        "valid_union_pixels": 17749,
+        "valid_area_km2": 113.5936,
+        "source": "round27-build/heldout-b3-run38-results.md"
+      },
+      {
+        "unit": "B4",
+        "run": 45,
+        "github_run_id": 48079381779,
+        "workflow_head": "4061c83",
+        "stratum_km2": 4.9985,
+        "candidate_components": 0,
+        "persistent_pixels": 0,
+        "series_count": 6,
+        "valid_union_pixels": 3570,
+        "valid_area_km2": 22.848,
+        "source": "round27-build/heldout-b4-run45-results.md"
+      },
+      {
+        "unit": "B5",
+        "run": 39,
+        "github_run_id": 48033862016,
+        "workflow_head": "4061c83",
+        "stratum_km2": 9.8797,
+        "candidate_components": 0,
+        "persistent_pixels": 0,
+        "series_count": 4,
+        "valid_union_pixels": 6273,
+        "valid_area_km2": 40.1472,
+        "source": "round27-build/heldout-b5-run39-results.md"
+      },
+      {
+        "unit": "B6",
+        "run": 40,
+        "github_run_id": 48045136736,
+        "workflow_head": "4061c83",
+        "stratum_km2": 8.6816,
+        "candidate_components": 0,
+        "persistent_pixels": 0,
+        "series_count": 4,
+        "valid_union_pixels": 5247,
+        "valid_area_km2": 33.5808,
+        "source": "round27-build/heldout-b6-run40-results.md"
+      },
+      {
+        "unit": "B7",
+        "run": 41,
+        "github_run_id": 48053991160,
+        "workflow_head": "4061c83",
+        "stratum_km2": 5.839,
+        "candidate_components": 0,
+        "persistent_pixels": 0,
+        "series_count": 6,
+        "valid_union_pixels": 5108,
+        "valid_area_km2": 32.6912,
+        "source": "round27-build/heldout-b7-run41-results.md"
+      },
+      {
+        "unit": "B8",
+        "run": 43,
+        "github_run_id": 48064393311,
+        "workflow_head": "4061c83",
+        "stratum_km2": 5.4577,
+        "candidate_components": 0,
+        "persistent_pixels": 0,
+        "series_count": 4,
+        "valid_union_pixels": 3045,
+        "valid_area_km2": 19.488,
+        "source": "round27-build/heldout-b8-run43-results.md"
+      },
+      {
+        "unit": "B9",
+        "run": 42,
+        "github_run_id": 48056423537,
+        "workflow_head": "4061c83",
+        "stratum_km2": 5.4635,
+        "candidate_components": 0,
+        "persistent_pixels": 0,
+        "series_count": 4,
+        "valid_union_pixels": 3260,
+        "valid_area_km2": 20.864,
+        "source": "round27-build/heldout-b9-run42-results.md"
+      }
+    ],
+    "excluded_h3": {
+      "label": "H3",
+      "run": 29,
+      "dir": "heldout-h3-run29",
+      "stratum_km2": 5.63,
+      "components": 1,
+      "reason": "Gentle glacier ice, not stable ground; the single A098 flag (25 px, 2 of 4 pairs, coherence 0.9764) is most likely real glacier motion. It FAILs the pre-registered quiet-ice falsifier (0.178/km2 > 0.05) and must be neither a stable-ground zero nor a false positive."
+    },
+    "failed_run_44": {
+      "run": 44,
+      "github_run_id": 48074919254,
+      "place": "heldout-B4",
+      "failure": "checkpoint-upload timeout; screen completed",
+      "counted": false,
+      "used_as": "C6 repeat pair for B4 only"
+    },
+    "pooled_stratum_km2": 196.0511,
+    "pooled_components": 0,
+    "pooled_components_per_km2_stratum": 0,
+    "zero_flag_upper_bound_per_km2_rule_of_three": 0.0153,
+    "preregistered_falsifier_per_km2": 0.05,
+    "falsifier_verdict": "PASS (0.0153 < 0.05)",
+    "per_unit_target": "0 components per unit (same owner-approved target as C3, applied as a check)",
+    "per_unit_verdict": "PASS on all 12 units",
+    "heldout_control_floors_mm_day": {
+      "n_pairs": 116,
+      "min": 4.03,
+      "median": 23.189999999999998,
+      "max": 286.74,
+      "note": "Per-pair reader_detect_floor_mm_day collected from the 12 held-out screen summaries. The same GOFF products recur across units (one window), so n counts unit x pair combinations, not distinct products."
+    }
+  },
+  "provenance": {
+    "recomputed": "2026-12-10",
+    "method": "calibrate_flagging.py (new C6 parameter) via the module, not hand-edited",
+    "code_branch": "roadmap/calibration-c6-heldout",
+    "code_base": "main c9f5862f301399a00815b2fd4d8d4c0f34775c05",
+    "positive_control": "FD-23 (47095445346), 46 components, 2755 persistent pixels",
+    "c3_target": "0 components, owner-approved 2026-12-02 before the runs; held-out set additionally pre-registered a 0.05/km2 falsifier"
+  }
+}

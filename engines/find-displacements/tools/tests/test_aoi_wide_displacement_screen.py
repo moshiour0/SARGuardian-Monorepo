@@ -508,6 +508,99 @@ def test_calibration_report_marks_uncalibrated_without_control() -> None:
     )["calibrated"] is False
 
 
+def _valid_mask_comparison() -> dict:
+    """Synthetic but well-formed C6 evidence (64-hex digests)."""
+    return {
+        "control_run": "FD-20 (47043789754)",
+        "repeat_run": "FD-22 (47047299369)",
+        "masks": {
+            "GOFF_PR_P05023_A098_F016_BW4000_SH": "f4d4a86f0b32a7d44e17a612c46849169002650351d4c9c1d4939eb7922deabc",
+            "GOFF_PR_P05023_D048_F074_BW2000_SH": "0e91b169cf5a392d95971670332fb500aa775711086686aa960d24c1a99a097f",
+        },
+        "masks_identical": True,
+        "candidates_geojson_sha256": "800a04d918171e88011f72c93743a8551f90145a9fba2ff3ecde621fb36916d5",
+        "candidates_geojson_sha_identical": True,
+        "candidates_csv_sha256": "1f09687b7e061f6b19923b18247ae27fff510b2d9fbaffbe07de208fd1456208",
+        "candidates_csv_sha_identical": True,
+    }
+
+
+def _report_with_c6(mask_comparison) -> dict:
+    """A report whose C1-C5 and C7 all pass, differing only in C6."""
+    from calibration.calibrate_flagging import calibration_report, control_metrics
+
+    positive = control_metrics(_real_shaped_positive_summary(), label="positive")
+    control = {"candidate_components": 0, "run_status": "COMPLETED_EXPLORATORY_RANKING"}
+    return calibration_report(
+        policy_version="2.0", science_revision="006d4cd",
+        control=control, positive=positive,
+        positive_floors={"detect_floor_mm_day": {"n": 1}},
+        sensitivity=None, target_components=0,
+        control_job={"job_id": "control"}, positive_job={"job_id": "positive"},
+        mask_comparison=mask_comparison,
+    )
+
+
+def test_c6_pass_with_valid_sha_evidence() -> None:
+    """C6 passes when valid SHA evidence records identical masks."""
+    report = _report_with_c6(_valid_mask_comparison())
+    assert report["criteria"]["C6"]["status"] == "PASS"
+    assert report["criteria"]["C6"]["evidence"]["masks_identical"] is True
+
+
+def test_c6_calibrated_when_all_criteria_pass_with_evidence() -> None:
+    """With C6 evidenced, an otherwise-passing report reads CALIBRATED."""
+    report = _report_with_c6(_valid_mask_comparison())
+    assert report["calibration_status"] == "CALIBRATED"
+    assert all(item["status"] == "PASS" for item in report["criteria"].values())
+
+
+def test_c6_not_run_without_evidence() -> None:
+    """Without mask evidence C6 stays NOT_RUN and the verdict stays NOT_CALIBRATED.
+
+    This is the pre-existing behaviour: the function can never return
+    CALIBRATED on the other criteria alone.
+    """
+    report = _report_with_c6(None)
+    assert report["criteria"]["C6"]["status"] == "NOT_RUN"
+    assert report["criteria"]["C6"]["evidence"] is None
+    assert report["calibration_status"] == "NOT_CALIBRATED"
+
+
+def test_c6_fail_when_masks_differ() -> None:
+    """A recorded mask mismatch is a measured FAIL, not an unmeasured criterion."""
+    evidence = _valid_mask_comparison()
+    evidence["masks_identical"] = False
+    report = _report_with_c6(evidence)
+    assert report["criteria"]["C6"]["status"] == "FAIL"
+    assert report["calibration_status"] == "NOT_CALIBRATED"
+
+
+def test_c6_fail_when_candidates_not_reproduced() -> None:
+    """Identical masks with unreproduced candidate outputs do not pass C6."""
+    evidence = _valid_mask_comparison()
+    evidence["candidates_csv_sha_identical"] = False
+    report = _report_with_c6(evidence)
+    assert report["criteria"]["C6"]["status"] == "FAIL"
+    assert report["calibration_status"] == "NOT_CALIBRATED"
+
+
+def test_c6_fail_on_malformed_evidence() -> None:
+    """Malformed SHA evidence fails C6 with the reason stated, never passes."""
+    bad_hex = _valid_mask_comparison()
+    bad_hex["masks"] = {"GOFF_PR_P05023_A098_F016_BW4000_SH": "not-a-sha256"}
+    report = _report_with_c6(bad_hex)
+    assert report["criteria"]["C6"]["status"] == "FAIL"
+    assert "malformed" in report["criteria"]["C6"]["evidence"]["reason"]
+    assert report["calibration_status"] == "NOT_CALIBRATED"
+
+    empty = _valid_mask_comparison()
+    empty["masks"] = {}
+    report = _report_with_c6(empty)
+    assert report["criteria"]["C6"]["status"] == "FAIL"
+    assert report["calibration_status"] == "NOT_CALIBRATED"
+
+
 def _real_shaped_positive_summary() -> dict:
     """A screen summary shaped like real run output (run #16).
 
