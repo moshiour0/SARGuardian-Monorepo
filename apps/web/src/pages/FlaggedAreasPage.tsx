@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { importLibrary } from '@googlemaps/js-api-loader';
 import { configureGoogleMaps } from '../googleMapsLoader';
-import rawData from '../data/langtangRun46733755242FlaggedAreas.json';
+import rawData from '../data/langtangRun47095445346FlaggedAreas.json';
 import {
   DEFAULT_FLAGGING_RULE,
   FLAGGING_RULES,
@@ -338,7 +338,7 @@ export function FlaggedAreasPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   // Which flagging rule the page shows. Both rules read the same run #23
   // data; the rule only filters by pixel count. The default is the
-  // calibrated 12-pixel rule (DEFAULT_FLAGGING_RULE, one line to flip).
+  // 12-pixel rule, uncalibrated — exploratory (DEFAULT_FLAGGING_RULE, one line to flip).
   const [flaggingRule, setFlaggingRule] = useState<FlaggingRule>(DEFAULT_FLAGGING_RULE);
   const visible = useMemo(() => visiblePolygons(data.polygons, flaggingRule), [flaggingRule]);
   const counts = useMemo(
@@ -850,7 +850,7 @@ export function FlaggedAreasPage() {
         <div className="flagged-honesty" role="note">
           <strong>Read this first — exploratory result, not a confirmed finding.</strong>{' '}
           {flaggingRule === '12px'
-            ? `The 12-pixel rule is calibrated — the calibration re-runs flagged nothing on stable ground — but these ${shownCounts.total} areas are still review candidates, not confirmed displacement, and movement is not confirmed for this run.`
+            ? `The 12-pixel rule is not formally calibrated — the v2.0 control re-runs flagged nothing on stable ground, but the formal calibration recomputation has not been run and the controls were used for tuning, so the policy stays uncalibrated — but these ${shownCounts.total} areas are still review candidates, not confirmed displacement, and movement is not confirmed for this run.`
             : `The 10-pixel rule is not calibrated — it flagged one 11-pixel patch on stable ground in the calibration runs. These ${shownCounts.total} areas are review candidates, not confirmed displacement, and movement is not confirmed for this run.`}{' '}
           GUNW velocity is withheld for every area. The published detachment point (Wang et al. 2026) is not covered
           — the nearest flagged edge is 1.42 km away.
@@ -1047,7 +1047,7 @@ export function FlaggedAreasPage() {
                   relative to the rest of the area, over the pairs used. It is a review candidate, not confirmed
                   displacement —{' '}
                   {flaggingRule === '12px'
-                    ? 'the 12-pixel rule is calibrated, but movement is not confirmed for this run.'
+                    ? 'the 12-pixel rule is uncalibrated (exploratory), and movement is not confirmed for this run.'
                     : 'the 10-pixel rule is uncalibrated and movement is not confirmed for this run.'}
                 </p>
                 {selectedHomeSeries && (
@@ -1177,7 +1177,7 @@ export function FlaggedAreasPage() {
           </p>
           <p>
             <strong>The flagging rule</strong> decides which areas count as flagged, by size: 12 pixels minimum is
-            the calibrated rule — the calibration re-runs flagged nothing on stable ground — and this run was flagged
+            the uncalibrated (exploratory) rule — the v2.0 control re-runs flagged nothing on stable ground, but the formal calibration recomputation has not been run and the controls were used for tuning, so the policy stays uncalibrated — and this run was flagged
             under it. 10 pixels is the exploratory rule, which flagged one 11-pixel patch on stable ground in the
             calibration runs. Switching the rule switches the map, the list, and every measurement on this page to the
             same rule; the underlying run does not change. On this run both rules show the same 46 areas: no areas
@@ -1195,7 +1195,7 @@ export function FlaggedAreasPage() {
           <p>
             Data: run #23 (<a href={RUN_URL}>GitHub Actions run 47095445346</a>), job{' '}
             <code>{provenance.job_id}</code>, {formatWindow(provenance.window.start_date, provenance.window.end_date)}
-            , science {provenance.science_revision_short}, flagging policy v2.0 (calibrated). Copied from
+            , science {provenance.science_revision_short}, flagging policy v2.0 (uncalibrated — exploratory). Copied from
             the run&rsquo;s result files ({provenance.derived_from.join(', ')}); artifact SHA-256{' '}
             <code>{provenance.artifact_sha256.slice(0, 16)}…</code>
           </p>
@@ -1203,7 +1203,7 @@ export function FlaggedAreasPage() {
             This page is a real-data view of that run, not a validated dashboard result — the dashboard criteria D-1 to
             D-6 are not all met (the mask is not stored with the job record). A processing PASS confirms structural and
             provenance checks, not independent geophysical accuracy. The rule switch shows the same run under the
-            12-pixel (calibrated, policy v2.0) or 10-pixel (exploratory, policy v1.0) minimum; it does not re-run
+            12-pixel (uncalibrated — exploratory, policy v2.0) or 10-pixel (exploratory, policy v1.0) minimum; it does not re-run
             anything.
           </p>
         </footer>

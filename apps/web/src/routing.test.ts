@@ -40,7 +40,7 @@ describe('client-side route recognition', () => {
   it('recognizes the flagged-areas map as its own public page route', () => {
     expect(FLAGGED_AREAS_PATH).toBe('/flagged-areas');
     expect(isFlaggedAreasRoute('/flagged-areas')).toBe(true);
-    expect(isFlaggedAreasRoute('/flagged-areas?run=46733755242')).toBe(true);
+    expect(isFlaggedAreasRoute('/flagged-areas?run=47095445346')).toBe(true);
     expect(isFlaggedAreasRoute('/')).toBe(false);
     expect(isFlaggedAreasRoute('/landslide')).toBe(false);
     expect(isLandslideRoute('/flagged-areas')).toBe(false);

@@ -7,7 +7,7 @@
  * instead of silently showing invented numbers.
  */
 import { describe, expect, it } from 'vitest';
-import rawData from '../data/langtangRun46733755242FlaggedAreas.json';
+import rawData from '../data/langtangRun47095445346FlaggedAreas.json';
 import type { FlaggedAreasFile } from './flaggedAreaMath';
 
 const data = rawData as unknown as FlaggedAreasFile;
@@ -20,7 +20,9 @@ describe('run #23 flagged-areas data file', () => {
     expect(data.provenance.science_revision).toBe('006d4cd1485cf80e509eaf8717c12e9c6390ac09');
     expect(data.provenance.science_revision_short).toBe('006d4cd');
     expect(data.provenance.flagging_policy_version).toBe('2.0');
-    expect(data.provenance.flagging_policy_status).toBe('CALIBRATED');
+    expect(data.provenance.flagging_policy_status).toBe('NOT_CALIBRATED');
+    expect(data.provenance.flagging_policy_status_note).toContain('NOT_CALIBRATED');
+    expect(data.provenance.previous_filename).toContain('46733755242');
     expect(data.provenance.stage2_status).toBe('COMPLETED');
     expect(data.provenance.window).toEqual({ start_date: '2026-06-20', end_date: '2026-08-20' });
     expect(data.provenance.artifact_sha256).toBe(

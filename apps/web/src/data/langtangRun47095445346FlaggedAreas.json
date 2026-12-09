@@ -6,7 +6,9 @@
   "science_revision": "006d4cd1485cf80e509eaf8717c12e9c6390ac09",
   "science_revision_short": "006d4cd",
   "flagging_policy_version": "2.0",
-  "flagging_policy_status": "CALIBRATED",
+  "flagging_policy_status": "NOT_CALIBRATED",
+  "flagging_policy_status_note": "Calibration report v2.0 verdict NOT_CALIBRATED (policy v2.0 status UNCALIBRATED_EXPLORATORY): the v2.0 control re-runs FD-20-FD-22 flagged 0 components on 5.576 km2 of stable ground, but the formal recomputation with calibrate_flagging.py has not been run and recorded, and the control set was used for tuning (in-sample).",
+  "previous_filename": "langtangRun46733755242FlaggedAreas.json (carried FD-16 run id 46733755242; renamed - the data is the FD-23 acceptance re-run over stored FD-23 inputs, run 47095445346)",
   "stage2_status": "COMPLETED",
   "screen_status": "COMPLETED_EXPLORATORY_RANKING",
   "window": {
