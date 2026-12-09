@@ -1,6 +1,10 @@
 from pathlib import Path
 
-from tools.aggregate_aoi_run import assess_maturity_consistency, matching_product_stats_rows
+from tools.aggregate_aoi_run import (
+    assess_maturity_consistency,
+    candidate_list_order_label,
+    matching_product_stats_rows,
+)
 
 
 def test_matching_catalog_and_reader_maturity_is_passable():
@@ -89,3 +93,93 @@ def test_find_displacements_screen_is_target_free_and_family_separated():
     assert "GUNW LOS time-series output is calculated separately; no cross-family fusion is performed." in screen
     assert "TARGET_LATITUDE" not in screen
     assert "TARGET_LONGITUDE" not in screen
+
+
+def _screen_with_series(counts):
+    return {
+        "schema_version": "sarguardian-find-displacements-aoi-screen/1.0",
+        "status": "COMPLETED_EXPLORATORY_RANKING",
+        "series": [
+            {"series_id": series_id, "candidate_components": count}
+            for series_id, count in counts
+        ],
+    }
+
+
+def test_candidate_list_order_labels_fd23_series_blocks() -> None:
+    # FD-23 screen summary (run 47095445346): D048 BW2000 has 13 components,
+    # A098 BW4000 has 33; the D048 BW4000 / X05026 / D149 series have 0.
+    label = candidate_list_order_label(
+        _screen_with_series(
+            [
+                ("GOFF_PR_P05023_D048_F074_BW2000_SH", 13),
+                ("GOFF_PR_P05023_D048_F074_BW4000_SH", 0),
+                ("GOFF_PR_P05023_A098_F016_BW4000_SH", 33),
+                ("GOFF_PR_X05026_A098_F016_BW4000_SH", 0),
+                ("GOFF_PR_P05023_D149_F074_BW2000_SH", 0),
+                ("GOFF_PR_P05023_D149_F074_BW4000_SH", 0),
+            ]
+        )
+    )
+    assert label["rule"] == (
+        "Stage 1 component-size order within each series block (largest first)"
+    )
+    assert label["series_blocks"] == [
+        "GOFF_PR_P05023_D048_F074_BW2000_SH",
+        "GOFF_PR_P05023_A098_F016_BW4000_SH",
+    ]
+    assert label["is_priority_order"] is False
+    assert label["velocities_play_no_part_in_order"] is True
+    assert label["note"] == (
+        "Candidates are listed in Stage 1 component-size order within each "
+        "series block (largest first; D048 block, then A098 block). This order "
+        "is NOT a priority order. Velocities are shown per candidate but play "
+        "no part in the order."
+    )
+
+
+def test_candidate_list_order_adds_d149_block_for_fd24_fd27() -> None:
+    label = candidate_list_order_label(
+        _screen_with_series(
+            [
+                ("GOFF_PR_P05023_D048_F074_BW2000_SH", 5),
+                ("GOFF_PR_P05023_A098_F016_BW4000_SH", 2),
+                ("GOFF_PR_P05023_D149_F074_BW2000_SH", 6),
+            ]
+        )
+    )
+    assert label["series_blocks"] == [
+        "GOFF_PR_P05023_D048_F074_BW2000_SH",
+        "GOFF_PR_P05023_A098_F016_BW4000_SH",
+        "GOFF_PR_P05023_D149_F074_BW2000_SH",
+    ]
+    assert "D149 block" in label["note"]
+    assert "D048 block, then A098 block, then D149 block" in label["note"]
+
+
+def test_candidate_list_order_survives_a_failed_or_empty_screen() -> None:
+    for screen in ({}, {"status": "SCREEN_FAILED"}, {"series": []}, None):
+        label = candidate_list_order_label(screen)
+        assert label["series_blocks"] == []
+        assert label["is_priority_order"] is False
+        assert label["note"] == (
+            "Candidates are listed in Stage 1 component-size order within each "
+            "series block (largest first). This order is NOT a priority order. "
+            "Velocities are shown per candidate but play no part in the order."
+        )
+
+
+def test_run_summary_carries_candidate_list_order_and_html_states_it() -> None:
+    source = (Path(__file__).resolve().parents[1] / "aggregate_aoi_run.py").read_text(
+        encoding="utf-8"
+    )
+    assert '"candidate_list_order":candidate_list_order_label(aoi_wide_screen)' in source
+    assert "def candidate_list_order_label(" in source
+    # The run dashboard HTML states the same rule as a processing caveat.
+    assert "Candidate list order: Stage 1 component-size order within each series block" in source
+    assert "not a priority order; velocities play no part in the order." in source
+    # The label is a label only: no ranking, score, sort control or Top-N
+    # is introduced anywhere in the aggregate.
+    assert "candidate_list_order_label" in source
+    assert "priority_score" not in source
+    assert "Top-5" not in source

@@ -180,6 +180,20 @@ export type FlaggedAreasFile = {
       validation: string;
     };
   };
+  /**
+   * How the candidate list in this file is ordered. The list is Stage 1
+   * component-size order within each series block (largest first) — it is
+   * NOT a priority order, and the velocities shown per candidate play no
+   * part in the order. There is no ranking in this file: no rank, score,
+   * priority, or "Top N" field exists on any polygon.
+   */
+  candidate_list_order: {
+    rule: string;
+    series_blocks: string[];
+    is_priority_order: boolean;
+    velocities_play_no_part_in_order: boolean;
+    note: string;
+  };
   aoi_wkt: string;
   polygons: FlaggedPolygonRecord[];
 };

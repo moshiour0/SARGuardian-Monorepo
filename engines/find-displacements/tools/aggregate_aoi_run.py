@@ -41,6 +41,74 @@ def json_safe(value: Any) -> Any:
         return value if math.isfinite(value) else None
     return str(value)
 
+CANDIDATE_LIST_ORDER_RULE = (
+    "Stage 1 component-size order within each series block (largest first)"
+)
+
+
+def _series_block_short_label(series_id: Any) -> str:
+    """Short label for a series block, e.g. GOFF_PR_P05023_D048_F074_BW2000_SH -> "D048 block".
+
+    Falls back to the full series id when it does not parse.
+    """
+    parts = str(series_id or "").split("_")
+    if len(parts) >= 4 and parts[3]:
+        return parts[3] + " block"
+    return str(series_id) + " block"
+
+
+def candidate_list_order_label(aoi_wide_screen: Any) -> dict[str, Any]:
+    """Label the candidate-list order for a run summary (roadmap ranking workstream).
+
+    The list the system shows is the Stage 1 component-size order within each
+    series block (largest first) — candidate IDs are assigned that way by
+    _component_features() in aoi_wide_displacement_screen.py. It is NOT a
+    priority order: velocities are attached per candidate but play no part in
+    the order. This function only labels the order that exists; it does not
+    compute a ranking, a score, or a priority, and it changes no flagging gate.
+
+    Series blocks are the screen's series with candidate_components > 0, in
+    screen-summary series order (FD-23: D048 block, then A098 block;
+    FD-24/27 add a D149 block). A failed or empty screen yields no blocks
+    and the same rule sentence without a block list.
+    """
+    series = []
+    if isinstance(aoi_wide_screen, dict):
+        raw_series = aoi_wide_screen.get("series")
+        if isinstance(raw_series, list):
+            series = raw_series
+    blocks = []
+    for entry in series:
+        if not isinstance(entry, dict):
+            continue
+        try:
+            count = int(entry.get("candidate_components") or 0)
+        except (TypeError, ValueError):
+            count = 0
+        if count > 0 and entry.get("series_id"):
+            blocks.append(str(entry["series_id"]))
+    if blocks:
+        blocks_text = ", then ".join(_series_block_short_label(b) for b in blocks)
+        note = (
+            "Candidates are listed in Stage 1 component-size order within each "
+            f"series block (largest first; {blocks_text}). This order is NOT a "
+            "priority order. Velocities are shown per candidate but play no part "
+            "in the order."
+        )
+    else:
+        note = (
+            "Candidates are listed in Stage 1 component-size order within each "
+            "series block (largest first). This order is NOT a priority order. "
+            "Velocities are shown per candidate but play no part in the order."
+        )
+    return {
+        "rule": CANDIDATE_LIST_ORDER_RULE,
+        "series_blocks": blocks,
+        "is_priority_order": False,
+        "velocities_play_no_part_in_order": True,
+        "note": note,
+    }
+
 def read_csv(path: Path) -> tuple[list[str], list[dict[str, str]]]:
     with path.open("r", newline="", encoding="utf-8-sig") as fh:
         reader = csv.DictReader(fh)
@@ -418,7 +486,7 @@ byId('wkt').textContent=S.aoi_wkt;
 'Each selected product has a separate grid-intersection report; pixels outside the polygon are excluded.',
 'Product maturity, known release limitations, atmosphere and reference support still matter.',
 'Quicklook colour limits are calculated separately for each image.',
-'No-valid-pixel products are warnings, not a measured zero.','GOFF keeps a broad quality-valid screen mask alongside the stricter MAD-inlier measurement mask; these counts are not interchangeable.'].forEach(function(t){var p=node('p','',t);byId('caveats').append(p)});
+'No-valid-pixel products are warnings, not a measured zero.','GOFF keeps a broad quality-valid screen mask alongside the stricter MAD-inlier measurement mask; these counts are not interchangeable.','Candidate list order: Stage 1 component-size order within each series block (largest first); not a priority order; velocities play no part in the order.'].forEach(function(t){var p=node('p','',t);byId('caveats').append(p)});
 function statusOf(p){if(p.status==='FAIL')return'FAIL';if((p.warnings||[]).length||!p.science_pixel_support)return'WARNING';return'PASS'}
 function medianOf(p){return p.metric_value===null||p.metric_value===undefined?'—':fmt(p.metric_value)+' '+(p.metric_name||'')}
 function seriesKey(p){return String(p.product_type||'UNKNOWN')+'::'+String(p.metric_name||'UNKNOWN_METRIC')}
@@ -900,6 +968,7 @@ def aggregate(args: argparse.Namespace) -> dict[str, Any]:
         "screen_outlier_pixels_total":sum(int(x.get("screen_outlier_pixels") or 0) for x in result_rows),
         "science_diagnostics":science_diagnostics,
         "aoi_wide_displacement_screen":aoi_wide_screen,
+        "candidate_list_order":candidate_list_order_label(aoi_wide_screen),
         "stage2_flagged_velocity":stage2,
         "aoi_displacement_candidates":aoi_displacement_candidates,
         "aoi_relative_pixel_timeseries":aoi_relative_pixel_timeseries,

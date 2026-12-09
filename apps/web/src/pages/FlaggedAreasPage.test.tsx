@@ -288,3 +288,27 @@ describe('adopted target (click a flagged area while drawing the target)', () =>
     expect(html).toContain('flagged areas cannot be chosen as the reference');
   });
 });
+
+describe('candidate-list order label', () => {
+  it('states next to the list that the order is size order, not a priority order', () => {
+    // Roadmap ranking workstream: until a ranking is validated, the only
+    // honest change is to label the order that exists. The note is rendered
+    // from the delivered data file, so the page cannot drift from the data.
+    const html = renderToStaticMarkup(<FlaggedAreasPage />);
+    expect(html).toContain('Or choose a flagged area from the list:');
+    expect(html).toContain(
+      'Candidates are listed in Stage 1 component-size order within each series block (largest first; D048 block, then A098 block). This order is NOT a priority order. Velocities are shown per candidate but play no part in the order.',
+    );
+  });
+
+  it('adds no sort control, Top-N view, or priority badge', () => {
+    // "priority" itself appears in the required label ("NOT a priority
+    // order"), so the negative assertions target the forbidden UI: a sort
+    // control, a Top-N view, or a priority score/badge.
+    const html = renderToStaticMarkup(<FlaggedAreasPage />);
+    expect(html).not.toMatch(/sort by/i);
+    expect(html).not.toMatch(/top ?\d/i);
+    expect(html).not.toMatch(/priority (score|badge|ranking)/i);
+    expect(html).not.toContain('priority_score');
+  });
+});
