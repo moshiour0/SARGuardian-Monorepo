@@ -2,7 +2,7 @@
   "applies_to": "Find Displacements \u2014 AOI-wide displacement screen",
   "calibrated_vs_provisional": {
     "calibrated": [
-      "Nothing in this version is calibrated. The 12-pixel minimum_component_pixels has not been measured against a control run yet; the v2.0 re-run (three sequential control runs) is pending."
+      "Nothing in this version is calibrated. The 12-pixel minimum_component_pixels has now been measured against control runs: the v2.0 re-run (three sequential control runs FD-20–FD-22, 2026-12-03, runs 47043789754, 47046389559, 47047299369) is COMPLETED — zero components on both controls, pooled 0/km² on 5.576 km², repeat matched at mask level — but the formal calibration verdict remains NOT_CALIBRATED because the formal re-computation with calibrate_flagging.py has not been run and recorded (see flagging-calibration-report-v2.0.md §7); the threshold set stays labelled uncalibrated."
     ],
     "provisional": [
       "All thirteen threshold values (eight AOI-wide screen, five spatial candidate screen) are recorded as implemented in code at science revision 006d4cd. They are code defaults, not calibrated values.",
@@ -12,10 +12,10 @@
     ]
   },
   "calibration_criteria_status_at_freeze": {
-    "C1": "PASS under v1.0 \u2014 control runs #17 (control-01) and #18 (control-02) completed on the approved polygons with the identical stack and pinned revision; repeat run #19 completed. Re-run under v2.0 pending.",
-    "C2": "PASS under v1.0 \u2014 false-positive rate measured: control-01 1 component / 3.033 km2 = 0.33/km2; control-02 0 / 2.543 km2 = 0; pooled 1 / 5.576 km2 = 0.18/km2. Re-measure under v2.0 pending.",
-    "C3": "FAIL under v1.0 \u2014 owner-approved target is zero flagged components per control polygon; control-01 flagged 1 (11-px component). This failure is the reason for v2.0. The same zero target applies to the v2.0 re-run.",
-    "C4": "PASS under v1.0 (mapped) \u2014 positive control run #16 flags 60 components; the code's status-string defect is fixed in v2.0 (see revision record). Computed from run #16 data under v2.0: 46 of 60 candidates survive the 12-px floor, so retention still holds; to be confirmed by the re-run comparison.",
+    "C1": "PASS under v1.0 \u2014 control runs #17 (control-01) and #18 (control-02) completed on the approved polygons with the identical stack and pinned revision; repeat run #19 completed. Re-run under v2.0 COMPLETED 2026-12-03 (FD-20–FD-22, runs 47043789754, 47046389559, 47047299369; zero components on both controls; repeat FD-22 matched FD-20 at mask level).",
+    "C2": "PASS under v1.0 \u2014 false-positive rate measured: control-01 1 component / 3.033 km2 = 0.33/km2; control-02 0 / 2.543 km2 = 0; pooled 1 / 5.576 km2 = 0.18/km2. Re-measured under v2.0 (FD-20–FD-22, 2026-12-03): control-01 0 / 3.033 km2; control-02 0 / 2.543 km2; pooled 0 / 5.576 km2 = 0/km2 (in-sample check; the formal calibrate_flagging.py re-computation has not been run and recorded).",
+    "C3": "FAIL under v1.0 \u2014 owner-approved target is zero flagged components per control polygon; control-01 flagged 1 (11-px component). This failure is the reason for v2.0. The same zero target applies to the v2.0 re-run, and is MET there (FD-20–FD-22, 2026-12-03: zero components on both controls); the formal verdict stays NOT_CALIBRATED until the calibrate_flagging.py re-computation is run and recorded.",
+    "C4": "PASS under v1.0 (mapped) \u2014 positive control run #16 flags 60 components; the code's status-string defect is fixed in v2.0 (see revision record). Computed from run #16 data under v2.0: 46 of 60 candidates survive the 12-px floor, so retention still holds; the control re-run (FD-20–FD-22, 2026-12-03) is recorded in flagging-calibration-report-v2.0.md §7, and retention is confirmed by the fresh v2.0 Langtang run FD-23 (46 flagged, 46/46 measured).",
     "C5": "PASS \u2014 reader floors recorded in the control AND positive-control runs: positive #16 12 GOFF pairs median 20.115 mm/day; control-01 6 GOFF pairs median 33.045; control-02 8 GOFF pairs median 12.205.",
     "C6": "PASS (measured manually) \u2014 repeat run #19 reproduced control-01 run #17 exactly at mask level (all four persistent_candidate_mask.tif byte-identical). C6 remains a manual operator step in the code.",
     "C7": "PASS \u2014 this policy matches a fresh read of run_aoi_wide_screen and build_aoi_spatial_candidate_report on 006d4cd, verified by test_flagging_policy_matches_code."
