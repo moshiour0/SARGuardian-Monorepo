@@ -154,7 +154,7 @@ export function CollapseZoneToggle({
       <label>
         <input
           type="checkbox"
-          checked={checked}
+          checked={checked && entry?.marker != null}
           disabled={!hasMarker}
           onChange={(event) => onChange(event.target.checked)}
         />
