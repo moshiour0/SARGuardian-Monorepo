@@ -145,6 +145,41 @@ describe('processing-archive polygon files', () => {
     expect(d138Own.pooled?.rate_mm_day).toBeCloseTo(419.39829844085136, 6);
   });
 
+  it('carries the candidate-list order the page renders, in the Langtang shape', () => {
+    // The page renders data.candidate_list_order.note next to the list,
+    // unconditionally, so every file must carry it — a file without it
+    // crashes the page. The order is Stage 1 component-size order within
+    // each series block, never a priority order.
+    for (const { data } of files) {
+      const order = data.candidate_list_order;
+      expect(order.rule).toBe('Stage 1 component-size order within each series block (largest first)');
+      expect(order.is_priority_order).toBe(false);
+      expect(order.velocities_play_no_part_in_order).toBe(true);
+      expect(order.note).toContain('This order is NOT a priority order.');
+      // Series blocks are the distinct series in first-appearance order,
+      // and pixels do not increase inside a block (largest first).
+      const seen: string[] = [];
+      for (const polygon of data.polygons) {
+        expect(polygon.series_id.length).toBeGreaterThan(0);
+        if (!seen.includes(polygon.series_id)) seen.push(polygon.series_id);
+      }
+      expect(order.series_blocks).toEqual(seen);
+      for (const series of seen) {
+        const pixels = data.polygons
+          .filter((polygon) => polygon.series_id === series)
+          .map((polygon) => polygon.pixels_approx);
+        const sorted = [...pixels].sort((a, b) => b - a);
+        expect(pixels).toEqual(sorted);
+      }
+    }
+    const fd24 = files.find((file) => file.slug === 'budhi-fd24')!.data;
+    expect(fd24.candidate_list_order.note).toContain('three flagged polygons could not be measured');
+    const fd28 = files.find((file) => file.slug === 'budhi-fd28')!.data;
+    expect(fd28.candidate_list_order.series_blocks).toEqual([
+      'GOFF_PR_P05023_A098_F016_BW4000_SH',
+    ]);
+  });
+
   it('gives FD-24’s invalid polygons no velocity and the multi-ring error', () => {
     const fd24 = files.find((file) => file.slug === 'budhi-fd24')!.data;
     const invalid = fd24.polygons.filter((polygon) => polygon.status === 'INVALID_FLAGGED_POLYGON');
@@ -152,6 +187,10 @@ describe('processing-archive polygon files', () => {
     for (const polygon of invalid) {
       expect(polygon.goff_series).toHaveLength(0);
       expect(polygon.error).toBe('FLAGGED_POLYGON_MUST_HAVE_EXACTLY_ONE_RING');
+      // Stage 2 leaves series_id blank for a multi-ring polygon, but the
+      // Stage 1 screen assigns every candidate to a series — the series
+      // is the candidate_id prefix, confirmed by the screen geojson.
+      expect(polygon.series_id).toBe(polygon.candidate_id.replace(/-C\d+$/, ''));
     }
     const fd27 = files.find((file) => file.slug === 'budhi-fd27')!.data;
     expect(fd27.polygons.filter((polygon) => polygon.status === 'INVALID_FLAGGED_POLYGON')).toHaveLength(0);

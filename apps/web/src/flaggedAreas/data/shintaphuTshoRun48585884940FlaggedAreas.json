@@ -39,6 +39,15 @@
       "start_date": "2026-08-14"
     }
   },
+  "candidate_list_order": {
+    "rule": "Stage 1 component-size order within each series block (largest first)",
+    "series_blocks": [
+      "GOFF_PR_P05023_D019_F074_BW2000_SH"
+    ],
+    "is_priority_order": false,
+    "velocities_play_no_part_in_order": true,
+    "note": "Candidates are listed in Stage 1 component-size order within each series block (largest first; D019 block). This order is NOT a priority order. Velocities are shown per candidate but play no part in the order."
+  },
   "aoi_wkt": "POLYGON ((89.832520000000002 28.148319999999998, 89.873279999999994 28.148319999999998, 89.873279999999994 28.188880000000001, 89.832520000000002 28.188880000000001, 89.832520000000002 28.148319999999998))",
   "polygons": [
     {

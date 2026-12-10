@@ -1018,6 +1018,7 @@ export function FlaggedAreasPage() {
 
         <div className="flagged-select-row">
           <label htmlFor="flagged-area-select">Or choose a flagged area from the list:</label>
+          <p className="flagged-rule-note">{data.candidate_list_order.note}</p>
           <select
             id="flagged-area-select"
             value={selectedId ?? ''}
