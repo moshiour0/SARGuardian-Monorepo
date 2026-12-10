@@ -100,6 +100,43 @@
   font-size: 13px;
 }
 
+/* Collapse-zone switch: the same status-strip treatment as the rule
+ * toggle — hairline rules, small-caps label, quiet note. The checkbox
+ * itself stays native; no custom checkbox art. */
+.flagged-collapse-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  border-bottom: 1px solid var(--sg-border);
+  padding: 0 2px 12px;
+  margin-bottom: 12px;
+}
+
+.flagged-collapse-toggle label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.flagged-collapse-toggle label:has(input:disabled) {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.flagged-collapse-toggle input[type='checkbox'] {
+  margin-right: 6px;
+  vertical-align: -1px;
+}
+
+.flagged-collapse-note {
+  color: var(--sg-muted);
+  line-height: 1.55;
+  font-size: 13px;
+}
+
 /* Honesty note, styled as an instrument margin note: a single amber
  * rule on the left, no wash fill, no alert-box treatment. The strong
  * lead reads as a small-caps label. */
@@ -244,6 +281,12 @@
 .flagged-legend .is-reference {
   background: rgba(56, 189, 248, 0.25);
   border: 2px solid #38bdf8;
+}
+
+.flagged-legend .is-collapse {
+  border-radius: 50%;
+  border-width: 2px;
+  border-style: solid;
 }
 
 .flagged-wkt {
