@@ -968,6 +968,22 @@
         "apps/web/src/flaggedAreas/processingArchivePolygons.test.ts",
         "apps/web/src/flaggedAreas/flaggedAreasPlaces.test.ts"
       ]
+    },
+    {
+      "promotion_scope": "Dynamic active API promotion",
+      "source_path": "migration/source-snapshots/dynamic/Backend/science_adapter/run_displacement.py",
+      "destination_path": "apps/api/science_adapter/run_displacement.py",
+      "source_blob_sha": "8a568200aa0742ccb50185df661f0567475026a0",
+      "destination_blob_sha": "a3cd5e2e357f5fd755d7adde3e339066b6c3e00d",
+      "mode": "100644",
+      "object_type": "blob",
+      "reason": "Merged PR #40 (2026-12-09) pinned the deployed API worker science to canonical 006d4cd, changing apps/api/science_adapter/run_displacement.py; the snapshot imported 2026-11-05 was never re-pinned. This row records that already-reviewed change; PR #43 did not touch this file.",
+      "implementation_commits": [
+        "9be1efff4336e0454d8c12143c1f195071eff4d5"
+      ],
+      "verification_paths": [
+        "apps/api/tests/test_science_adapter.py"
+      ]
     }
   ]
 }
