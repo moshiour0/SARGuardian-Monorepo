@@ -342,6 +342,20 @@ describe('collapse zone toggle', () => {
     expect(html).toContain('cloud-covered and unobserved');
   });
 
+  it('renders unchecked when the place has no marker even if checked is passed', () => {
+    // The page defaults showCollapseZone to true, so a no-marker place
+    // must still render unchecked — a disabled checked box would imply
+    // a zone is shown when none is.
+    const entry = archiveEntryForPlace('devastator-creek')!;
+    const html = renderToStaticMarkup(
+      <CollapseZoneToggle entry={entry} checked={true} onChange={() => {}} />,
+    );
+    expect(html).toContain('Show collapse zone');
+    expect(html).toContain('disabled');
+    expect(html).not.toContain('checked');
+    expect(html).toContain('No collapse marker for this place');
+  });
+
   it('opens the full page on Langtang with the toggle on and the collapse legend', () => {
     // renderToStaticMarkup runs no effects, so no map loads here — the
     // toggle and the legend entry still render, which is what the
