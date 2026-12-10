@@ -315,7 +315,13 @@ function WktInputBlock({
 }
 
 export function FlaggedAreasPage() {
-  const place = useMemo(() => resolveFlaggedAreasPlace(window.location.search), []);
+  // No window during a server-side render (or in the page tests, which
+  // render the component without one): fall back to the default place,
+  // Langtang, exactly as a plain /flagged-areas visit does.
+  const place = useMemo(
+    () => resolveFlaggedAreasPlace(typeof window === 'undefined' ? '' : window.location.search),
+    [],
+  );
   const data = place.data;
   const isLangtang = place.isLangtang;
   const RUN_URL = place.runUrl;
