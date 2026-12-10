@@ -160,8 +160,15 @@ describe('processing-archive polygon files', () => {
       // and pixels do not increase inside a block (largest first).
       const seen: string[] = [];
       for (const polygon of data.polygons) {
-        expect(polygon.series_id.length).toBeGreaterThan(0);
-        if (!seen.includes(polygon.series_id)) seen.push(polygon.series_id);
+        // series_id is string | null in the type: Stage 2 leaves it null
+        // for a polygon it could not measure. Every file here must carry
+        // a real series (the FD-24 files restore it from the Stage 1
+        // screen), so a null here is a data error, not a missing feature.
+        const seriesId = polygon.series_id;
+        expect(seriesId).not.toBeNull();
+        if (seriesId === null) continue;
+        expect(seriesId.length).toBeGreaterThan(0);
+        if (!seen.includes(seriesId)) seen.push(seriesId);
       }
       expect(order.series_blocks).toEqual(seen);
       for (const series of seen) {
