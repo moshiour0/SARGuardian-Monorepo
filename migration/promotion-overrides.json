@@ -710,15 +710,16 @@
       "source_path": "migration/source-snapshots/backend-main/tools/tests/test_aoi_wide_displacement_screen.py",
       "destination_path": "engines/find-displacements/tools/tests/test_aoi_wide_displacement_screen.py",
       "source_blob_sha": "5a3666c0b430758f7f21c00f75d1a791a9cee545",
-      "destination_blob_sha": "562bdaa4c385cdea612c822439e81d186bb9f88e",
+      "destination_blob_sha": "31a6c0108c3e014872bd62e6e6612e672493cbbf",
       "mode": "100644",
       "object_type": "blob",
-      "reason": "P1 tests: flagging-policy conformance (JSON matches code), calibration machinery (noise-only control flags nothing, control metrics, reader-floor summary, threshold sensitivity, uncalibrated report, proposed control polygons), and Stage 2 (flagged-only GOFF rate, uncertainty always present, noise-only control consistent with zero, GUNW withheld without a repeated network, GUNW OLS inside-only, mask audit, no-flagged-polygons, polygon validation). Policy v2.0 (2026-12-03): the conformance test now pins the v2.0 JSON (12 px) with a guard that v1.0 stays frozen at 10 px; the C4 tests cover the top-level-status fix with a real-shaped screen summary. Stage-2 multi-ring fix (PR #26, 2026-12-04): the test file now covers holed-mask exclusion (area check), multipolygon-as-one-candidate and the widened validator, and pins the FD-23 acceptance outcome (46 measured, 0 invalid) with the 31 previously measured home rates bit-identical.",
+      "reason": "P1 tests: flagging-policy conformance (JSON matches code), calibration machinery (noise-only control flags nothing, control metrics, reader-floor summary, threshold sensitivity, uncalibrated report, proposed control polygons), and Stage 2 (flagged-only GOFF rate, uncertainty always present, noise-only control consistent with zero, GUNW withheld without a repeated network, GUNW OLS inside-only, mask audit, no-flagged-polygons, polygon validation). Policy v2.0 (2026-12-03): the conformance test now pins the v2.0 JSON (12 px) with a guard that v1.0 stays frozen at 10 px; the C4 tests cover the top-level-status fix with a real-shaped screen summary. Stage-2 multi-ring fix (PR #26, 2026-12-04): the test file now covers holed-mask exclusion (area check), multipolygon-as-one-candidate and the widened validator, and pins the FD-23 acceptance outcome (46 measured, 0 invalid) with the 31 previously measured home rates bit-identical. C6 calibration fix (2026-12-10): the test file now covers the C6 held-out mask-reproduction criterion — C6 passes with valid SHA evidence, the report reads CALIBRATED when all criteria pass with evidence, C6 stays NOT_RUN without evidence, and C6 fails when masks differ, when candidates are not reproduced, or when the evidence is malformed.",
       "implementation_commits": [
         "c6add322614b81fcd607111378de0434ddd2da88",
         "1eff9e109f344d0191c579fd4039d487f95a565f",
         "c830d6619749b6aca74d07899b776d580cdeafd1",
-        "59ef109586e4baf5896e87fa62c2c6150b89c3e1"
+        "59ef109586e4baf5896e87fa62c2c6150b89c3e1",
+        "1db715629e1d5b0dfc64f409acbe8f4e8379e27e"
       ],
       "verification_paths": [
         "engines/find-displacements/tools/tests/test_aoi_wide_displacement_screen.py"

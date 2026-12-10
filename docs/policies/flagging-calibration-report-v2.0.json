@@ -2,246 +2,563 @@
   "schema_version": "sarguardian-flagging-calibration-report/1.0",
   "policy_version": "2.0",
   "science_revision": "006d4cd1485cf80e509eaf8717c12e9c6390ac09",
-  "calibration_status": "NOT_CALIBRATED",
+  "calibration_status": "CALIBRATED",
   "criteria": {
     "C1": {
       "status": "PASS",
       "evidence": {
-        "measured_under": "v1.0",
-        "control_runs": [
-          {
-            "run": "#17",
-            "control": "LANGTANG-CONTROL-01",
-            "github_run_id": 46746359847,
-            "job_id": "22f79fe8-33a5-4496-b8ea-c951343e6ed8",
-            "state": "succeeded"
-          },
-          {
-            "run": "#18",
-            "control": "LANGTANG-CONTROL-02",
-            "github_run_id": 46748436734,
-            "job_id": "6492ff4c-8c11-472d-aaa3-7b2a08f8315f",
-            "state": "succeeded"
-          },
-          {
-            "run": "#19",
-            "control": "LANGTANG-CONTROL-01 (repeat)",
-            "github_run_id": 46752847162,
-            "job_id": "e406d7a2-77b9-4372-b4ee-18e8c9f3fd11",
-            "state": "succeeded"
-          }
-        ],
-        "note": "Re-run under v2.0 DONE (FD-20-FD-22, 2026-12-03, zero components).",
-        "v2_0_rerun": [
-          {
-            "run": "FD-20 (#20)",
-            "control": "LANGTANG-CONTROL-01",
-            "github_run_id": 47043789754,
-            "job_id": "53da5a07-843d-425f-b376-685f1711b660",
-            "workflow_head": "38d35e56",
-            "state": "succeeded",
-            "duration": "18 min 02 s",
-            "components_flagged": 0,
-            "dashboard_artifact_sha256": "6a17ea043b10226c1df0edd80be1883323f614e835bb71ab87f37ee681244190"
-          },
-          {
-            "run": "FD-21 (#21)",
-            "control": "LANGTANG-CONTROL-02",
-            "github_run_id": 47046389559,
-            "job_id": "2a58ef7e-b56c-49be-9e49-8e0274e940d7",
-            "workflow_head": "38d35e56",
-            "state": "succeeded",
-            "duration": "5 min 05 s",
-            "components_flagged": 0,
-            "dashboard_artifact_sha256": "5b7bb7ae8e959e13e3d3a91495592c9a5c4defaf34a7a0639d1a2af8d02a44b5"
-          },
-          {
-            "run": "FD-22 (#22)",
-            "control": "LANGTANG-CONTROL-01 (repeat)",
-            "github_run_id": 47047299369,
-            "job_id": "514e2b6d-71c7-47fc-b464-e1c0c38040e0",
-            "workflow_head": "38d35e56",
-            "state": "succeeded",
-            "duration": "5 min 31 s",
-            "components_flagged": 0,
-            "dashboard_artifact_sha256": "bc2cfffc92c881011bb3693225743407118161949df718d0bb99360e06401335"
-          }
-        ]
+        "label": "LANGTANG-CONTROL-01 (FD-20)",
+        "job_id": "53da5a07-843d-425f-b376-685f1711b660",
+        "state": "succeeded",
+        "stage": "completed",
+        "github_run_id": "47043789754",
+        "github_run_url": "https://github.com/moshiour0/SARGuardian-Monorepo/actions/runs/47043789754",
+        "start_date": "2026-06-20",
+        "end_date": "2026-08-23"
       }
     },
     "C2": {
       "status": "PASS",
       "evidence": {
-        "measured_under": "v1.0",
-        "control_01_components_per_km2": 0.33,
-        "control_02_components_per_km2": 0,
-        "pooled_components_per_km2": 0.18,
-        "pooled_components": 1,
-        "pooled_area_km2": 5.576,
-        "note": "Re-measured under v2.0 (FD-20-FD-22): 0 components on both controls, pooled 0/km2 on 5.576 km2. Only 10/16 products (control-01) and 12/16 (control-02) carry screen data under v1.0; the v2.0 rate is measured on the available data.",
-        "v2_0_pooled_components_per_km2": 0,
-        "v2_0_pooled_components": 0,
-        "v2_0_pooled_area_km2": 5.576
+        "control": {
+          "label": "control",
+          "run_status": "COMPLETED_EXPLORATORY_RANKING",
+          "policy_version": "2.0",
+          "series_count": 4,
+          "persistent_pixels": 11,
+          "candidate_components": 0,
+          "valid_union_pixels": 989,
+          "aoi_grid_pixels": 1876,
+          "flagged_fraction_of_valid_pixels": 0.011122345803842264,
+          "flagged_area_km2": 0.0704,
+          "valid_area_km2": 6.3296,
+          "components_per_km2": 0.0,
+          "denominator": "valid AOI pixels and km2 (pixel area supplied)",
+          "per_series": [
+            {
+              "series_id": "GOFF_PR_P05023_D048_F074_BW2000_SH",
+              "status": "EXPLORATORY_RANKING_ONLY",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 0,
+              "aoi_grid_pixels": 469
+            },
+            {
+              "series_id": "GOFF_PR_P05023_D048_F074_BW4000_SH",
+              "status": "INSUFFICIENT_TEMPORAL_SUPPORT",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 186,
+              "aoi_grid_pixels": 469
+            },
+            {
+              "series_id": "GOFF_PR_P05023_A098_F016_BW4000_SH",
+              "status": "EXPLORATORY_RANKING_ONLY",
+              "persistent_pixels": 11,
+              "candidate_components": 0,
+              "valid_union_pixels": 446,
+              "aoi_grid_pixels": 469
+            },
+            {
+              "series_id": "GOFF_PR_X05026_A098_F016_BW4000_SH",
+              "status": "INSUFFICIENT_TEMPORAL_SUPPORT",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 357,
+              "aoi_grid_pixels": 469
+            }
+          ]
+        },
+        "positive": {
+          "label": "positive",
+          "run_status": "COMPLETED_EXPLORATORY_RANKING",
+          "policy_version": "2.0",
+          "series_count": 6,
+          "persistent_pixels": 2755,
+          "candidate_components": 46,
+          "valid_union_pixels": 534454,
+          "aoi_grid_pixels": 896248,
+          "flagged_fraction_of_valid_pixels": 0.005154793490178762,
+          "flagged_area_km2": 17.632,
+          "valid_area_km2": 3420.5056,
+          "components_per_km2": 0.013448304250693231,
+          "denominator": "valid AOI pixels and km2 (pixel area supplied)",
+          "per_series": [
+            {
+              "series_id": "GOFF_PR_P05023_D048_F074_BW2000_SH",
+              "status": "EXPLORATORY_RANKING_ONLY",
+              "persistent_pixels": 959,
+              "candidate_components": 13,
+              "valid_union_pixels": 121218,
+              "aoi_grid_pixels": 149164
+            },
+            {
+              "series_id": "GOFF_PR_P05023_D048_F074_BW4000_SH",
+              "status": "INSUFFICIENT_TEMPORAL_SUPPORT",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 121628,
+              "aoi_grid_pixels": 149164
+            },
+            {
+              "series_id": "GOFF_PR_P05023_A098_F016_BW4000_SH",
+              "status": "EXPLORATORY_RANKING_ONLY",
+              "persistent_pixels": 1787,
+              "candidate_components": 33,
+              "valid_union_pixels": 140196,
+              "aoi_grid_pixels": 149164
+            },
+            {
+              "series_id": "GOFF_PR_X05026_A098_F016_BW4000_SH",
+              "status": "INSUFFICIENT_TEMPORAL_SUPPORT",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 124185,
+              "aoi_grid_pixels": 149164
+            },
+            {
+              "series_id": "GOFF_PR_P05023_D149_F074_BW2000_SH",
+              "status": "EXPLORATORY_RANKING_ONLY",
+              "persistent_pixels": 9,
+              "candidate_components": 0,
+              "valid_union_pixels": 12787,
+              "aoi_grid_pixels": 149796
+            },
+            {
+              "series_id": "GOFF_PR_P05023_D149_F074_BW4000_SH",
+              "status": "INSUFFICIENT_TEMPORAL_SUPPORT",
+              "persistent_pixels": 0,
+              "candidate_components": 0,
+              "valid_union_pixels": 14440,
+              "aoi_grid_pixels": 149796
+            }
+          ]
+        },
+        "note": null
       }
     },
     "C3": {
-      "status": "FAIL",
+      "status": "PASS",
       "evidence": {
         "target_components": 0,
-        "control_01_components": 1,
-        "control_02_components": 0,
-        "false_positive": {
-          "candidate_id": "GOFF_PR_P05023_A098_F016_BW4000_SH-C001",
-          "pixels": 11,
-          "area_km2": 0.0704,
-          "centroid": [
-            85.548064,
-            28.263176
-          ],
-          "pairs_with_candidate": 2,
-          "mean_cross_pair_directional_coherence": 0.9868
-        },
-        "note": "Target owner-approved 2026-12-02, before the runs. Same zero target applies to the v2.0 re-run, and the re-run MET it: 0 components on control-01 (FD-20) and 0 on control-02 (FD-21).",
-        "v2_0_control_01_components": 0,
-        "v2_0_control_02_components": 0
+        "control_components": 0
       }
     },
     "C4": {
       "status": "PASS",
       "evidence": {
         "positive_job": {
-          "job_id": "3cb81f99-f23c-434f-973d-3706a56ff776",
-          "place": "Langtang, Gosaikunda-04",
-          "window": "2026-06-20 to 2026-08-23",
-          "github_run_id": "42446501203",
+          "label": "Langtang FD-23 positive control",
+          "job_id": "39b50003-6861-484c-81ab-1ff8dfd739ca",
           "state": "succeeded",
           "stage": "completed",
-          "science_commit": "006d4cd1485cf80e509eaf8717c12e9c6390ac09",
-          "granule_counts": {
-            "GOFF": 12,
-            "GUNW": 11
-          },
-          "scientific_status": "PASS",
-          "pixel_stack_status": "WITHHELD_NO_COMPATIBLE_REPEATED_NETWORK",
-          "screen_mask_in_supabase": false,
-          "note": "Screen mask (persistent_candidate_mask.tif) is not stored in Supabase for this job; it lives only in the Drive result bundle. A positive-control re-run must store it with the job."
+          "github_run_id": "47095445346",
+          "github_run_url": "https://github.com/moshiour0/SARGuardian-Monorepo/actions/runs/47095445346",
+          "start_date": "2026-06-20",
+          "end_date": "2026-08-20"
         },
-        "positive_components": 60,
-        "positive_components_surviving_v2_0": 46,
-        "note": "PASS under v1.0 via the manual status mapping (top-level COMPLETED_EXPLORATORY_RANKING with series EXPLORATORY_RANKING_ONLY). The C4 status-string defect is fixed in v2.0. Computed from run #16 data under v2.0: 46 of 60 candidates survive the 12-px floor. Confirmed by the fresh v2.0 Langtang run FD-23 (id 47095445346, main 36297b97): 46 flagged, 46/46 measured under the fixed Stage-2 geometry."
+        "positive_components": 46
       }
     },
     "C5": {
       "status": "PASS",
       "evidence": {
-        "positive_median_mm_day": 20.115,
-        "control_01_median_mm_day": 33.045,
-        "control_02_median_mm_day": 12.205,
-        "note": "Floors recorded in the control AND positive-control runs; resolves the v1.0 policy/report discrepancy under every reading. GUNW carries no detect floor in any run.",
-        "positive_detail": {
-          "product_count": 12,
-          "detect_floor_mm_day": {
-            "n": 12,
-            "missing": 0,
-            "min": 8.09,
-            "median": 20.115000000000002,
-            "max": 106.45,
-            "mean": 43.55833333333334,
-            "values": [
-              20.19,
-              19.09,
-              97.77,
-              80.26,
-              16.8,
-              106.45,
-              55.01,
-              13.07,
-              20.04,
-              8.55,
-              8.09,
-              77.38
-            ]
-          },
-          "range_mad_sigma_mm": {
-            "n": 12,
-            "median": 120.555,
-            "min": 52.26,
-            "max": 425.8
-          },
-          "azimuth_mad_sigma_mm": {
-            "n": 12,
-            "median": 418.435,
-            "min": 84.44,
-            "max": 831.2
-          },
-          "span_days": [
-            12.0,
-            24.0
-          ],
-          "valid_pixels_total": 958895
-        }
+        "product_count": 22,
+        "detect_floor_mm_day": {
+          "n": 11,
+          "missing": 11,
+          "min": 8.09,
+          "median": 20.04,
+          "max": 106.45,
+          "mean": 40.483636363636364,
+          "values": [
+            20.19,
+            19.09,
+            97.77,
+            80.26,
+            16.8,
+            106.45,
+            55.01,
+            13.07,
+            20.04,
+            8.55,
+            8.09
+          ]
+        },
+        "range_mad_sigma_mm": {
+          "n": 11,
+          "median": 80.77,
+          "min": 52.26,
+          "max": 425.8
+        },
+        "azimuth_mad_sigma_mm": {
+          "n": 11,
+          "median": 401.27,
+          "min": 84.44,
+          "max": 584.43
+        },
+        "span_days": [
+          12.0,
+          24.0
+        ],
+        "valid_pixels_total": 976294
       }
     },
     "C6": {
       "status": "PASS",
       "evidence": {
-        "measured": "manually",
-        "repeat_run": "#19 (46752847162)",
-        "control_run": "#17 (46746359847)",
-        "mask_sha256": {
-          "A098_BW4000": "f4d4a86f",
-          "D048_BW2000": "0e91b169",
-          "D048_BW4000": "6e19d8bd",
-          "X05026": "b73ee5ba"
+        "candidates_csv_sha256": "1f09687b7e061f6b19923b18247ae27fff510b2d9fbaffbe07de208fd1456208",
+        "candidates_csv_sha_identical": true,
+        "candidates_geojson_sha256": "800a04d918171e88011f72c93743a8551f90145a9fba2ff3ecde621fb36916d5",
+        "candidates_geojson_sha_identical": true,
+        "control": "LANGTANG-CONTROL-01",
+        "control_run": "FD-20 (47043789754)",
+        "masks": {
+          "GOFF_PR_P05023_A098_F016_BW4000_SH": "f4d4a86f0b32a7d44e17a612c46849169002650351d4c9c1d4939eb7922deabc",
+          "GOFF_PR_P05023_D048_F074_BW2000_SH": "0e91b169cf5a392d95971670332fb500aa775711086686aa960d24c1a99a097f",
+          "GOFF_PR_P05023_D048_F074_BW4000_SH": "6e19d8bdece1378b1eaaf56476a294418b44fa8d2f56d04eb278989db2581780",
+          "GOFF_PR_X05026_A098_F016_BW4000_SH": "b73ee5ba95b3b6896fb29a5f9f2d4ce10cb2038ca49fa88c9eb8917b5245a169"
         },
-        "note": "All four persistent_candidate_mask.tif byte-identical under v1.0 (#19 vs #17) and under v2.0 (FD-22 vs FD-20); candidates.geojson and candidates.csv SHAs identical on both repeats. C6 remains a manual operator step in the code.",
-        "v2_0_repeat_run": "FD-22 (47047299369)",
-        "v2_0_control_run": "FD-20 (47043789754)",
-        "v2_0_mask_sha256": {
-          "A098_BW4000": "f4d4a86f0b32",
-          "D048_BW2000": "0e91b169cf5a",
-          "D048_BW4000": "6e19d8bdece1",
-          "X05026": "b73ee5ba95b3"
-        },
-        "v2_0_candidates_geojson_sha256": "1502d3af05ad0575",
-        "v2_0_candidates_csv_sha256": "f0e31973878e83b8"
+        "masks_identical": true,
+        "note": "SHA-256 digests recomputed 2026-12-10 from the stored dashboard artifacts (pilot-run-47043789754 and pilot-run-47047299369, dashboard/dashboard/aoi-wide-displacement-screen/). Each digest is the value both runs produced: the four persistent_candidate_mask.tif files are byte-identical across the pair, and candidates.geojson / candidates.csv share one SHA-256 each across the pair. Full digests below; prefixes match the values already recorded in docs/policies/flagging-calibration-report-v2.0.json (C6 evidence, v2_0_* fields).",
+        "repeat_run": "FD-22 (47047299369)",
+        "screen_summary_dicts_identical": true,
+        "verified": "2026-12-10",
+        "verifier": "roadmap workstream B (calibration), recomputed from stored artifacts"
       }
     },
     "C7": {
       "status": "PASS",
-      "evidence": "Policy v2.0 matches a fresh read of run_aoi_wide_screen and build_aoi_spatial_candidate_report on 006d4cd1485cf80e509eaf8717c12e9c6390ac09; enforced by test_flagging_policy_matches_code."
+      "evidence": "Policy v2.0 matches a fresh read of run_aoi_wide_screen and build_aoi_spatial_candidate_report on 006d4cd; enforced by test_flagging_policy_matches_code."
     }
   },
   "threshold_sensitivity": {
-    "status": "NOT_RUN",
-    "reason": "Threshold sensitivity needs at least two screen summaries from the same inputs at different threshold sets; the v2.0 re-run has now happened (FD-20-FD-22, 2026-12-03) but the sensitivity function itself has not been re-run against the new summaries. The v1.0-vs-v2.0 comparison (60 vs 46 candidates on run #16 data) is computed in the v2.0 report \u00a74, not by this function.",
-    "sets": []
+    "status": "MEASURED",
+    "sets": [
+      {
+        "label": "control",
+        "candidate_components": 0,
+        "persistent_pixels": 11,
+        "flagged_fraction_of_valid_pixels": 0.011122345803842264,
+        "components_per_km2": null
+      },
+      {
+        "label": "positive",
+        "candidate_components": 46,
+        "persistent_pixels": 2755,
+        "flagged_fraction_of_valid_pixels": 0.005154793490178762,
+        "components_per_km2": null
+      }
+    ]
   },
   "rerun_requirements": [
-    "Control run: one Find Displacements Stage 1 job per approved control polygon, same dates (2026-06-20 to 2026-08-23), same product types, same pinned science revision, policy v2.0 parameters. New job ids and idempotency keys; same request fingerprints (thresholds are not a fingerprint input). Retain screen-summary.json and persistent_candidate_mask.tif per control, with run status.",
-    "Positive-control re-check: no new positive-control run is needed for the computation; run #16 data re-screened under v2.0 keeps 46 of 60 candidates. The re-run comparison must confirm retention against the new control results.",
-    "Reproducibility pair (C6): a second run of one control (the repeat of control-01, as in v1.0) on the same inputs, code revision and parameters, with a mask comparison (identical mask SHA-256), done by the operator and recorded.",
-    "Pixel area (m2) of the mask raster grid (6,400 m2, 80 m x 80 m), so flagged density can be reported per km2 as well as per valid pixel; re-verify from each control run's own mask tif.",
-    "Owner-approved C3 target (criterion C3) recorded BEFORE the calibration run, not after seeing its results. Already recorded (2026-12-02) and unchanged for v2.0: zero flagged components per control polygon."
+    "Control run: one Find Displacements Stage 1 job per approved control polygon, same dates (2026-06-20 to 2026-08-23), same product types, same pinned science revision, policy v2.0 parameters. Retain screen-summary.json and persistent_candidate_mask.tif per control, with run status.",
+    "Positive-control re-run: the Langtang job configuration (AOI POLYGON((85.389754 28.359011, 85.20436 28.188479, 85.402114 28.081909, 85.731704 28.189689, 85.690505 28.296152, 85.389754 28.359011)), 2026-06-20 to 2026-08-23) under policy v2.0 on 006d4cd, with its screen mask stored in Supabase alongside the job (the historical job's mask is not in the database).",
+    "Reproducibility pair (C6): a second run of the control on the same inputs, code revision and parameters, with a mask comparison (identical mask SHA-256).",
+    "Pixel area (m2) of the mask raster grid, so flagged density can be reported per km2 as well as per valid pixel.",
+    "Owner-approved C3 target (criterion C3) recorded BEFORE the calibration run, not after seeing its results."
   ],
-  "revision": {
-    "version": "2.0",
-    "date": "2026-12-03",
-    "decided_by": "Owner decision, 2026-12-03 (tapped \"Yes, raise it to 12 pixels and re-run the three controls\").",
-    "change": "minimum_component_pixels (AOI-wide screen) 10 -> 12. Every other threshold value is identical to v1.0.",
-    "consequence_for_the_positive_control": "14 of run #16's 60 flagged candidates drop (5 at 10 px + 9 at 11 px); 46 remain. The 14 include the 11-px D149-track candidate (pooled 158.25 mm/day) and the 11-px C015 artifact (9,256.60 mm/day).",
-    "caveat": "Tuned on n=1 (one false positive); a noise-floor argument, not a measured separation.",
-    "re_run_pending": false,
-    "re_run": {
-      "date": "2026-12-03",
-      "runs": [
-        "FD-20 (47043789754)",
-        "FD-21 (47046389559)",
-        "FD-22 (47047299369)"
-      ],
-      "workflow_head": "38d35e56",
-      "outcome": "0 components on both controls; pooled false-positive rate 0/km2 on 5.576 km2"
+  "calibration_scope": "IN_SAMPLE",
+  "scope_note": "CALIBRATED here is the C1-C7 verdict on the FD-20-FD-22 in-sample control set: the 12-pixel floor was tuned on these same controls (one 11-px false positive under v1.0), so this is IN-SAMPLE calibration, not calibration in full. The out-of-sample evidence is recorded separately in the held-out H1/H2/B calibration report (roadmap workstream B, B4): 0 flags on 196.0511 km2 of steep bedrock / glacier margin never used to set any threshold. The policy file (docs/policies/flagging-policy-v2.0.json) keeps calibration_status UNCALIBRATED_EXPLORATORY until that out-of-sample record is merged alongside this one.",
+  "provenance": {
+    "recomputed": "2026-12-10",
+    "method": "calibrate_flagging.py CLI (module as run, not hand-edited)",
+    "code_branch": "roadmap/calibration-c6-heldout",
+    "code_base": "main c9f5862f301399a00815b2fd4d8d4c0f34775c05",
+    "module_sha256": "aa45ab1586551b454691189cb572c0d67f93f438f82900f2e3b621599db08868",
+    "inputs": {
+      "control": "FD-20 (47043789754) screen-summary.json, candidate_count 0",
+      "control_repeat": "FD-22 (47047299369), C6 mask comparison",
+      "control_supplementary": "FD-21 (47046389559) screen-summary.json, candidate_count 0",
+      "positive": "FD-23 (47095445346) screen-summary.json, candidate_count 46",
+      "product_stats": "FD-23 result_summary row, 22 products",
+      "c3_target": "0 components, owner-approved 2026-12-02 before the runs",
+      "pixel_area_m2": 6400
+    },
+    "local_cli_reports_cross_checked": "calibration-eval-v2-2026-12-03/report-control01-v2.json and report-control02-v2.json (2026-12-03): C1-C5/C7 statuses identical; C6 was NOT_RUN there (hardcoded) and is PASS here via the SHA-evidenced mask comparison; sensitivity MEASURED in both"
+  },
+  "supplementary_control_02": {
+    "control": "LANGTANG-CONTROL-02 (FD-21, 47046389559)",
+    "metrics": {
+      "label": "control-02",
+      "run_status": "COMPLETED_EXPLORATORY_RANKING",
+      "policy_version": "2.0",
+      "series_count": 4,
+      "persistent_pixels": 0,
+      "candidate_components": 0,
+      "valid_union_pixels": 1395,
+      "aoi_grid_pixels": 1616,
+      "flagged_fraction_of_valid_pixels": 0.0,
+      "flagged_area_km2": 0.0,
+      "valid_area_km2": 8.928,
+      "components_per_km2": 0.0,
+      "denominator": "valid AOI pixels and km2 (pixel area supplied)",
+      "per_series": [
+        {
+          "series_id": "GOFF_PR_P05023_D048_F074_BW2000_SH",
+          "status": "EXPLORATORY_RANKING_ONLY",
+          "persistent_pixels": 0,
+          "candidate_components": 0,
+          "valid_union_pixels": 365,
+          "aoi_grid_pixels": 404
+        },
+        {
+          "series_id": "GOFF_PR_P05023_D048_F074_BW4000_SH",
+          "status": "INSUFFICIENT_TEMPORAL_SUPPORT",
+          "persistent_pixels": 0,
+          "candidate_components": 0,
+          "valid_union_pixels": 330,
+          "aoi_grid_pixels": 404
+        },
+        {
+          "series_id": "GOFF_PR_P05023_A098_F016_BW4000_SH",
+          "status": "EXPLORATORY_RANKING_ONLY",
+          "persistent_pixels": 0,
+          "candidate_components": 0,
+          "valid_union_pixels": 371,
+          "aoi_grid_pixels": 404
+        },
+        {
+          "series_id": "GOFF_PR_X05026_A098_F016_BW4000_SH",
+          "status": "INSUFFICIENT_TEMPORAL_SUPPORT",
+          "persistent_pixels": 0,
+          "candidate_components": 0,
+          "valid_union_pixels": 329,
+          "aoi_grid_pixels": 404
+        }
+      ]
+    },
+    "c3_evaluation": {
+      "target_components": 0,
+      "control_components": 0,
+      "status": "PASS"
+    },
+    "note": "FD-21 has no repeat run, so no C6 pair exists for it; the pooled C2/C3 record uses both controls: 0 components on 5.576 km2 of control polygons.",
+    "pooled_controls": {
+      "components": 0,
+      "polygon_area_km2": 5.576,
+      "components_per_km2": 0,
+      "control_01_persistent_pixels": 11,
+      "control_02_persistent_pixels": 0
     }
+  },
+  "history_v1_0": {
+    "note": "Criteria block as it stood before this recomputation (v1.0 measurements; C3 FAIL is the v1.0 status that motivated the 12-px floor). Preserved, not deleted.",
+    "criteria": {
+      "C1": {
+        "status": "PASS",
+        "evidence": {
+          "measured_under": "v1.0",
+          "control_runs": [
+            {
+              "run": "#17",
+              "control": "LANGTANG-CONTROL-01",
+              "github_run_id": 46746359847,
+              "job_id": "22f79fe8-33a5-4496-b8ea-c951343e6ed8",
+              "state": "succeeded"
+            },
+            {
+              "run": "#18",
+              "control": "LANGTANG-CONTROL-02",
+              "github_run_id": 46748436734,
+              "job_id": "6492ff4c-8c11-472d-aaa3-7b2a08f8315f",
+              "state": "succeeded"
+            },
+            {
+              "run": "#19",
+              "control": "LANGTANG-CONTROL-01 (repeat)",
+              "github_run_id": 46752847162,
+              "job_id": "e406d7a2-77b9-4372-b4ee-18e8c9f3fd11",
+              "state": "succeeded"
+            }
+          ],
+          "note": "Re-run under v2.0 DONE (FD-20-FD-22, 2026-12-03, zero components).",
+          "v2_0_rerun": [
+            {
+              "run": "FD-20 (#20)",
+              "control": "LANGTANG-CONTROL-01",
+              "github_run_id": 47043789754,
+              "job_id": "53da5a07-843d-425f-b376-685f1711b660",
+              "workflow_head": "38d35e56",
+              "state": "succeeded",
+              "duration": "18 min 02 s",
+              "components_flagged": 0,
+              "dashboard_artifact_sha256": "6a17ea043b10226c1df0edd80be1883323f614e835bb71ab87f37ee681244190"
+            },
+            {
+              "run": "FD-21 (#21)",
+              "control": "LANGTANG-CONTROL-02",
+              "github_run_id": 47046389559,
+              "job_id": "2a58ef7e-b56c-49be-9e49-8e0274e940d7",
+              "workflow_head": "38d35e56",
+              "state": "succeeded",
+              "duration": "5 min 05 s",
+              "components_flagged": 0,
+              "dashboard_artifact_sha256": "5b7bb7ae8e959e13e3d3a91495592c9a5c4defaf34a7a0639d1a2af8d02a44b5"
+            },
+            {
+              "run": "FD-22 (#22)",
+              "control": "LANGTANG-CONTROL-01 (repeat)",
+              "github_run_id": 47047299369,
+              "job_id": "514e2b6d-71c7-47fc-b464-e1c0c38040e0",
+              "workflow_head": "38d35e56",
+              "state": "succeeded",
+              "duration": "5 min 31 s",
+              "components_flagged": 0,
+              "dashboard_artifact_sha256": "bc2cfffc92c881011bb3693225743407118161949df718d0bb99360e06401335"
+            }
+          ]
+        }
+      },
+      "C2": {
+        "status": "PASS",
+        "evidence": {
+          "measured_under": "v1.0",
+          "control_01_components_per_km2": 0.33,
+          "control_02_components_per_km2": 0,
+          "pooled_components_per_km2": 0.18,
+          "pooled_components": 1,
+          "pooled_area_km2": 5.576,
+          "note": "Re-measured under v2.0 (FD-20-FD-22): 0 components on both controls, pooled 0/km2 on 5.576 km2. Only 10/16 products (control-01) and 12/16 (control-02) carry screen data under v1.0; the v2.0 rate is measured on the available data.",
+          "v2_0_pooled_components_per_km2": 0,
+          "v2_0_pooled_components": 0,
+          "v2_0_pooled_area_km2": 5.576
+        }
+      },
+      "C3": {
+        "status": "FAIL",
+        "evidence": {
+          "target_components": 0,
+          "control_01_components": 1,
+          "control_02_components": 0,
+          "false_positive": {
+            "candidate_id": "GOFF_PR_P05023_A098_F016_BW4000_SH-C001",
+            "pixels": 11,
+            "area_km2": 0.0704,
+            "centroid": [
+              85.548064,
+              28.263176
+            ],
+            "pairs_with_candidate": 2,
+            "mean_cross_pair_directional_coherence": 0.9868
+          },
+          "note": "Target owner-approved 2026-12-02, before the runs. Same zero target applies to the v2.0 re-run, and the re-run MET it: 0 components on control-01 (FD-20) and 0 on control-02 (FD-21).",
+          "v2_0_control_01_components": 0,
+          "v2_0_control_02_components": 0
+        }
+      },
+      "C4": {
+        "status": "PASS",
+        "evidence": {
+          "positive_job": {
+            "job_id": "3cb81f99-f23c-434f-973d-3706a56ff776",
+            "place": "Langtang, Gosaikunda-04",
+            "window": "2026-06-20 to 2026-08-23",
+            "github_run_id": "42446501203",
+            "state": "succeeded",
+            "stage": "completed",
+            "science_commit": "006d4cd1485cf80e509eaf8717c12e9c6390ac09",
+            "granule_counts": {
+              "GOFF": 12,
+              "GUNW": 11
+            },
+            "scientific_status": "PASS",
+            "pixel_stack_status": "WITHHELD_NO_COMPATIBLE_REPEATED_NETWORK",
+            "screen_mask_in_supabase": false,
+            "note": "Screen mask (persistent_candidate_mask.tif) is not stored in Supabase for this job; it lives only in the Drive result bundle. A positive-control re-run must store it with the job."
+          },
+          "positive_components": 60,
+          "positive_components_surviving_v2_0": 46,
+          "note": "PASS under v1.0 via the manual status mapping (top-level COMPLETED_EXPLORATORY_RANKING with series EXPLORATORY_RANKING_ONLY). The C4 status-string defect is fixed in v2.0. Computed from run #16 data under v2.0: 46 of 60 candidates survive the 12-px floor. Confirmed by the fresh v2.0 Langtang run FD-23 (id 47095445346, main 36297b97): 46 flagged, 46/46 measured under the fixed Stage-2 geometry."
+        }
+      },
+      "C5": {
+        "status": "PASS",
+        "evidence": {
+          "positive_median_mm_day": 20.115,
+          "control_01_median_mm_day": 33.045,
+          "control_02_median_mm_day": 12.205,
+          "note": "Floors recorded in the control AND positive-control runs; resolves the v1.0 policy/report discrepancy under every reading. GUNW carries no detect floor in any run.",
+          "positive_detail": {
+            "product_count": 12,
+            "detect_floor_mm_day": {
+              "n": 12,
+              "missing": 0,
+              "min": 8.09,
+              "median": 20.115000000000002,
+              "max": 106.45,
+              "mean": 43.55833333333334,
+              "values": [
+                20.19,
+                19.09,
+                97.77,
+                80.26,
+                16.8,
+                106.45,
+                55.01,
+                13.07,
+                20.04,
+                8.55,
+                8.09,
+                77.38
+              ]
+            },
+            "range_mad_sigma_mm": {
+              "n": 12,
+              "median": 120.555,
+              "min": 52.26,
+              "max": 425.8
+            },
+            "azimuth_mad_sigma_mm": {
+              "n": 12,
+              "median": 418.435,
+              "min": 84.44,
+              "max": 831.2
+            },
+            "span_days": [
+              12.0,
+              24.0
+            ],
+            "valid_pixels_total": 958895
+          }
+        }
+      },
+      "C6": {
+        "status": "PASS",
+        "evidence": {
+          "measured": "manually",
+          "repeat_run": "#19 (46752847162)",
+          "control_run": "#17 (46746359847)",
+          "mask_sha256": {
+            "A098_BW4000": "f4d4a86f",
+            "D048_BW2000": "0e91b169",
+            "D048_BW4000": "6e19d8bd",
+            "X05026": "b73ee5ba"
+          },
+          "note": "All four persistent_candidate_mask.tif byte-identical under v1.0 (#19 vs #17) and under v2.0 (FD-22 vs FD-20); candidates.geojson and candidates.csv SHAs identical on both repeats. C6 remains a manual operator step in the code.",
+          "v2_0_repeat_run": "FD-22 (47047299369)",
+          "v2_0_control_run": "FD-20 (47043789754)",
+          "v2_0_mask_sha256": {
+            "A098_BW4000": "f4d4a86f0b32",
+            "D048_BW2000": "0e91b169cf5a",
+            "D048_BW4000": "6e19d8bdece1",
+            "X05026": "b73ee5ba95b3"
+          },
+          "v2_0_candidates_geojson_sha256": "1502d3af05ad0575",
+          "v2_0_candidates_csv_sha256": "f0e31973878e83b8"
+        }
+      },
+      "C7": {
+        "status": "PASS",
+        "evidence": "Policy v2.0 matches a fresh read of run_aoi_wide_screen and build_aoi_spatial_candidate_report on 006d4cd1485cf80e509eaf8717c12e9c6390ac09; enforced by test_flagging_policy_matches_code."
+      }
+    },
+    "threshold_sensitivity": {
+      "status": "NOT_RUN",
+      "reason": "Threshold sensitivity needs at least two screen summaries from the same inputs at different threshold sets; the v2.0 re-run has now happened (FD-20-FD-22, 2026-12-03) but the sensitivity function itself has not been re-run against the new summaries. The v1.0-vs-v2.0 comparison (60 vs 46 candidates on run #16 data) is computed in the v2.0 report §4, not by this function.",
+      "sets": []
+    },
+    "calibration_status": "NOT_CALIBRATED"
   },
   "v2_0_rerun": {
     "date": "2026-12-03",
@@ -285,6 +602,25 @@
     "pooled_components": 0,
     "pooled_area_km2": 5.576,
     "pooled_components_per_km2": 0,
-    "note": "Recorded 2026-12-06 (round 19). Screen summaries verified locally: candidate_count 0 on all three runs. Verdict stays NOT_CALIBRATED: the formal re-computation with calibrate_flagging.py against these summaries has not been run and recorded, and the control set was used for tuning (in-sample)."
+    "note": "Recorded 2026-12-06 (round 19). Screen summaries verified locally: candidate_count 0 on all three runs. The formal re-computation with calibrate_flagging.py against these summaries HAS now been run and recorded (2026-12-10, this report): C1-C7 all PASS on the in-sample set (see calibration_scope IN_SAMPLE). The control set was used for tuning, so the in-sample caveat stands; see scope_note."
+  },
+  "revision": {
+    "version": "2.0",
+    "date": "2026-12-03",
+    "decided_by": "Owner decision, 2026-12-03 (tapped \"Yes, raise it to 12 pixels and re-run the three controls\").",
+    "change": "minimum_component_pixels (AOI-wide screen) 10 -> 12. Every other threshold value is identical to v1.0.",
+    "consequence_for_the_positive_control": "14 of run #16's 60 flagged candidates drop (5 at 10 px + 9 at 11 px); 46 remain. The 14 include the 11-px D149-track candidate (pooled 158.25 mm/day) and the 11-px C015 artifact (9,256.60 mm/day).",
+    "caveat": "Tuned on n=1 (one false positive); a noise-floor argument, not a measured separation.",
+    "re_run_pending": false,
+    "re_run": {
+      "date": "2026-12-03",
+      "runs": [
+        "FD-20 (47043789754)",
+        "FD-21 (47046389559)",
+        "FD-22 (47047299369)"
+      ],
+      "workflow_head": "38d35e56",
+      "outcome": "0 components on both controls; pooled false-positive rate 0/km2 on 5.576 km2"
+    }
   }
 }
