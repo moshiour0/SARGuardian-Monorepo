@@ -930,7 +930,11 @@ export function FlaggedAreasPage() {
             className="flagged-map"
             ref={mapElementRef}
             role="application"
-            aria-label={`Map of flagged areas from ${place.runLabel}, ${place.label}`}
+            aria-label={
+              isLangtang
+                ? 'Map of flagged areas from run 23, Langtang'
+                : `Map of flagged areas from ${place.runLabel}, ${place.label}`
+            }
           />
           {mapError && (
             <div className="flagged-map-message is-error" role="alert">
@@ -1258,7 +1262,7 @@ export function FlaggedAreasPage() {
 
         <footer className="flagged-provenance">
           <p>
-            Data: {place.runLabel} (<a href={RUN_URL}>GitHub Actions run {provenance.run_id}</a>), job{' '}
+            Data: {isLangtang ? 'run #23' : place.runLabel} (<a href={RUN_URL}>GitHub Actions run {provenance.run_id}</a>), job{' '}
             <code>{provenance.job_id}</code>, {formatWindow(provenance.window.start_date, provenance.window.end_date)}
             , science {provenance.science_revision_short}, flagging policy v2.0{' '}
             {isLangtang ? '(calibrated)' : '(not calibrated)'}. Copied from the run&rsquo;s result files (
