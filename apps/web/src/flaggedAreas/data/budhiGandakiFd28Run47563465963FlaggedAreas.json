@@ -1,0 +1,466 @@
+{
+  "schema_version": "sarguardian-flagged-areas/1.0",
+  "provenance": {
+    "artifact": "sarguardian-aoi-dashboard-47563465963-1",
+    "artifact_bytes": 4854557,
+    "artifact_sha256": "",
+    "coordinate_rounding": "lon/lat rounded to 7 decimal places (about 1 cm)",
+    "counts": {
+      "invalid": 0,
+      "measured": 1,
+      "polygons": 1
+    },
+    "derived_from": [
+      "fd28/dashboard/dashboard/stage2-flagged-velocity/stage2-result.json (Stage 2 result file)",
+      "fd28/dashboard/dashboard/aoi-wide-displacement-screen/candidates.geojson (Stage 1 screen)",
+      "fd28-results-2026-12-06.md (run results)",
+      "Artifact SHA-256 was not recorded in the working notes for this run, so it is not shown."
+    ],
+    "derived_on": "2026-12-11",
+    "dropped_fields": "per-pair granule names, source_sha256, and per-pair background/inside/relative medians (not displayed; they live in the artifact)",
+    "flagging_policy_status": "NOT_CALIBRATED",
+    "flagging_policy_version": "2.0",
+    "honesty": {
+      "detachment_coverage": "The single flagged polygon sits 90.4% inside the Sah release union and 0% on Face B rock, on glacier ice. It is a new positive at the Sah source location. The optically pinned scar centroid (84.98073 E, 28.55683 N) is the collapse marker.",
+      "gunw": "GUNW velocity withheld for every polygon (no compatible repeated network).",
+      "hazard_detected": false,
+      "movement_confirmed": false,
+      "validation": "Retrospective replay (FD-28, last date 30 Sep 2026, collapse 11 Oct 2026). Per-event verdict PASS on the retrospective gate. The AOI was corrected post-hoc after the FD-24 null, so this is not a blind discovery. The flagged area is a review candidate, not confirmed displacement."
+    },
+    "job_id": "47563465963-1",
+    "place_name": "Budhi Gandaki (corrected AOI)",
+    "run_id": 47563465963,
+    "science_revision": "006d4cd1485cf80e509eaf8717c12e9c6390ac09",
+    "science_revision_short": "006d4cd",
+    "screen_status": "COMPLETED",
+    "stage2_status": "COMPLETED",
+    "window": {
+      "end_date": "2026-09-30",
+      "start_date": "2026-08-08"
+    }
+  },
+  "candidate_list_order": {
+    "rule": "Stage 1 component-size order within each series block (largest first)",
+    "series_blocks": [
+      "GOFF_PR_P05023_A098_F016_BW4000_SH"
+    ],
+    "is_priority_order": false,
+    "velocities_play_no_part_in_order": true,
+    "note": "Candidates are listed in Stage 1 component-size order within each series block (largest first; A098 block). This order is NOT a priority order. Velocities are shown per candidate but play no part in the order."
+  },
+  "aoi_wkt": "POLYGON ((84.919600000000003 28.517399999999999, 84.954400000000007 28.517399999999999, 84.954400000000007 28.548300000000001, 84.919600000000003 28.548300000000001, 84.919600000000003 28.517399999999999))",
+  "polygons": [
+    {
+      "candidate_id": "GOFF_PR_P05023_A098_F016_BW4000_SH-C001",
+      "series_id": "GOFF_PR_P05023_A098_F016_BW4000_SH",
+      "status": "MEASURED",
+      "error": null,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              84.9404759,
+              28.5310302
+            ],
+            [
+              84.94049,
+              28.5303086
+            ],
+            [
+              84.9396728,
+              28.5302962
+            ],
+            [
+              84.9397009,
+              28.5288529
+            ],
+            [
+              84.9388838,
+              28.5288405
+            ],
+            [
+              84.9389118,
+              28.5273971
+            ],
+            [
+              84.9380947,
+              28.5273847
+            ],
+            [
+              84.9381228,
+              28.5259414
+            ],
+            [
+              84.9397571,
+              28.5259662
+            ],
+            [
+              84.939743,
+              28.5266879
+            ],
+            [
+              84.9405601,
+              28.5267003
+            ],
+            [
+              84.9405461,
+              28.5274219
+            ],
+            [
+              84.9413632,
+              28.5274343
+            ],
+            [
+              84.9412931,
+              28.5310426
+            ],
+            [
+              84.9404759,
+              28.5310302
+            ]
+          ]
+        ]
+      },
+      "centroid": {
+        "lon": 84.939969,
+        "lat": 28.528225
+      },
+      "area_km2": 0.1024,
+      "pixels_approx": 16,
+      "pairs_with_candidate": 2,
+      "pair_persistence_median": 3.0,
+      "interpretation": "AOI-wide offset-anomaly review candidate; not a confirmed displacement or hazard",
+      "goff_series": [
+        {
+          "series_key": [
+            "PR",
+            "048",
+            "D",
+            "074",
+            "2000",
+            "SH",
+            "P05023"
+          ],
+          "status": "MEASURED",
+          "home_series": false,
+          "pooled": {
+            "estimator": "inverse-variance-weighted mean of per-pair interval rates",
+            "window": "window-average rate over the pairs used; not an instantaneous rate",
+            "pair_count": 3,
+            "rate_mm_day": 11.837973389339847,
+            "standard_error_mm_day": 3.6106731283669697,
+            "ci_95pct_mm_day": [
+              4.761054057740587,
+              18.914892720939108
+            ]
+          },
+          "pairs": [
+            {
+              "product_id": "GOFF-009",
+              "reference_date": "20260816",
+              "secondary_date": "20260828",
+              "span_days": 12,
+              "status": "BELOW_FLOOR",
+              "interval_rate_mm_day": 14.400716239637545,
+              "interval_rate_standard_error_mm_day": 5.978388274162996,
+              "interval_rate_95pct_ci_mm_day": [
+                2.683075222278072,
+                26.118357256997015
+              ],
+              "reader_detect_floor_mm_day": 65.4,
+              "inside_pixels": 15
+            },
+            {
+              "product_id": "GOFF-015",
+              "reference_date": "20260828",
+              "secondary_date": "20260909",
+              "span_days": 12,
+              "status": "BELOW_FLOOR",
+              "interval_rate_mm_day": 8.88643292203707,
+              "interval_rate_standard_error_mm_day": 4.614660512021634,
+              "interval_rate_95pct_ci_mm_day": [
+                -0.15830168152533197,
+                17.93116752559947
+              ],
+              "reader_detect_floor_mm_day": 58.33,
+              "inside_pixels": 16
+            },
+            {
+              "product_id": "GOFF-021",
+              "reference_date": "20260909",
+              "secondary_date": "20260921",
+              "span_days": 12,
+              "status": "BELOW_FLOOR",
+              "interval_rate_mm_day": 49.70150380284429,
+              "interval_rate_standard_error_mm_day": 23.79034462395353,
+              "interval_rate_95pct_ci_mm_day": [
+                3.0724283398953744,
+                96.3305792657932
+              ],
+              "reader_detect_floor_mm_day": 70.21,
+              "inside_pixels": 16
+            }
+          ]
+        },
+        {
+          "series_key": [
+            "PR",
+            "048",
+            "D",
+            "074",
+            "4000",
+            "SH",
+            "P05023"
+          ],
+          "status": "MEASURED",
+          "home_series": false,
+          "pooled": {
+            "estimator": "inverse-variance-weighted mean of per-pair interval rates",
+            "window": "window-average rate over the pairs used; not an instantaneous rate",
+            "pair_count": 1,
+            "rate_mm_day": 18.16211789393416,
+            "standard_error_mm_day": 2.029501914567886,
+            "ci_95pct_mm_day": [
+              14.184294141381102,
+              22.139941646487216
+            ]
+          },
+          "pairs": [
+            {
+              "product_id": "GOFF-003",
+              "reference_date": "20260723",
+              "secondary_date": "20260816",
+              "span_days": 24,
+              "status": "BELOW_FLOOR",
+              "interval_rate_mm_day": 18.16211789393416,
+              "interval_rate_standard_error_mm_day": 2.029501914567886,
+              "interval_rate_95pct_ci_mm_day": [
+                14.184294141381102,
+                22.139941646487216
+              ],
+              "reader_detect_floor_mm_day": 20.7,
+              "inside_pixels": 16
+            }
+          ]
+        },
+        {
+          "series_key": [
+            "PR",
+            "098",
+            "A",
+            "016",
+            "4000",
+            "SH",
+            "P05023"
+          ],
+          "status": "MEASURED",
+          "home_series": true,
+          "pooled": {
+            "estimator": "inverse-variance-weighted mean of per-pair interval rates",
+            "window": "window-average rate over the pairs used; not an instantaneous rate",
+            "pair_count": 4,
+            "rate_mm_day": 243.07397835275586,
+            "standard_error_mm_day": 5.109268579083973,
+            "ci_95pct_mm_day": [
+              233.05981193775128,
+              253.08814476776044
+            ]
+          },
+          "pairs": [
+            {
+              "product_id": "GOFF-005",
+              "reference_date": "20260726",
+              "secondary_date": "20260819",
+              "span_days": 24,
+              "status": "MEASURED",
+              "interval_rate_mm_day": 241.30058651960323,
+              "interval_rate_standard_error_mm_day": 7.296600455767719,
+              "interval_rate_95pct_ci_mm_day": [
+                226.9992496262985,
+                255.60192341290795
+              ],
+              "reader_detect_floor_mm_day": 11.85,
+              "inside_pixels": 16
+            },
+            {
+              "product_id": "GOFF-011",
+              "reference_date": "20260819",
+              "secondary_date": "20260831",
+              "span_days": 12,
+              "status": "MEASURED",
+              "interval_rate_mm_day": 263.12932153062087,
+              "interval_rate_standard_error_mm_day": 11.768843928638974,
+              "interval_rate_95pct_ci_mm_day": [
+                240.06238743048849,
+                286.1962556307533
+              ],
+              "reader_detect_floor_mm_day": 25.34,
+              "inside_pixels": 15
+            },
+            {
+              "product_id": "GOFF-017",
+              "reference_date": "20260831",
+              "secondary_date": "20260912",
+              "span_days": 12,
+              "status": "MEASURED",
+              "interval_rate_mm_day": 233.610480372495,
+              "interval_rate_standard_error_mm_day": 9.885372766846787,
+              "interval_rate_95pct_ci_mm_day": [
+                214.2351497494753,
+                252.9858109955147
+              ],
+              "reader_detect_floor_mm_day": 28.6,
+              "inside_pixels": 16
+            },
+            {
+              "product_id": "GOFF-023",
+              "reference_date": "20260912",
+              "secondary_date": "20260924",
+              "span_days": 12,
+              "status": "MEASURED",
+              "interval_rate_mm_day": 236.00344882091233,
+              "interval_rate_standard_error_mm_day": 21.971531358285777,
+              "interval_rate_95pct_ci_mm_day": [
+                192.93924735867222,
+                279.06765028315243
+              ],
+              "reader_detect_floor_mm_day": 63.4,
+              "inside_pixels": 14
+            }
+          ]
+        },
+        {
+          "series_key": [
+            "PR",
+            "149",
+            "D",
+            "074",
+            "2000",
+            "SH",
+            "P05023"
+          ],
+          "status": "MEASURED",
+          "home_series": false,
+          "pooled": {
+            "estimator": "inverse-variance-weighted mean of per-pair interval rates",
+            "window": "window-average rate over the pairs used; not an instantaneous rate",
+            "pair_count": 4,
+            "rate_mm_day": 12.537134693173408,
+            "standard_error_mm_day": 2.0434138317211716,
+            "ci_95pct_mm_day": [
+              8.532043582999911,
+              16.542225803346906
+            ]
+          },
+          "pairs": [
+            {
+              "product_id": "GOFF-007",
+              "reference_date": "20260811",
+              "secondary_date": "20260823",
+              "span_days": 12,
+              "status": "BELOW_FLOOR",
+              "interval_rate_mm_day": 7.289236658608609,
+              "interval_rate_standard_error_mm_day": 2.5328756194443445,
+              "interval_rate_95pct_ci_mm_day": [
+                2.3248004444976944,
+                12.253672872719523
+              ],
+              "reader_detect_floor_mm_day": 55.37,
+              "inside_pixels": 16
+            },
+            {
+              "product_id": "GOFF-013",
+              "reference_date": "20260823",
+              "secondary_date": "20260904",
+              "span_days": 12,
+              "status": "BELOW_FLOOR",
+              "interval_rate_mm_day": 5.995178956398519,
+              "interval_rate_standard_error_mm_day": 4.31033425182152,
+              "interval_rate_95pct_ci_mm_day": [
+                -2.45307617717166,
+                14.443434089968697
+              ],
+              "reader_detect_floor_mm_day": 47.12,
+              "inside_pixels": 16
+            },
+            {
+              "product_id": "GOFF-019",
+              "reference_date": "20260904",
+              "secondary_date": "20260916",
+              "span_days": 12,
+              "status": "BELOW_FLOOR",
+              "interval_rate_mm_day": 54.03927255731859,
+              "interval_rate_standard_error_mm_day": 6.023848452938053,
+              "interval_rate_95pct_ci_mm_day": [
+                42.23252958956,
+                65.84601552507718
+              ],
+              "reader_detect_floor_mm_day": 97.58,
+              "inside_pixels": 15
+            },
+            {
+              "product_id": "GOFF-025",
+              "reference_date": "20260916",
+              "secondary_date": "20260928",
+              "span_days": 12,
+              "status": "BELOW_FLOOR",
+              "interval_rate_mm_day": 24.35347312760747,
+              "interval_rate_standard_error_mm_day": 21.15744856266899,
+              "interval_rate_95pct_ci_mm_day": [
+                -17.11512605522375,
+                65.82207231043868
+              ],
+              "reader_detect_floor_mm_day": 112.06,
+              "inside_pixels": 16
+            }
+          ]
+        },
+        {
+          "series_key": [
+            "PR",
+            "149",
+            "D",
+            "074",
+            "4000",
+            "SH",
+            "P05023"
+          ],
+          "status": "MEASURED",
+          "home_series": false,
+          "pooled": {
+            "estimator": "inverse-variance-weighted mean of per-pair interval rates",
+            "window": "window-average rate over the pairs used; not an instantaneous rate",
+            "pair_count": 1,
+            "rate_mm_day": 0.9762677721743026,
+            "standard_error_mm_day": 1.0070870923208832,
+            "ci_95pct_mm_day": [
+              -0.9976229287746284,
+              2.9501584731232335
+            ]
+          },
+          "pairs": [
+            {
+              "product_id": "GOFF-001",
+              "reference_date": "20260718",
+              "secondary_date": "20260811",
+              "span_days": 24,
+              "status": "BELOW_FLOOR",
+              "interval_rate_mm_day": 0.9762677721743026,
+              "interval_rate_standard_error_mm_day": 1.0070870923208832,
+              "interval_rate_95pct_ci_mm_day": [
+                -0.9976229287746284,
+                2.9501584731232335
+              ],
+              "reader_detect_floor_mm_day": 17.92,
+              "inside_pixels": 15
+            }
+          ]
+        }
+      ],
+      "gunw_status": [
+        "WITHHELD_NO_COMPATIBLE_REPEATED_NETWORK"
+      ]
+    }
+  ]
+}

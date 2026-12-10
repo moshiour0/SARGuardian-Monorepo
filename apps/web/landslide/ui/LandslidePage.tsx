@@ -1072,9 +1072,10 @@ function loadSubmittedHarmonyJobs(): SubmittedHarmonyLayerJob[] {
   }
 }
 
-export function LandslidePage({ user, onHome, onResults, onDisplacements, onKnownPlaceAnalysis, onBackToMap, onDisplacementTaskActivityChange, isResultsPage, isDisplacementPage, isKnownPlaceAnalysisPage, isKnownPlaceSetupPage = false, onSignOut }: {
+export function LandslidePage({ user, onHome, onArchive, onResults, onDisplacements, onKnownPlaceAnalysis, onBackToMap, onDisplacementTaskActivityChange, isResultsPage, isDisplacementPage, isKnownPlaceAnalysisPage, isKnownPlaceSetupPage = false, onSignOut }: {
   user: User;
   onHome: () => void;
+  onArchive: () => void;
   onResults: () => void;
   onBackToMap: () => void;
   onDisplacementTaskActivityChange: (active: boolean) => void;
@@ -1990,6 +1991,9 @@ export function LandslidePage({ user, onHome, onResults, onDisplacements, onKnow
           {actionLabel && onAction && <button className="workspace-nav-link" type="button" onClick={onAction}>
             {actionLabel === 'Home' ? <Icon name="home" /> : <span aria-hidden="true">←</span>}{actionLabel}
           </button>}
+          <button className="workspace-nav-link" type="button" onClick={onArchive}>
+            Archive
+          </button>
           <div className="profile-inline">
             <button className="workspace-profile-trigger" type="button" aria-label="Authenticated user profile" aria-expanded={profileMenuOpen} aria-controls={profileMenuId} onClick={() => setProfileMenuOpen((current) => !current)}>
               {user.photoURL && !profileImageFailed ? <img src={user.photoURL} alt="" className="profile-avatar" onError={() => setProfileImageFailed(true)} /> : <span className="profile-avatar profile-fallback">{(user.displayName ?? user.email ?? 'U').charAt(0).toUpperCase()}</span>}

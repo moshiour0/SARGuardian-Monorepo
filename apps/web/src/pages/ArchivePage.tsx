@@ -2,6 +2,7 @@ import type { User } from 'firebase/auth';
 import { Footer } from '../components/Footer';
 import { Header } from '../components/Header';
 import { ArchiveSection } from '../components/ArchiveSection';
+import { ProcessingArchiveSection } from '../flaggedAreas/ProcessingArchiveSection';
 
 type ArchivePageProps = {
   user: User | null;
@@ -37,6 +38,7 @@ export function ArchivePage({ user, authState, onSignIn, onSignOut, onOpenWorksp
           )}
         </div>
         <ArchiveSection user={user} onSignIn={onSignIn} onOpenWorkspace={onOpenWorkspace} />
+        <ProcessingArchiveSection />
       </main>
       <Footer isArchivePage />
     </div>
