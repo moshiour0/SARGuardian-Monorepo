@@ -10,6 +10,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   PROCESSING_ARCHIVE,
+  archiveEntryForPlace,
   entriesByKind,
   entriesWithMarkers,
   entriesWithoutMarkers,
@@ -141,5 +142,18 @@ describe('processing archive', () => {
       expect(entry.markerStatus).toBe('NONE');
       expect(entry.markerNote.length).toBeGreaterThan(10);
     }
+  });
+
+  it('finds the archive entry for a flagged-areas place by slug', () => {
+    // The flagged-areas page reads its collapse marker from this entry
+    // only — the lookup must never invent a point.
+    const langtang = archiveEntryForPlace('langtang');
+    expect(langtang?.runLabel).toBe('FD-23');
+    expect(langtang?.marker).toEqual({ lat: 28.29041, lng: 85.52985 });
+    // Devastator Creek has a viewer but no collapse marker.
+    const devastator = archiveEntryForPlace('devastator-creek');
+    expect(devastator?.runLabel).toBe('#51');
+    expect(devastator?.marker).toBeNull();
+    expect(archiveEntryForPlace('no-such-place')).toBeNull();
   });
 });

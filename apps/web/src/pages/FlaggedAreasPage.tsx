@@ -30,6 +30,14 @@ import {
 } from '../flaggedAreas/flaggedAreaMath';
 import { flaggedAreasMapOptions, flaggedPolygonStyle } from '../flaggedAreas/flaggedAreaMap';
 import {
+  archiveEntryForPlace,
+  collapseMarkerInfoWindowHtml,
+  collapseMarkerStyle,
+  markerStatusLabel,
+  markerVisualKind,
+  type ProcessingArchiveEntry,
+} from '../flaggedAreas/processingArchive';
+import {
   DETACHMENT_AREA_WKT,
   STABLE_GROUND_CONTROL_01_WKT,
   STABLE_GROUND_CONTROL_02_WKT,
@@ -119,6 +127,46 @@ export function FlaggingRuleToggle({
         </button>
       ))}
       <p className="flagged-rule-note">{FLAGGING_RULES[rule].standingNote}</p>
+    </div>
+  );
+}
+
+/**
+ * The collapse-zone switch for the flagged-areas map. The collapse
+ * marker comes from the processing archive entry for this place — never
+ * invented here. Kept as its own component so the two states can be
+ * rendered and checked without a map. The page's Google Maps marker
+ * clicks do NOT fire the map's click listener, so the marker cannot
+ * steal draw corners — drawing is unaffected.
+ */
+export function CollapseZoneToggle({
+  entry,
+  checked,
+  onChange,
+}: {
+  entry: ProcessingArchiveEntry | null;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  const hasMarker = entry !== null && entry.marker !== null;
+  return (
+    <div className="flagged-collapse-toggle" role="group" aria-label="Collapse zone">
+      <label>
+        <input
+          type="checkbox"
+          checked={checked}
+          disabled={!hasMarker}
+          onChange={(event) => onChange(event.target.checked)}
+        />
+        {' Show collapse zone'}
+      </label>
+      <span className="flagged-collapse-note">
+        {entry && hasMarker
+          ? `${markerStatusLabel(entry)} — ${entry.eventDate}. ${entry.markerSource}`
+          : entry
+            ? `No collapse marker for this place — ${entry.markerNote}`
+            : 'No verified collapse point exists for this place.'}
+      </span>
     </div>
   );
 }
@@ -325,6 +373,17 @@ export function FlaggedAreasPage() {
   const data = place.data;
   const isLangtang = place.isLangtang;
   const RUN_URL = place.runUrl;
+  // The processing archive entry for this place, if one links to this
+  // viewer: its collapse marker is drawn on the same map as the flagged
+  // areas. Null for a place no entry links to — nothing is invented.
+  const archiveEntry = useMemo(() => archiveEntryForPlace(place.slug), [place.slug]);
+  // The collapse zone shows by default, so entering the view shows the
+  // flagged areas and the collapse area together at once; unchecking
+  // hides the marker.
+  const collapseZoneStyle = useMemo(
+    () => (archiveEntry?.marker ? collapseMarkerStyle(markerVisualKind(archiveEntry)) : null),
+    [archiveEntry],
+  );
   const mapElementRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<google.maps.Map | null>(null);
   const aoiOverlayRef = useRef<google.maps.Polygon | null>(null);
@@ -350,6 +409,7 @@ export function FlaggedAreasPage() {
   const [map, setMap] = useState<google.maps.Map | null>(null);
   const [mapError, setMapError] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [showCollapseZone, setShowCollapseZone] = useState(true);
   // Which flagging rule the page shows. Both rules read the same run's
   // data; the rule only filters by pixel count. The default is the
   // 12-pixel rule (DEFAULT_FLAGGING_RULE, one line to flip) — called
@@ -605,6 +665,53 @@ export function FlaggedAreasPage() {
       aoiOverlayRef.current = null;
     };
   }, [map, aoiRing, visible, handleFlaggedClick]);
+
+  /**
+   * The collapse-zone marker: the archive entry's verified marker drawn
+   * on the same map as the flagged areas, so the flagged area and the
+   * collapse area are visible in one place. Same circle-icon style as
+   * the archive map (processingArchiveMap.tsx). The marker click does
+   * NOT fire the map's click listener, so it cannot steal draw corners
+   * — drawing is unaffected. Recreating the marker on toggle matches
+   * the page's overlay patterns.
+   */
+  useEffect(() => {
+    if (!map || !archiveEntry?.marker) return undefined;
+    if (!showCollapseZone) return undefined;
+    const style = collapseMarkerStyle(markerVisualKind(archiveEntry));
+    if (!style) return undefined;
+    const marker = new google.maps.Marker({
+      map,
+      position: { lat: archiveEntry.marker.lat, lng: archiveEntry.marker.lng },
+      zIndex: 90,
+      icon: {
+        path: google.maps.SymbolPath.CIRCLE,
+        scale: 8,
+        fillColor: style.fillColor,
+        fillOpacity: 1,
+        strokeColor: style.strokeColor,
+        strokeWeight: 2,
+      },
+      label: {
+        text: archiveEntry.runLabel,
+        color: style.fillColor,
+        fontSize: '11px',
+        fontWeight: '700',
+      },
+      title: `${archiveEntry.place} — ${archiveEntry.runLabel}`,
+      optimized: true,
+    });
+    const info = new google.maps.InfoWindow();
+    const listener = marker.addListener('click', () => {
+      info.setContent(collapseMarkerInfoWindowHtml(archiveEntry));
+      info.open({ map, anchor: marker });
+    });
+    return () => {
+      listener.remove();
+      info.close();
+      marker.setMap(null);
+    };
+  }, [map, archiveEntry, showCollapseZone]);
 
   useEffect(() => {
     for (const polygon of visible) {
@@ -926,6 +1033,11 @@ export function FlaggedAreasPage() {
               </>
             )}
           </div>
+          <CollapseZoneToggle
+            entry={archiveEntry}
+            checked={showCollapseZone}
+            onChange={setShowCollapseZone}
+          />
           <div
             className="flagged-map"
             ref={mapElementRef}
@@ -962,6 +1074,18 @@ export function FlaggedAreasPage() {
             <span>
               <i className="is-reference" /> Stable area to compare with
             </span>
+            {archiveEntry?.marker && collapseZoneStyle && (
+              <span>
+                <i
+                  className="is-collapse"
+                  style={{
+                    backgroundColor: collapseZoneStyle.fillColor,
+                    borderColor: collapseZoneStyle.strokeColor,
+                  }}
+                />{' '}
+                Collapse zone — {markerStatusLabel(archiveEntry)}
+              </span>
+            )}
           </div>
 
           <div className="flagged-wkt" aria-label="Paste an exact polygon">

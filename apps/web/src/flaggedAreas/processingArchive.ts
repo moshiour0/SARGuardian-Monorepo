@@ -372,6 +372,15 @@ export function entriesWithoutMarkers(entries: ProcessingArchiveEntry[]): Proces
   return entries.filter((entry) => entry.marker === null);
 }
 
+/**
+ * The archive entry for one flagged-areas viewer (?place= slug), or
+ * null when no entry links to that viewer. The collapse marker comes
+ * only from this entry — never invented on the page.
+ */
+export function archiveEntryForPlace(placeSlug: string): ProcessingArchiveEntry | null {
+  return PROCESSING_ARCHIVE.find((entry) => entry.placeSlug === placeSlug) ?? null;
+}
+
 export function markerVisualKind(entry: ProcessingArchiveEntry): MarkerVisualKind {
   if (entry.marker === null) return 'none';
   if (entry.markerStatus === 'CONFIRMED') return 'confirmed';

@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { AreaResultPanel, FlaggedAreasPage, FlaggingRuleToggle } from './FlaggedAreasPage';
+import { AreaResultPanel, CollapseZoneToggle, FlaggedAreasPage, FlaggingRuleToggle } from './FlaggedAreasPage';
+import { archiveEntryForPlace } from '../flaggedAreas/processingArchive';
 import {
   flaggedAreasMapOptions,
   flaggedPolygonStyle,
@@ -310,5 +311,45 @@ describe('candidate-list order label', () => {
     expect(html).not.toMatch(/top ?\d/i);
     expect(html).not.toMatch(/priority (score|badge|ranking)/i);
     expect(html).not.toContain('priority_score');
+  });
+});
+
+describe('collapse zone toggle', () => {
+  it('renders "Show collapse zone" checked when the place has a marker', () => {
+    // The marker comes from the processing archive entry for the place —
+    // the Langtang entry's marker is the Meena detachment point.
+    const entry = archiveEntryForPlace('langtang')!;
+    const html = renderToStaticMarkup(
+      <CollapseZoneToggle entry={entry} checked={true} onChange={() => {}} />,
+    );
+    expect(html).toContain('Show collapse zone');
+    expect(html).toContain('checked');
+    expect(html).toContain('Confirmed collapse point');
+    expect(html).toContain('26 Aug 2026, 02:52:10 UTC');
+    expect(html).not.toContain('disabled');
+  });
+
+  it('renders disabled with the no-marker reason when the place has no marker', () => {
+    // Devastator Creek has a viewer but no collapse marker: the source
+    // was cloud-covered and unobserved.
+    const entry = archiveEntryForPlace('devastator-creek')!;
+    const html = renderToStaticMarkup(
+      <CollapseZoneToggle entry={entry} checked={false} onChange={() => {}} />,
+    );
+    expect(html).toContain('Show collapse zone');
+    expect(html).toContain('disabled');
+    expect(html).toContain('No collapse marker for this place');
+    expect(html).toContain('cloud-covered and unobserved');
+  });
+
+  it('opens the full page on Langtang with the toggle on and the collapse legend', () => {
+    // renderToStaticMarkup runs no effects, so no map loads here — the
+    // toggle and the legend entry still render, which is what the
+    // default (checked) state pins down.
+    const html = renderToStaticMarkup(<FlaggedAreasPage />);
+    expect(html).toContain('Show collapse zone');
+    expect(html).toContain('checked');
+    expect(html).toContain('Confirmed collapse point');
+    expect(html).toContain('Collapse zone — Confirmed collapse point');
   });
 });
