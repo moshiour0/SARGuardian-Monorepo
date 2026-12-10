@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { importLibrary } from '@googlemaps/js-api-loader';
 import { configureGoogleMaps } from '../googleMapsLoader';
-import rawData from '../data/langtangRun46733755242FlaggedAreas.json';
+import { resolveFlaggedAreasPlace } from '../flaggedAreas/flaggedAreasPlaces';
 import {
   DEFAULT_FLAGGING_RULE,
   FLAGGING_RULES,
@@ -23,7 +23,6 @@ import {
   visiblePolygons,
   type AreaAggregate,
   type AreaVerdict,
-  type FlaggedAreasFile,
   type FlaggedPolygonRecord,
   type FlaggingRule,
   type LonLat,
@@ -39,8 +38,12 @@ import {
 import { formatWktPolygon, parseWktPolygon } from '../flaggedAreas/wktPolygon';
 import './FlaggedAreasPage.css';
 
-const data = rawData as unknown as FlaggedAreasFile;
-const RUN_URL = 'https://github.com/moshiour0/SARGuardian-Monorepo/actions/runs/47095445346';
+/**
+ * The page shows one place's run at a time (?place=, Langtang by
+ * default). The data, run label and run link resolve inside the
+ * component (see flaggedAreasPlaces.ts); the Langtang-only copy below
+ * is gated behind isLangtang so no other place inherits it.
+ */
 
 type DrawRole = 'target' | 'reference';
 
@@ -83,11 +86,12 @@ function VerdictBadge({ verdict }: { verdict: AreaVerdict }) {
 }
 
 /**
- * The flagging-rule switch. Both rules read the same run #23 data; the
+ * The flagging-rule switch. Both rules read the same run's data; the
  * rule only decides which polygons are shown and measured, by their
  * pixel count. The counts come from the data, so they cannot drift from
  * what the map shows. Kept as its own component so the two states can be
- * rendered and checked without a map.
+ * rendered and checked without a map. Shown only for Langtang: the
+ * standing notes name the Langtang calibration runs.
  */
 export function FlaggingRuleToggle({
   rule,
@@ -311,6 +315,10 @@ function WktInputBlock({
 }
 
 export function FlaggedAreasPage() {
+  const place = useMemo(() => resolveFlaggedAreasPlace(window.location.search), []);
+  const data = place.data;
+  const isLangtang = place.isLangtang;
+  const RUN_URL = place.runUrl;
   const mapElementRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<google.maps.Map | null>(null);
   const aoiOverlayRef = useRef<google.maps.Polygon | null>(null);
@@ -336,17 +344,18 @@ export function FlaggedAreasPage() {
   const [map, setMap] = useState<google.maps.Map | null>(null);
   const [mapError, setMapError] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  // Which flagging rule the page shows. Both rules read the same run #23
+  // Which flagging rule the page shows. Both rules read the same run's
   // data; the rule only filters by pixel count. The default is the
-  // calibrated 12-pixel rule (DEFAULT_FLAGGING_RULE, one line to flip).
+  // 12-pixel rule (DEFAULT_FLAGGING_RULE, one line to flip) — called
+  // calibrated only for Langtang, where the calibration runs back it.
   const [flaggingRule, setFlaggingRule] = useState<FlaggingRule>(DEFAULT_FLAGGING_RULE);
-  const visible = useMemo(() => visiblePolygons(data.polygons, flaggingRule), [flaggingRule]);
+  const visible = useMemo(() => visiblePolygons(data.polygons, flaggingRule), [data, flaggingRule]);
   const counts = useMemo(
     () => ({
       '12px': ruleCounts(data.polygons, '12px'),
       '10px': ruleCounts(data.polygons, '10px'),
     }),
-    [],
+    [data],
   );
   const shownCounts = counts[flaggingRule];
 
@@ -401,7 +410,7 @@ export function FlaggedAreasPage() {
   const referenceRingRef = useRef(referenceRing);
   referenceRingRef.current = referenceRing;
 
-  const aoiRing = useMemo(() => parseAoiWkt(data.aoi_wkt), []);
+  const aoiRing = useMemo(() => parseAoiWkt(data.aoi_wkt), [data]);
   const selected = useMemo(
     () => visible.find((polygon) => polygon.candidate_id === selectedId) ?? null,
     [selectedId, visible],
@@ -835,25 +844,41 @@ export function FlaggedAreasPage() {
     <div className="flagged-areas-page">
       <div className="flagged-areas-inner">
         <header className="flagged-header">
-          <p className="section-eyebrow">SARGUARDIAN · LANGTANG, GOSAIKUNDA-04</p>
+          <p className="section-eyebrow">{place.eyebrow}</p>
           <h1>Flagged areas — what moved, and how fast</h1>
           <p>
-            Run #23 · {formatWindow(provenance.window.start_date, provenance.window.end_date)} · science{' '}
+            {place.runLabel} · {formatWindow(provenance.window.start_date, provenance.window.end_date)} · science{' '}
             {provenance.science_revision_short} · flagging policy v2.0 data · {shownCounts.total} flagged areas,{' '}
             {shownCounts.measured} measured, {shownCounts.invalid} without a velocity — showing the{' '}
-            {FLAGGING_RULES[flaggingRule].longLabel} rule.
+            {isLangtang ? FLAGGING_RULES[flaggingRule].longLabel : '12-pixel screening'} rule.
           </p>
         </header>
 
-        <FlaggingRuleToggle rule={flaggingRule} counts={counts} onChange={changeFlaggingRule} />
+        {isLangtang ? (
+          <FlaggingRuleToggle rule={flaggingRule} counts={counts} onChange={changeFlaggingRule} />
+        ) : (
+          <p className="flagged-rule-note">
+            Screening rule (policy v2.0): 12 pixels minimum. The thresholds are not calibrated, so every flagged
+            area is a review candidate, not confirmed movement.
+          </p>
+        )}
 
         <div className="flagged-honesty" role="note">
           <strong>Read this first — exploratory result, not a confirmed finding.</strong>{' '}
-          {flaggingRule === '12px'
-            ? `The 12-pixel rule is calibrated — the calibration re-runs flagged nothing on stable ground — but these ${shownCounts.total} areas are still review candidates, not confirmed displacement, and movement is not confirmed for this run.`
-            : `The 10-pixel rule is not calibrated — it flagged one 11-pixel patch on stable ground in the calibration runs. These ${shownCounts.total} areas are review candidates, not confirmed displacement, and movement is not confirmed for this run.`}{' '}
-          GUNW velocity is withheld for every area. The published detachment point (Wang et al. 2026) is not covered
-          — the nearest flagged edge is 1.42 km away.
+          {isLangtang ? (
+            <>
+              {flaggingRule === '12px'
+                ? `The 12-pixel rule is calibrated — the calibration re-runs flagged nothing on stable ground — but these ${shownCounts.total} areas are still review candidates, not confirmed displacement, and movement is not confirmed for this run.`
+                : `The 10-pixel rule is not calibrated — it flagged one 11-pixel patch on stable ground in the calibration runs. These ${shownCounts.total} areas are review candidates, not confirmed displacement, and movement is not confirmed for this run.`}{' '}
+              GUNW velocity is withheld for every area. The published detachment point (Wang et al. 2026) is not
+              covered — the nearest flagged edge is 1.42 km away.
+            </>
+          ) : (
+            <>
+              The thresholds are not calibrated. {provenance.honesty.validation}{' '}
+              {provenance.honesty.detachment_coverage}
+            </>
+          )}
         </div>
 
         <div className="flagged-map-shell">
@@ -899,7 +924,7 @@ export function FlaggedAreasPage() {
             className="flagged-map"
             ref={mapElementRef}
             role="application"
-            aria-label="Map of flagged areas from run 23, Langtang"
+            aria-label={`Map of flagged areas from ${place.runLabel}, ${place.label}`}
           />
           {mapError && (
             <div className="flagged-map-message is-error" role="alert">
@@ -942,11 +967,19 @@ export function FlaggedAreasPage() {
                 title="Target area — exact polygon"
                 text={wktText.target}
                 error={wktError.target}
-                prefill={[
-                  { label: 'Langtang detachment area', wkt: DETACHMENT_AREA_WKT },
-                  { label: 'UNOSAT detachment outline (paper)', wkt: UNOSAT_DETACHMENT_AREA_WKT },
-                ]}
-                note="Two detachment pre-fills, and they are different ground. The Langtang detachment area is a 1 km square around the published point (Wang et al. 2026: 28.2801° N, 85.5496° E, 5,308 m) — the paper gives a point, not a polygon. Expect no measured area there: no flagged polygon covers it (nearest flagged edge 1.42 km away). The UNOSAT detachment outline is the mapped detachment from Kutoğlu et al. (2026), Remote Sensing 18(21), 3727: in this run it holds one measured area and returns about 10.25 mm/day. The paper itself reports +24.85 mm eastward and −19.03 mm vertical over its final pre-event 24-day window — component displacements over one window, a different quantity measured a different way, so the two numbers are not expected to match."
+                prefill={
+                  isLangtang
+                    ? [
+                        { label: 'Langtang detachment area', wkt: DETACHMENT_AREA_WKT },
+                        { label: 'UNOSAT detachment outline (paper)', wkt: UNOSAT_DETACHMENT_AREA_WKT },
+                      ]
+                    : []
+                }
+                note={
+                  isLangtang
+                    ? 'Two detachment pre-fills, and they are different ground. The Langtang detachment area is a 1 km square around the published point (Wang et al. 2026: 28.2801° N, 85.5496° E, 5,308 m) — the paper gives a point, not a polygon. Expect no measured area there: no flagged polygon covers it (nearest flagged edge 1.42 km away). The UNOSAT detachment outline is the mapped detachment from Kutoğlu et al. (2026), Remote Sensing 18(21), 3727: in this run it holds one measured area and returns about 10.25 mm/day. The paper itself reports +24.85 mm eastward and −19.03 mm vertical over its final pre-event 24-day window — component displacements over one window, a different quantity measured a different way, so the two numbers are not expected to match.'
+                    : 'No pre-filled polygons for this place — paste a WKT polygon to measure it.'
+                }
                 onTextChange={(text) => setWktText((texts) => ({ ...texts, target: text }))}
                 onApply={() => applyWkt('target', wktText.target)}
                 onPrefill={(wkt) => applyWkt('target', wkt)}
@@ -956,11 +989,19 @@ export function FlaggedAreasPage() {
                 title="Reference area — exact polygon"
                 text={wktText.reference}
                 error={wktError.reference}
-                prefill={[
-                  { label: 'Stable-ground control 01', wkt: STABLE_GROUND_CONTROL_01_WKT },
-                  { label: 'Stable-ground control 02', wkt: STABLE_GROUND_CONTROL_02_WKT },
-                ]}
-                note="Measured stable ground from the calibration runs: control 02 (2.543 km², 4,304 m from the nearest scar edge) flagged nothing in run #18 and holds no flagged area in this run either — expect no reference rate there, and that is what quiet ground looks like. Control 01 sits closer to the scar and flagged one 11 px component in run #17, and in this run it holds one measured flagged area (A098 C011, about 85 mm/day pooled), so pasting it as a reference returns a rate: it is not quiet ground in this run."
+                prefill={
+                  isLangtang
+                    ? [
+                        { label: 'Stable-ground control 01', wkt: STABLE_GROUND_CONTROL_01_WKT },
+                        { label: 'Stable-ground control 02', wkt: STABLE_GROUND_CONTROL_02_WKT },
+                      ]
+                    : []
+                }
+                note={
+                  isLangtang
+                    ? 'Measured stable ground from the calibration runs: control 02 (2.543 km², 4,304 m from the nearest scar edge) flagged nothing in run #18 and holds no flagged area in this run either — expect no reference rate there, and that is what quiet ground looks like. Control 01 sits closer to the scar and flagged one 11 px component in run #17, and in this run it holds one measured flagged area (A098 C011, about 85 mm/day pooled), so pasting it as a reference returns a rate: it is not quiet ground in this run.'
+                    : 'No pre-filled stable-ground controls for this place — paste a WKT polygon to compare against.'
+                }
                 onTextChange={(text) => setWktText((texts) => ({ ...texts, reference: text }))}
                 onApply={() => applyWkt('reference', wktText.reference)}
                 onPrefill={(wkt) => applyWkt('reference', wkt)}
@@ -971,7 +1012,6 @@ export function FlaggedAreasPage() {
 
         <div className="flagged-select-row">
           <label htmlFor="flagged-area-select">Or choose a flagged area from the list:</label>
-          <p className="flagged-rule-note">{data.candidate_list_order.note}</p>
           <select
             id="flagged-area-select"
             value={selectedId ?? ''}
@@ -1048,7 +1088,9 @@ export function FlaggedAreasPage() {
                   relative to the rest of the area, over the pairs used. It is a review candidate, not confirmed
                   displacement —{' '}
                   {flaggingRule === '12px'
-                    ? 'the 12-pixel rule is calibrated, but movement is not confirmed for this run.'
+                    ? isLangtang
+                      ? 'the 12-pixel rule is calibrated, but movement is not confirmed for this run.'
+                      : 'the 12-pixel screening rule is not calibrated, and movement is not confirmed for this run.'
                     : 'the 10-pixel rule is uncalibrated and movement is not confirmed for this run.'}
                 </p>
                 {selectedHomeSeries && (
@@ -1126,7 +1168,11 @@ export function FlaggedAreasPage() {
 
           <AreaResultPanel
             title="Stable area to compare it with"
-            intro="Draw a stable area to compare it with, or paste its exact polygon (WKT) below the map — a control polygon is verified stable ground from the calibration runs. Without it, the target is measured against the rest of the job area."
+            intro={
+              isLangtang
+                ? 'Draw a stable area to compare it with, or paste its exact polygon (WKT) below the map — a control polygon is verified stable ground from the calibration runs. Without it, the target is measured against the rest of the job area.'
+                : 'Draw a stable area to compare it with, or paste its exact polygon (WKT) below the map. Without it, the target is measured against the rest of the job area.'
+            }
             aggregate={referenceAggregate}
             verdict={referenceVerdict}
             closed={referenceClosed}
@@ -1177,12 +1223,23 @@ export function FlaggedAreasPage() {
             build it from. GOFF range and GUNW line-of-sight are never averaged into one number.
           </p>
           <p>
-            <strong>The flagging rule</strong> decides which areas count as flagged, by size: 12 pixels minimum is
-            the calibrated rule — the calibration re-runs flagged nothing on stable ground — and this run was flagged
-            under it. 10 pixels is the exploratory rule, which flagged one 11-pixel patch on stable ground in the
-            calibration runs. Switching the rule switches the map, the list, and every measurement on this page to the
-            same rule; the underlying run does not change. On this run both rules show the same 46 areas: no areas
-            drop out at 12 pixels, and the D149-track candidate (11 pixels, 158.25 mm/day) is not in this run.
+            <strong>The flagging rule</strong> decides which areas count as flagged, by size:{' '}
+            {isLangtang ? (
+              <>
+                12 pixels minimum is the calibrated rule — the calibration re-runs flagged nothing on stable
+                ground — and this run was flagged under it. 10 pixels is the exploratory rule, which flagged one
+                11-pixel patch on stable ground in the calibration runs. Switching the rule switches the map, the
+                list, and every measurement on this page to the same rule; the underlying run does not change. On
+                this run both rules show the same 46 areas: no areas drop out at 12 pixels, and the D149-track
+                candidate (11 pixels, 158.25 mm/day) is not in this run.
+              </>
+            ) : (
+              <>
+                12 pixels minimum is the screening rule. The thresholds are not calibrated — the system is
+                NOT_CALIBRATED — so every flagged area is a review candidate, not confirmed movement. The
+                underlying run does not change.
+              </>
+            )}
           </p>
           <p>
             <strong>Pasting a polygon (WKT)</strong> measures exactly the polygon you typed — same estimator, same
@@ -1194,18 +1251,27 @@ export function FlaggedAreasPage() {
 
         <footer className="flagged-provenance">
           <p>
-            Data: run #23 (<a href={RUN_URL}>GitHub Actions run 47095445346</a>), job{' '}
+            Data: {place.runLabel} (<a href={RUN_URL}>GitHub Actions run {provenance.run_id}</a>), job{' '}
             <code>{provenance.job_id}</code>, {formatWindow(provenance.window.start_date, provenance.window.end_date)}
-            , science {provenance.science_revision_short}, flagging policy v2.0 (calibrated). Copied from
-            the run&rsquo;s result files ({provenance.derived_from.join(', ')}); artifact SHA-256{' '}
-            <code>{provenance.artifact_sha256.slice(0, 16)}…</code>
+            , science {provenance.science_revision_short}, flagging policy v2.0{' '}
+            {isLangtang ? '(calibrated)' : '(not calibrated)'}. Copied from the run&rsquo;s result files (
+            {provenance.derived_from.join(', ')})
+            {provenance.artifact_sha256 ? (
+              <>
+                ; artifact SHA-256 <code>{provenance.artifact_sha256.slice(0, 16)}…</code>
+              </>
+            ) : (
+              '; artifact SHA-256 was not recorded for this run'
+            )}
+            .
           </p>
           <p>
             This page is a real-data view of that run, not a validated dashboard result — the dashboard criteria D-1 to
             D-6 are not all met (the mask is not stored with the job record). A processing PASS confirms structural and
-            provenance checks, not independent geophysical accuracy. The rule switch shows the same run under the
-            12-pixel (calibrated, policy v2.0) or 10-pixel (exploratory, policy v1.0) minimum; it does not re-run
-            anything.
+            provenance checks, not independent geophysical accuracy.{' '}
+            {isLangtang
+              ? 'The rule switch shows the same run under the 12-pixel (calibrated, policy v2.0) or 10-pixel (exploratory, policy v1.0) minimum; it does not re-run anything.'
+              : 'The thresholds are not calibrated; it does not re-run anything.'}
           </p>
         </footer>
       </div>
