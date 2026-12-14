@@ -14,7 +14,7 @@
       "roadmap-execution/ranking/exploratory/humantay-results/dashboard/stage2-flagged-velocity/stage2-result.json (Stage 2 result file)",
       "roadmap-execution/ranking/exploratory/humantay-results/dashboard/aoi-wide-displacement-screen/candidates.geojson (Stage 1 screen)",
       "roadmap-execution/ranking/exploratory/humantay-results/analysis.md (run analysis)",
-      "Exploratory screening only — not program evidence. No Supabase job row exists for this run; the job id is the GitHub run id."
+      "Exploratory screening only: not program evidence. No Supabase job row exists for this run; the job id is the GitHub run id."
     ],
     "derived_on": "2026-12-11",
     "dropped_fields": "per-pair granule names, source_sha256, and per-pair background/inside/relative medians (not displayed; they live in the artifact)",
@@ -25,7 +25,7 @@
       "gunw": "GUNW velocity withheld for every polygon (no compatible repeated network).",
       "hazard_detected": false,
       "movement_confirmed": false,
-      "validation": "Exploratory screening only — not program evidence. The two flagged areas are review candidates, not confirmed displacement."
+      "validation": "Exploratory screening only: not program evidence. The two flagged areas are review candidates, not confirmed displacement."
     },
     "job_id": "48550347697-1",
     "place_name": "Laguna Humantay, Peru",

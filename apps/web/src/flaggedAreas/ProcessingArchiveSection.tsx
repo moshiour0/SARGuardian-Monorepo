@@ -49,13 +49,13 @@ function ArchiveEntryCard({ entry }: { entry: ProcessingArchiveEntry }) {
         <p>
           <strong>Collapse marker: {markerStatusLabel(entry)}.</strong>{' '}
           {entry.marker
-            ? `${formatLatLng(entry.marker.lat, entry.marker.lng)} — ${entry.markerSource}. Event: ${entry.eventDate}.`
+            ? `${formatLatLng(entry.marker.lat, entry.marker.lng)}, ${entry.markerSource}. Event: ${entry.eventDate}.`
             : `${entry.eventDate}. `}
           {entry.markerNote}
         </p>
         {entry.kind === 'EXPLORATORY' && (
           <p>
-            <strong>Exploratory — not program evidence.</strong>
+            <strong>Exploratory: not program evidence.</strong>
           </p>
         )}
       </div>
@@ -104,8 +104,8 @@ export function ProcessingArchiveSection() {
         <h2>Processing archive</h2>
         <p>
           Every Find Displacements run screened for a landslide or glacier-collapse event. SARGuardian flags
-          candidates for human review — it does not predict collapses, and the flagging thresholds are not
-          calibrated. Rates are window-average rates from the runs’ Stage 2 records, not instant speeds and not
+          candidates for human review, it does not predict collapses, and the flagging thresholds are not
+          calibrated. Rates are window-average rates from the runs' Stage 2 records, not instant speeds and not
           forecasts. Where data was collected before the collapse, the flagged areas were visible in that data;
           nothing here says anyone was warned.
         </p>
@@ -146,7 +146,7 @@ export function ProcessingArchiveSection() {
             <option value="ALL">All places</option>
             {PROCESSING_ARCHIVE.map((entry) => (
               <option key={entry.id} value={entry.id}>
-                {entry.place} — {entry.runLabel}
+                {entry.place}, {entry.runLabel}
               </option>
             ))}
           </select>
@@ -167,7 +167,7 @@ export function ProcessingArchiveSection() {
       )}
       {exploratoryVisible.length > 0 && (
         <>
-          <h3>Exploratory runs — not program evidence</h3>
+          <h3>Exploratory runs</h3>
           <div className="archive-list">
             {exploratoryVisible.map((entry) => (
               <ArchiveEntryCard key={entry.id} entry={entry} />
@@ -182,7 +182,7 @@ export function ProcessingArchiveSection() {
       )}
       {withoutMarkers.length > 0 && (
         <p className="section-status">
-          {withoutMarkers.map((entry) => entry.place).join(', ')}: no collapse marker is placed — see each
+          {withoutMarkers.map((entry) => entry.place).join(', ')}: no collapse marker is placed, see each
           entry for the reason.
         </p>
       )}

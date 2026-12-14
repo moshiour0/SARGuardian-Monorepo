@@ -61,7 +61,7 @@ export type ProcessingArchiveEntry = {
   markerStatus: MarkerStatus;
   /** Where the marker point comes from (empty when there is no marker). */
   markerSource: string;
-  /** Event date, or "No collapse — control site". */
+  /** Event date, or "No collapse: control site". */
   eventDate: string;
   /** What the marker means, or why there is no marker. */
   markerNote: string;
@@ -97,14 +97,14 @@ export const PROCESSING_ARCHIVE: ProcessingArchiveEntry[] = [
     windowEnd: '2026-08-20',
     flaggedCount: 46,
     measuredCount: 46,
-    status: 'Retrospective replay — PASS (retrospective gate), C009 sent for review',
+    status: 'Retrospective replay: PASS (retrospective gate), C009 sent for review',
     rateRange: null,
     marker: { lat: 28.29041, lng: 85.52985 },
     markerStatus: 'CONFIRMED',
     markerSource: 'Meena detachment point (also UNOSAT outline D, 1.9568 km²)',
     eventDate: '26 Aug 2026, 02:52:10 UTC',
     markerNote:
-      '46/46 is the acceptance re-run under contract v1.1; the run’s own Stage 2 was 31 measured / 15 invalid under v1.0. Flagged-area rates are in the flagged-areas view; the C009 Known Place velocity (~206 mm/day) is a separate deep measurement.',
+      '46/46 is the acceptance re-run under contract v1.1; the run's own Stage 2 was 31 measured / 15 invalid under v1.0. Flagged-area rates are in the flagged-areas view; the C009 Known Place velocity (~206 mm/day) is a separate Known Place measurement.',
     placeSlug: 'langtang',
     polygonsNote: null,
   },
@@ -118,14 +118,14 @@ export const PROCESSING_ARCHIVE: ProcessingArchiveEntry[] = [
     windowEnd: '2026-09-30',
     flaggedCount: 13,
     measuredCount: 10,
-    status: 'Retrospective replay — null on overlap (0 overlap with pinned scar)',
+    status: 'Retrospective replay: null on overlap (0 overlap with pinned scar)',
     rateRange: null,
     marker: { lat: 28.55683, lng: 84.98073 },
     markerStatus: 'CONFIRMED',
     markerSource: 'Optically pinned scar centroid (scar polygon 0.4286 km²)',
     eventDate: '11 Oct 2026 ~04:20 NPT (10 Oct 22:35 UTC)',
     markerNote:
-      'Sah’s source location (4.07 km away, on a different slope) is not marked — it is the wrong slope.',
+      'Sah's source location (4.07 km away, on a different slope) is not marked, it is the wrong slope.',
     placeSlug: 'budhi-fd24',
     polygonsNote: null,
   },
@@ -139,7 +139,7 @@ export const PROCESSING_ARCHIVE: ProcessingArchiveEntry[] = [
     windowEnd: '2026-09-30',
     flaggedCount: 13,
     measuredCount: 13,
-    status: 'Retrospective replay — null on overlap; multi-ring fix demonstrated',
+    status: 'Retrospective replay: null on overlap; multi-ring fix demonstrated',
     rateRange: null,
     marker: { lat: 28.55683, lng: 84.98073 },
     markerStatus: 'CONFIRMED',
@@ -159,14 +159,14 @@ export const PROCESSING_ARCHIVE: ProcessingArchiveEntry[] = [
     windowEnd: '2026-09-30',
     flaggedCount: 1,
     measuredCount: 1,
-    status: 'Retrospective replay — PASS (retrospective gate); new positive at Sah source',
+    status: 'Retrospective replay: PASS (retrospective gate); new positive at Sah source',
     rateRange: '243.07 ± 5.11 mm/day',
     marker: { lat: 28.55683, lng: 84.98073 },
     markerStatus: 'CONFIRMED',
     markerSource: 'Optically pinned scar centroid (scar polygon 0.4286 km²)',
     eventDate: '11 Oct 2026 ~04:20 NPT (10 Oct 22:35 UTC)',
     markerNote:
-      'Post-hoc corrected AOI — not a blind discovery. The flag is 0% on Face B rock, 90.4% inside the Sah release union, on glacier ice.',
+      'Post-hoc corrected AOI, not a blind discovery. The flag is 0% on Face B rock, 90.4% inside the Sah release union, on glacier ice.',
     placeSlug: 'budhi-fd28',
     polygonsNote: null,
   },
@@ -188,9 +188,9 @@ export const PROCESSING_ARCHIVE: ProcessingArchiveEntry[] = [
       'Centroid of digitised Rutschung polygon (0.4511 km²) from the Kandersteg municipality map',
     eventDate: '8 Aug 2026 ~13:30 local (~11:30 UTC)',
     markerNote:
-      'The polygon is the monitored Rutschung area, not a scar outline. Known Place velocity is reference-dependent (14.7 / 14.0 / 29.0 mm/day) — no single velocity is quotable.',
+      'The polygon is the monitored Rutschung area, not a scar outline. Known Place velocity is reference-dependent (14.7 / 14.0 / 29.0 mm/day); quote the reference with any velocity.',
     placeSlug: null,
-    polygonsNote: 'No flagged polygons — nothing to show on the flagged-areas map.',
+    polygonsNote: 'This run produced zero flagged polygons.',
   },
   {
     id: 'brienz-fd26',
@@ -207,11 +207,11 @@ export const PROCESSING_ARCHIVE: ProcessingArchiveEntry[] = [
     marker: null,
     markerStatus: 'NONE',
     markerSource: '',
-    eventDate: 'No collapse — control site',
+    eventDate: 'No collapse: control site',
     markerNote:
-      'No marker: no collapse at this control site. The pre-registered target box (9.57–9.62 E, 46.665–46.695 N) is the authors’ construction, not a published outline.',
+      'No marker: no collapse at this control site. The pre-registered target box (9.57–9.62 E, 46.665–46.695 N) is the authors' construction, not a published outline.',
     placeSlug: null,
-    polygonsNote: 'No flagged polygons — nothing to show on the flagged-areas map.',
+    polygonsNote: 'This run produced zero flagged polygons.',
   },
   {
     id: 'mizhirgi-fd29',
@@ -223,15 +223,15 @@ export const PROCESSING_ARCHIVE: ProcessingArchiveEntry[] = [
     windowEnd: '2026-09-05',
     flaggedCount: 0,
     measuredCount: 0,
-    status: 'Total null — per-event verdict FAIL (diagnosis: no flag)',
+    status: 'Total null: per-event verdict FAIL (diagnosis: no flag)',
     rateRange: null,
     marker: { lat: 43.04417, lng: 43.14889 },
     markerStatus: 'APPROXIMATE',
     markerSource: 'Mt Mizhirgi peak; break-off ~4,900 m, strip ~240 m wide, northern slopes',
     eventDate: '6 Sep 2026 ~17:00 local (~14:00 UTC)',
-    markerNote: 'Point + extent only — no vector outline exists.',
+    markerNote: 'Point + extent only: no vector outline exists.',
     placeSlug: null,
-    polygonsNote: 'No flagged polygons — nothing to show on the flagged-areas map.',
+    polygonsNote: 'This run produced zero flagged polygons.',
   },
   {
     id: 'iliamna-48',
@@ -243,7 +243,7 @@ export const PROCESSING_ARCHIVE: ProcessingArchiveEntry[] = [
     windowEnd: '2026-10-20',
     flaggedCount: 4,
     measuredCount: 4,
-    status: 'Exploratory screening — 4 flags, all 100% on glacier ice',
+    status: 'Exploratory screening: 4 flags, all 100% on glacier ice',
     rateRange: '449–576 mm/day',
     marker: { lat: 60.0319, lng: -153.0918 },
     markerStatus: 'APPROXIMATE',
@@ -264,14 +264,14 @@ export const PROCESSING_ARCHIVE: ProcessingArchiveEntry[] = [
     windowEnd: '2026-10-21',
     flaggedCount: 4,
     measuredCount: 4,
-    status: 'Exploratory screening — 4 flags, all 100% on Bisgletscher',
+    status: 'Exploratory screening: 4 flags, all 100% on Bisgletscher',
     rateRange: '289–432 mm/day',
     marker: { lat: 46.10167, lng: 7.71611 },
     markerStatus: 'APPROXIMATE',
     markerSource: 'Weisshorn summit; east face, Bisgletscher area',
     eventDate: 'Final block 24 Nov 2026',
     markerNote:
-      'One inventory line says 25 Nov 2026. No published source outline. The flags are the glacier moving, not the monitored rock block — which is why the rates exceed the press-reported 20 cm/day for the block. The two D138-flagged polygons’ velocities are D037-track measurements (see the flagged-areas view).',
+      'One inventory line says 25 Nov 2026. No published source outline. The flags are the glacier moving, not the monitored rock block, which is why the rates exceed the press-reported 20 cm/day for the block. The two D138-flagged polygons' velocities are D037-track measurements (see the flagged-areas view).',
     placeSlug: 'weisshorn',
     polygonsNote: null,
   },
@@ -285,7 +285,7 @@ export const PROCESSING_ARCHIVE: ProcessingArchiveEntry[] = [
     windowEnd: '2026-10-20',
     flaggedCount: 2,
     measuredCount: 2,
-    status: 'Exploratory screening — 2 flags, mixed ice, weak signal',
+    status: 'Exploratory screening: 2 flags, mixed ice, weak signal',
     rateRange: '29–31 mm/day',
     marker: { lat: -13.379, lng: -72.585 },
     markerStatus: 'APPROXIMATE',
@@ -306,7 +306,7 @@ export const PROCESSING_ARCHIVE: ProcessingArchiveEntry[] = [
     windowEnd: '2026-10-19',
     flaggedCount: 2,
     measuredCount: 2,
-    status: 'Exploratory screening — 2 flags, on Pylon / Capricorn glaciers',
+    status: 'Exploratory screening: 2 flags, on Pylon / Capricorn glaciers',
     rateRange: '11–16 mm/day',
     marker: null,
     markerStatus: 'NONE',
@@ -326,7 +326,7 @@ export const PROCESSING_ARCHIVE: ProcessingArchiveEntry[] = [
     windowEnd: '2026-10-16',
     flaggedCount: 0,
     measuredCount: 0,
-    status: 'Exploratory screening — genuine null (0 persistent px after gate)',
+    status: 'Exploratory screening: genuine null (0 persistent px after gate)',
     rateRange: null,
     marker: { lat: 28.0635, lng: 89.7146 },
     markerStatus: 'DERIVED',
@@ -335,7 +335,7 @@ export const PROCESSING_ARCHIVE: ProcessingArchiveEntry[] = [
     markerNote:
       'Landslide dammed the stream. No pre-failure movement documented. The marker is derived, not surveyed.',
     placeSlug: null,
-    polygonsNote: 'No flagged polygons — nothing to show on the flagged-areas map.',
+    polygonsNote: 'This run produced zero flagged polygons.',
   },
   {
     id: 'shintaphu-tsho-53',
@@ -347,14 +347,14 @@ export const PROCESSING_ARCHIVE: ProcessingArchiveEntry[] = [
     windowEnd: '2026-10-16',
     flaggedCount: 1,
     measuredCount: 1,
-    status: 'Exploratory screening — 1 flag, 100% on ice',
+    status: 'Exploratory screening: 1 flag, 100% on ice',
     rateRange: '94.18 ± 4.11 mm/day',
     marker: { lat: 28.1686, lng: 89.8529 },
     markerStatus: 'LAKE',
     markerSource: 'Shintaphu Tsho (the lake itself)',
     eventDate: 'GLOF 29 Oct 2026',
     markerNote:
-      'Lake only — no collapse marker. The trigger is only “possible”/“likely” ice break-off; no confirmed collapse source exists.',
+      'Lake only, no collapse marker. The trigger is only "possible"/"likely" ice break-off; no confirmed collapse source exists.',
     placeSlug: 'shintaphu-tsho',
     polygonsNote: null,
   },
@@ -404,7 +404,7 @@ export function collapseMarkerStyle(kind: MarkerVisualKind): MarkerStyle | null 
     return { fillColor: '#b45309', strokeColor: '#7c2d12', label: 'Approximate collapse area' };
   }
   if (kind === 'lake') {
-    return { fillColor: '#0284c7', strokeColor: '#0c4a6e', label: 'Lake only — no collapse marker' };
+    return { fillColor: '#0284c7', strokeColor: '#0c4a6e', label: 'Lake only: no collapse marker' };
   }
   return null;
 }
@@ -414,7 +414,7 @@ export function markerStatusLabel(entry: ProcessingArchiveEntry): string {
   if (entry.markerStatus === 'CONFIRMED') return 'Confirmed collapse point';
   if (entry.markerStatus === 'APPROXIMATE') return 'Approximate collapse area';
   if (entry.markerStatus === 'DERIVED') return 'Derived location (approximate)';
-  if (entry.markerStatus === 'LAKE') return 'Lake only — no collapse marker';
+  if (entry.markerStatus === 'LAKE') return 'Lake only, no collapse marker';
   return 'No marker';
 }
 

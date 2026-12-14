@@ -51,7 +51,7 @@ describe('collapse markers', () => {
     const shintaphu = byId.get('shintaphu-tsho-53')!;
     expect(shintaphu.marker).toEqual({ lat: 28.1686, lng: 89.8529 });
     expect(shintaphu.markerStatus).toBe('LAKE');
-    expect(markerStatusLabel(shintaphu)).toBe('Lake only — no collapse marker');
+    expect(markerStatusLabel(shintaphu)).toBe('Lake only, no collapse marker');
   });
 
   it('visually distinguishes confirmed, approximate and lake markers, and none for no-marker places', () => {
@@ -71,7 +71,7 @@ describe('collapse markers', () => {
     expect(approximate.fillColor).not.toBe(lake.fillColor);
     expect(confirmed.label).toBe('Confirmed collapse point');
     expect(approximate.label).toBe('Approximate collapse area');
-    expect(lake.label).toBe('Lake only — no collapse marker');
+    expect(lake.label).toBe('Lake only: no collapse marker');
     expect(collapseMarkerStyle('none')).toBeNull();
   });
 

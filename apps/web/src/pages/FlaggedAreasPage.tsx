@@ -162,9 +162,9 @@ export function CollapseZoneToggle({
       </label>
       <span className="flagged-collapse-note">
         {entry && hasMarker
-          ? `${markerStatusLabel(entry)} — ${entry.eventDate}. ${entry.markerSource}`
+          ? `${markerStatusLabel(entry)}, ${entry.eventDate}. ${entry.markerSource}`
           : entry
-            ? `No collapse marker for this place — ${entry.markerNote}`
+            ? `No collapse marker for this place, ${entry.markerNote}`
             : 'No verified collapse point exists for this place.'}
       </span>
     </div>
@@ -219,7 +219,7 @@ export function AreaResultPanel({
   ) : null;
   const adoptedLine = adoptedId ? (
     <p className="flagged-adopted">
-      Measuring flagged area <strong>{adoptedId}</strong> — the polygon you clicked on the map.
+      Measuring flagged area <strong>{adoptedId}</strong>: the polygon you clicked on the map.
     </p>
   ) : null;
   const panelClass = tone ? `flagged-panel flagged-panel-${tone}` : 'flagged-panel';
@@ -260,7 +260,7 @@ export function AreaResultPanel({
             {holdsWords}{' '}
             {aggregate.invalidPolygonCount} flagged area
             {aggregate.invalidPolygonCount === 1 ? '' : 's'}, but none of {aggregate.invalidPolygonCount === 1 ? 'it has' : 'them have'} a
-            measured velocity, so there is nothing to show. That is not the same as zero movement — it means nothing was
+            measured velocity, so there is nothing to show. That is not the same as zero movement, it means nothing was
             measured here.
           </p>
           {adoptedLine}
@@ -276,7 +276,7 @@ export function AreaResultPanel({
           {holdsWords}{' '}
           {aggregate.measuredPolygonCount} measured flagged area
           {aggregate.measuredPolygonCount === 1 ? '' : 's'}, but none of their pairs produced a rate, so there is
-          nothing to show. That is not the same as zero movement — it means nothing was measured here.
+          nothing to show. That is not the same as zero movement, it means nothing was measured here.
         </p>
         {adoptedLine}
         {appliedWktLine}
@@ -292,7 +292,7 @@ export function AreaResultPanel({
         <span> ({formatCmYear(pooled.rate_mm_day)} cm/year)</span>
       </p>
       <p>
-        95% interval: {formatRate(pooled.ci_95pct_mm_day[0])} to {formatRate(pooled.ci_95pct_mm_day[1])} mm/day —
+        95% interval: {formatRate(pooled.ci_95pct_mm_day[0])} to {formatRate(pooled.ci_95pct_mm_day[1])} mm/day,
         a window-average rate over the pairs used, not an instant speed.
       </p>
       <p className="flagged-counts">{countsLine(aggregate)}</p>
@@ -412,8 +412,8 @@ export function FlaggedAreasPage() {
   const [showCollapseZone, setShowCollapseZone] = useState(true);
   // Which flagging rule the page shows. Both rules read the same run's
   // data; the rule only filters by pixel count. The default is the
-  // 12-pixel rule (DEFAULT_FLAGGING_RULE, one line to flip) — called
-  // calibrated only for Langtang, where the calibration runs back it.
+  // 12-pixel rule (DEFAULT_FLAGGING_RULE, one line to flip). The rule
+  // is a screening rule and is not calibrated.
   const [flaggingRule, setFlaggingRule] = useState<FlaggingRule>(DEFAULT_FLAGGING_RULE);
   const visible = useMemo(() => visiblePolygons(data.polygons, flaggingRule), [data, flaggingRule]);
   const counts = useMemo(
@@ -698,7 +698,7 @@ export function FlaggedAreasPage() {
         fontSize: '11px',
         fontWeight: '700',
       },
-      title: `${archiveEntry.place} — ${archiveEntry.runLabel}`,
+      title: `${archiveEntry.place}: ${archiveEntry.runLabel}`,
       optimized: true,
     });
     const info = new google.maps.InfoWindow();
@@ -958,11 +958,11 @@ export function FlaggedAreasPage() {
       <div className="flagged-areas-inner">
         <header className="flagged-header">
           <p className="section-eyebrow">{place.eyebrow}</p>
-          <h1>Flagged areas — what moved, and how fast</h1>
+          <h1>Flagged areas: what moved, and how fast</h1>
           <p>
             {place.runLabel} · {formatWindow(provenance.window.start_date, provenance.window.end_date)} · science{' '}
             {provenance.science_revision_short} · flagging policy v2.0 data · {shownCounts.total} flagged areas,{' '}
-            {shownCounts.measured} measured, {shownCounts.invalid} without a velocity — showing the{' '}
+            {shownCounts.measured} measured, {shownCounts.invalid} without a velocity, showing the{' '}
             {isLangtang ? FLAGGING_RULES[flaggingRule].longLabel : '12-pixel screening'} rule.
           </p>
         </header>
@@ -977,14 +977,14 @@ export function FlaggedAreasPage() {
         )}
 
         <div className="flagged-honesty" role="note">
-          <strong>Read this first — exploratory result, not a confirmed finding.</strong>{' '}
+          <strong>Read this first: exploratory result, not a confirmed finding.</strong>{' '}
           {isLangtang ? (
             <>
               {flaggingRule === '12px'
-                ? `The 12-pixel rule is calibrated — the calibration re-runs flagged nothing on stable ground — but these ${shownCounts.total} areas are still review candidates, not confirmed displacement, and movement is not confirmed for this run.`
-                : `The 10-pixel rule is not calibrated — it flagged one 11-pixel patch on stable ground in the calibration runs. These ${shownCounts.total} areas are review candidates, not confirmed displacement, and movement is not confirmed for this run.`}{' '}
+                ? `The 12-pixel screening rule is not calibrated. The calibration re-runs flagged nothing on stable ground, but these ${shownCounts.total} areas are still review candidates, not confirmed displacement, and movement is not confirmed for this run.`
+                : `The 10-pixel rule is not calibrated, it flagged one 11-pixel patch on stable ground in the calibration runs. These ${shownCounts.total} areas are review candidates, not confirmed displacement, and movement is not confirmed for this run.`}{' '}
               GUNW velocity is withheld for every area. The published detachment point (Wang et al. 2026) is not
-              covered — the nearest flagged edge is 1.42 km away.
+              covered, the nearest flagged edge is 1.42 km away.
             </>
           ) : (
             <>
@@ -1012,7 +1012,7 @@ export function FlaggedAreasPage() {
             </button>
             <span className="flagged-draw-options">
               Target: click any flagged area on the map to measure it, or draw your own area. Reference: draw a
-              polygon in a stable area — flagged areas cannot be chosen as the reference.
+              polygon in a stable area, flagged areas cannot be chosen as the reference.
             </span>
             {drawingRole && (
               <>
@@ -1060,7 +1060,7 @@ export function FlaggedAreasPage() {
           )}
           <div className="flagged-legend" aria-label="Map legend">
             <span>
-              <i className="is-measured" /> Measured flagged area — click it
+              <i className="is-measured" /> Measured flagged area, click it
             </span>
             <span>
               <i className="is-invalid" /> Flagged area with no velocity
@@ -1083,7 +1083,7 @@ export function FlaggedAreasPage() {
                     borderColor: collapseZoneStyle.strokeColor,
                   }}
                 />{' '}
-                Collapse zone — {markerStatusLabel(archiveEntry)}
+                Collapse zone, {markerStatusLabel(archiveEntry)}
               </span>
             )}
           </div>
@@ -1091,14 +1091,14 @@ export function FlaggedAreasPage() {
           <div className="flagged-wkt" aria-label="Paste an exact polygon">
             <h2>Or paste an exact polygon (WKT)</h2>
             <p>
-              Drawing by hand is never exact. Paste a polygon in WKT format — POLYGON((longitude latitude, ...)) —
+              Drawing by hand is never exact. Paste a polygon in WKT format, POLYGON((longitude latitude, ...)),
               and the measurement uses exactly that polygon, with the same estimator and the same panels. Drawing
               still works as before.
             </p>
             <div className="flagged-wkt-grid">
               <WktInputBlock
                 role="target"
-                title="Target area — exact polygon"
+                title="Target area: exact polygon"
                 text={wktText.target}
                 error={wktError.target}
                 prefill={
@@ -1111,8 +1111,8 @@ export function FlaggedAreasPage() {
                 }
                 note={
                   isLangtang
-                    ? 'Two detachment pre-fills, and they are different ground. The Langtang detachment area is a 1 km square around the published point (Wang et al. 2026: 28.2801° N, 85.5496° E, 5,308 m) — the paper gives a point, not a polygon. Expect no measured area there: no flagged polygon covers it (nearest flagged edge 1.42 km away). The UNOSAT detachment outline is the mapped detachment from Kutoğlu et al. (2026), Remote Sensing 18(21), 3727: in this run it holds one measured area and returns about 10.25 mm/day. The paper itself reports +24.85 mm eastward and −19.03 mm vertical over its final pre-event 24-day window — component displacements over one window, a different quantity measured a different way, so the two numbers are not expected to match.'
-                    : 'No pre-filled polygons for this place — paste a WKT polygon to measure it.'
+                    ? 'Two detachment pre-fills, and they are different ground. The Langtang detachment area is a 1 km square around the published point (Wang et al. 2026: 28.2801° N, 85.5496° E, 5,308 m), the paper gives a point, not a polygon. Expect no measured area there: no flagged polygon covers it (nearest flagged edge 1.42 km away). The UNOSAT detachment outline is the mapped detachment from Kutoğlu et al. (2026), Remote Sensing 18(21), 3727: in this run it holds one measured area and returns about 10.25 mm/day. The paper itself reports +24.85 mm eastward and −19.03 mm vertical over its final pre-event 24-day window, component displacements over one window, a different quantity measured a different way, so the two numbers are not expected to match.'
+                    : 'No pre-filled polygons for this place, paste a WKT polygon to measure it.'
                 }
                 onTextChange={(text) => setWktText((texts) => ({ ...texts, target: text }))}
                 onApply={() => applyWkt('target', wktText.target)}
@@ -1120,7 +1120,7 @@ export function FlaggedAreasPage() {
               />
               <WktInputBlock
                 role="reference"
-                title="Reference area — exact polygon"
+                title="Reference area: exact polygon"
                 text={wktText.reference}
                 error={wktError.reference}
                 prefill={
@@ -1133,8 +1133,8 @@ export function FlaggedAreasPage() {
                 }
                 note={
                   isLangtang
-                    ? 'Measured stable ground from the calibration runs: control 02 (2.543 km², 4,304 m from the nearest scar edge) flagged nothing in run #18 and holds no flagged area in this run either — expect no reference rate there, and that is what quiet ground looks like. Control 01 sits closer to the scar and flagged one 11 px component in run #17, and in this run it holds one measured flagged area (A098 C011, about 85 mm/day pooled), so pasting it as a reference returns a rate: it is not quiet ground in this run.'
-                    : 'No pre-filled stable-ground controls for this place — paste a WKT polygon to compare against.'
+                    ? 'Measured stable ground from the calibration runs: control 02 (2.543 km², 4,304 m from the nearest scar edge) flagged nothing in run #18 and holds no flagged area in this run either, expect no reference rate there, and that is what quiet ground looks like. Control 01 sits closer to the scar and flagged one 11 px component in run #17, and in this run it holds one measured flagged area (A098 C011, about 85 mm/day pooled), so pasting it as a reference returns a rate: it is not quiet ground in this run.'
+                    : 'No pre-filled stable-ground controls for this place, paste a WKT polygon to compare against.'
                 }
                 onTextChange={(text) => setWktText((texts) => ({ ...texts, reference: text }))}
                 onApply={() => applyWkt('reference', wktText.reference)}
@@ -1152,13 +1152,13 @@ export function FlaggedAreasPage() {
             value={selectedId ?? ''}
             onChange={(event) => setSelectedId(event.target.value || null)}
           >
-            <option value="">— No area selected —</option>
+            <option value="">No area selected</option>
             {visible.map((polygon) => {
               const home = homeSeriesPooled(polygon);
               return (
                 <option key={polygon.candidate_id} value={polygon.candidate_id}>
                   {polygon.candidate_id}
-                  {home ? ` — ${formatRate(home.rate_mm_day)} mm/day` : ' — no velocity'}
+                  {home ? `, ${formatRate(home.rate_mm_day)} mm/day` : ', no velocity'}
                 </option>
               );
             })}
@@ -1175,7 +1175,7 @@ export function FlaggedAreasPage() {
             <h2>Selected flagged area</h2>
             {!selected && (
               <p>
-                Click a flagged area on the map — its border turns dark and thickens so it reads as selected — or
+                Click a flagged area on the map, its border turns dark and thickens so it reads as selected, or
                 choose one from the list above.
               </p>
             )}
@@ -1207,30 +1207,30 @@ export function FlaggedAreasPage() {
                 </p>
                 <p>
                   95% interval: {formatRate(selectedHomePooled.ci_95pct_mm_day[0])} to{' '}
-                  {formatRate(selectedHomePooled.ci_95pct_mm_day[1])} mm/day — a window-average rate over{' '}
+                  {formatRate(selectedHomePooled.ci_95pct_mm_day[1])} mm/day, a window-average rate over{' '}
                   {selectedHomePooled.pair_count} pair{selectedHomePooled.pair_count === 1 ? '' : 's'}, not an instant
                   speed.
                 </p>
                 {isImplausibleRate(selectedHomePooled.rate_mm_day) && (
                   <p className="flagged-warning" role="alert">
                     <strong>Not credible as ground movement.</strong> This rate is more than a metre a day. No slope
-                    moves like that without it being visible in the field — the offset tracker is picking up something
+                    moves like that without it being visible in the field, the offset tracker is picking up something
                     else here. The number is shown with its interval, but do not quote it as ground movement.
                   </p>
                 )}
                 <p>
                   What this means: this patch moved at about {formatRate(selectedHomePooled.rate_mm_day)} mm/day
                   relative to the rest of the area, over the pairs used. It is a review candidate, not confirmed
-                  displacement —{' '}
+                  displacement,{' '}
                   {flaggingRule === '12px'
                     ? isLangtang
-                      ? 'the 12-pixel rule is calibrated, but movement is not confirmed for this run.'
+                      ? 'the 12-pixel screening rule is not calibrated, and movement is not confirmed for this run.'
                       : 'the 12-pixel screening rule is not calibrated, and movement is not confirmed for this run.'
                     : 'the 10-pixel rule is uncalibrated and movement is not confirmed for this run.'}
                 </p>
                 {selectedHomeSeries && (
                   <table className="flagged-pairs">
-                    <caption>Pair by pair — {seriesLabel(selectedHomeSeries.series_key)}</caption>
+                    <caption>Pair by pair: {seriesLabel(selectedHomeSeries.series_key)}</caption>
                     <thead>
                       <tr>
                         <th scope="col">Pair</th>
@@ -1282,7 +1282,7 @@ export function FlaggedAreasPage() {
                     </p>
                   ))}
                 <p className="flagged-note">
-                  GUNW velocity is withheld for this area — no compatible repeated network. GOFF and GUNW are never
+                  GUNW velocity is withheld for this area, no compatible repeated network. GOFF and GUNW are never
                   combined into one number.
                 </p>
               </>
@@ -1305,7 +1305,7 @@ export function FlaggedAreasPage() {
             title="Stable area to compare it with"
             intro={
               isLangtang
-                ? 'Draw a stable area to compare it with, or paste its exact polygon (WKT) below the map — a control polygon is verified stable ground from the calibration runs. Without it, the target is measured against the rest of the job area.'
+                ? 'Draw a stable area to compare it with, or paste its exact polygon (WKT) below the map, a control polygon is verified stable ground from the calibration runs. Without it, the target is measured against the rest of the job area.'
                 : 'Draw a stable area to compare it with, or paste its exact polygon (WKT) below the map. Without it, the target is measured against the rest of the job area.'
             }
             aggregate={referenceAggregate}
@@ -1341,12 +1341,12 @@ export function FlaggedAreasPage() {
           </p>
           <p>
             <strong>The velocity</strong> is a window-average rate: the median offset inside the area, minus the
-            median of the rest of the area, divided by the days between the two satellite passes — averaged over the
+            median of the rest of the area, divided by the days between the two satellite passes, averaged over the
             pairs used, weighted so tighter measurements count more. It is not an instant speed and not a forecast.
           </p>
           <p>
             <strong>The 95% interval</strong> is the range the true rate plausibly falls in. A wide interval means an
-            uncertain measurement. If it covers zero, no movement is established — which does not prove the ground is
+            uncertain measurement. If it covers zero, no movement is established, which does not prove the ground is
             still.
           </p>
           <p>
@@ -1354,15 +1354,15 @@ export function FlaggedAreasPage() {
             reliably detect for that pair. It is reported with its interval, not hidden and not treated as zero.
           </p>
           <p>
-            <strong>GUNW</strong> (line-of-sight velocity) is withheld throughout — there is no repeated network to
+            <strong>GUNW</strong> (line-of-sight velocity) is withheld throughout: there is no repeated network to
             build it from. GOFF range and GUNW line-of-sight are never averaged into one number.
           </p>
           <p>
             <strong>The flagging rule</strong> decides which areas count as flagged, by size:{' '}
             {isLangtang ? (
               <>
-                12 pixels minimum is the calibrated rule — the calibration re-runs flagged nothing on stable
-                ground — and this run was flagged under it. 10 pixels is the exploratory rule, which flagged one
+                12 pixels minimum is the screening rule, and it is not calibrated. The calibration re-runs flagged nothing on stable
+                ground, and this run was flagged under it. 10 pixels is the exploratory rule, which flagged one
                 11-pixel patch on stable ground in the calibration runs. Switching the rule switches the map, the
                 list, and every measurement on this page to the same rule; the underlying run does not change. On
                 this run both rules show the same 46 areas: no areas drop out at 12 pixels, and the D149-track
@@ -1370,14 +1370,14 @@ export function FlaggedAreasPage() {
               </>
             ) : (
               <>
-                12 pixels minimum is the screening rule. The thresholds are not calibrated — the system is
-                NOT_CALIBRATED — so every flagged area is a review candidate, not confirmed movement. The
+                12 pixels minimum is the screening rule. The thresholds are not calibrated, the system is
+                NOT_CALIBRATED, so every flagged area is a review candidate, not confirmed movement. The
                 underlying run does not change.
               </>
             )}
           </p>
           <p>
-            <strong>Pasting a polygon (WKT)</strong> measures exactly the polygon you typed — same estimator, same
+            <strong>Pasting a polygon (WKT)</strong> measures exactly the polygon you typed: same estimator, same
             panels. The polygon you pasted is shown back in the panel, so you can check the measurement used what
             you typed. If you drag a corner of a pasted polygon on the map afterwards, it counts as hand-edited from
             then on.
@@ -1389,7 +1389,7 @@ export function FlaggedAreasPage() {
             Data: {isLangtang ? 'run #23' : place.runLabel} (<a href={RUN_URL}>GitHub Actions run {provenance.run_id}</a>), job{' '}
             <code>{provenance.job_id}</code>, {formatWindow(provenance.window.start_date, provenance.window.end_date)}
             , science {provenance.science_revision_short}, flagging policy v2.0{' '}
-            {isLangtang ? '(calibrated)' : '(not calibrated)'}. Copied from the run&rsquo;s result files (
+            (not calibrated). Copied from the run&rsquo;s result files (
             {provenance.derived_from.join(', ')})
             {provenance.artifact_sha256 ? (
               <>
@@ -1401,11 +1401,11 @@ export function FlaggedAreasPage() {
             .
           </p>
           <p>
-            This page is a real-data view of that run, not a validated dashboard result — the dashboard criteria D-1 to
+            This page is a real-data view of that run, not a validated dashboard result, the dashboard criteria D-1 to
             D-6 are not all met (the mask is not stored with the job record). A processing PASS confirms structural and
             provenance checks, not independent geophysical accuracy.{' '}
             {isLangtang
-              ? 'The rule switch shows the same run under the 12-pixel (calibrated, policy v2.0) or 10-pixel (exploratory, policy v1.0) minimum; it does not re-run anything.'
+              ? 'The rule switch shows the same run under the 12-pixel (policy v2.0) or 10-pixel (exploratory, policy v1.0) minimum. Neither rule is calibrated, and the switch does not re-run anything.'
               : 'The thresholds are not calibrated; it does not re-run anything.'}
           </p>
         </footer>

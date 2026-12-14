@@ -13,9 +13,9 @@ type AudienceView = 'public' | 'deep-dive' | 'scientific';
 type TrackFilter = string;
 
 const views: Array<{ id: AudienceView; title: string; audience: string; summary: string }> = [
-  { id: 'public', title: 'Public Discovery', audience: 'For everyone', summary: 'What was measured, what needs caution, and what cannot be concluded.' },
-  { id: 'deep-dive', title: 'Explore the Evidence', audience: 'Students and analysts', summary: 'Pair-by-pair observations, chain separation, map layers and quality support.' },
-  { id: 'scientific', title: 'Scientific Evidence', audience: 'Researchers and reviewers', summary: 'Input geometry, source provenance, methods, claim gates and archived outputs.' },
+  { id: 'public', title: 'Plain-language summary', audience: 'For everyone', summary: 'What was measured, what needs caution, and what cannot be concluded.' },
+  { id: 'deep-dive', title: 'Map and pairs', audience: 'Students and analysts', summary: 'Pair-by-pair observations, chain separation, map layers and quality support.' },
+  { id: 'scientific', title: 'Measurements and provenance', audience: 'Researchers and reviewers', summary: 'Input geometry, source provenance, methods, claim gates and archived outputs.' },
 ];
 
 function number(value: number | null | undefined, digits = 2): string {
@@ -165,7 +165,7 @@ export function KnownPlaceResultsDashboard({
         <div>
           <span className="result-kicker">MEASURED RESULT · GENERIC TWO-POLYGON ANALYSIS</span>
           <h2>What did the NISAR observations measure?</h2>
-          <p>Three reading levels, one underlying result bundle. These views do not change or rerun the science workflow.</p>
+          <p>Three reading levels, one underlying result bundle. These views read that bundle; the science workflow stays as it ran.</p>
         </div>
         {results && (
           <div className="known-place-result-actions">
@@ -181,7 +181,7 @@ export function KnownPlaceResultsDashboard({
         <div className="known-place-results-message" role="status" aria-live="polite">
           <span className="known-place-results-spinner" />
           <strong>Retrieving and validating the saved measurement bundle…</strong>
-          <p>No NISAR products are being downloaded again. This only reads the completed workflow artifact.</p>
+          <p>This reads the completed workflow artifact only.</p>
         </div>
       )}
       {error && !loading && (
@@ -229,7 +229,7 @@ export function KnownPlaceResultsDashboard({
                     blocks for a valid bootstrap uncertainty interval. The largest reported pair rate is shown below
                     with its valid-pixel coverage and outlier flags so it is not mistaken for a confirmed site velocity.
                     There are {result.pairwise_series_plan.chain_count} separate observation chain(s):
-                    {' '}{chainLabels.map((chain) => chain.label).join('; ')}. They are not combined into one cumulative series.
+                    {' '}{chainLabels.map((chain) => chain.label).join('; ')}. Each chain is reported on its own.
                   </p>
                 </div>
                 <div className="known-place-answer-status">
@@ -248,7 +248,7 @@ export function KnownPlaceResultsDashboard({
                 <article>
                   <span>Separate observation chains</span>
                   <strong>{result.pairwise_series_plan.chain_count}</strong>
-                  <small>Ascending and descending are not merged.</small>
+                  <small>Chains stay separate by track and direction.</small>
                 </article>
                 <article>
                   <span>Pairs with high-magnitude flags</span>
@@ -469,10 +469,10 @@ export function KnownPlaceResultsDashboard({
                 <section>
                   <span className="result-kicker">SERIES INTEGRITY</span>
                   <h3>Orbit chains and time gaps</h3>
-                  <p><b>{result.pairwise_series_plan.chain_count}</b> independent track/direction chains were generated. Cross-chain cumulative displacement is not computed.</p>
+                  <p><b>{result.pairwise_series_plan.chain_count}</b> independent track/direction chains were generated. Each chain is reported separately.</p>
                   <p><b>{result.pairwise_series_plan.cumulative_displacement_status}</b></p>
                   <p>{result.pairwise_series_plan.pairwise_metrics_are_not_cumulative
-                    ? 'Pairwise measurements are interval-specific; they are not a cumulative displacement series.'
+                    ? 'Pairwise measurements cover each interval on its own.'
                     : 'Review the source pair series before interpreting cumulative values.'}</p>
                   {result.pairwise_series_plan.chains.map((chain) => (
                     <div className="known-place-science-chain" key={chain.chain_id}>

@@ -384,7 +384,7 @@ export function KnownPlaceAnalysisPanel({ user, aoiWkt, startDate, endDate, plac
         <h1>Known Place Analysis</h1>
         <p>Use the fixed Bhote Koshi author-exact benchmark to reproduce the research workflow, or use the custom two-polygon path for a separate generic GOFF measurement. Neither path is merged into target-free Find Displacements.</p>
         <div className="catalog-stats">
-          <div><span>Known place</span><strong>{placeName || 'AOI only — no named place'}</strong></div>
+          <div><span>Known place</span><strong>{placeName || 'AOI only: no named place'}</strong></div>
           <div><span>AOI area</span><strong>{Number.isFinite(aoiAreaKm2) && aoiAreaKm2 > 0 ? `${aoiAreaKm2.toFixed(2)} km²` : 'Not validated'}</strong></div>
           <div><span>Start date</span><strong>{startDate || 'Not selected'}</strong></div>
           <div><span>End date</span><strong>{endDate || 'Not selected'}</strong></div>
@@ -475,7 +475,7 @@ export function KnownPlaceAnalysisPanel({ user, aoiWkt, startDate, endDate, plac
           <label className="aoi-job-label">
             <span>Flight direction</span>
             <select value={direction} onChange={(event) => setDirection(event.target.value as 'ANY' | 'A' | 'D')}>
-              <option value="ANY">Any — keep orbit chains separate</option>
+              <option value="ANY">Any: keep orbit chains separate</option>
               <option value="A">Ascending</option>
               <option value="D">Descending</option>
             </select>
@@ -489,7 +489,7 @@ export function KnownPlaceAnalysisPanel({ user, aoiWkt, startDate, endDate, plac
           <label className="aoi-job-label known-place-wide">
             <span>Allowed release IDs (comma-separated)</span>
             <input value={allowedReleaseIds} onChange={(event) => setAllowedReleaseIds(event.target.value)} placeholder="Leave blank only when catalog pairs are unambiguous" autoComplete="off" />
-            <span className="catalog-field-hint">Run the catalog-only dry run first. When it reports duplicate variants, enter only the intended release ID (for example, P05023) and rerun the dry run. SARGuardian never auto-selects a release.</span>
+            <span className="catalog-field-hint">Run the catalog-only dry run first. When it reports duplicate variants, enter only the intended release ID (for example, P05023) and rerun the dry run. Release choice stays with you.</span>
           </label>
           <label className="aoi-job-label">
             <span>Constant ellipsoidal height in metres (optional sensitivity only)</span>
@@ -499,7 +499,7 @@ export function KnownPlaceAnalysisPanel({ user, aoiWkt, startDate, endDate, plac
 
         <section className="known-place-run-options" aria-label="Known Place run options">
           <h2>Choose how to run</h2>
-          <p className="catalog-notice"><b>Required preflight:</b> run the catalog-only dry run first. It verifies product availability and release-consistent series planning without downloading raw NISAR products.</p>
+          <p className="catalog-notice"><b>Required preflight:</b> run the catalog-only dry run first. It verifies product availability and release-consistent series planning before any raw NISAR download.</p>
           <button type="button" className="demo-button" disabled={!canSubmitGeometry || pendingAction !== null} onClick={() => void submit(false)}>
             {pendingAction === 'dry-run' ? 'Submitting dry run…' : 'Run catalog-only dry run'}
           </button>
@@ -528,7 +528,7 @@ export function KnownPlaceAnalysisPanel({ user, aoiWkt, startDate, endDate, plac
             </div>
             <p><b>Request ID:</b> <code>{run.request_id}</code></p>
             {run.github_run_id && <p><b>GitHub Actions run:</b> <code>{run.github_run_id}</code></p>}
-            <p><b>Mode:</b> {run.execute_downloads ? 'GOFF measurement with raw-data download opt-in' : 'Catalog-only dry run — no raw download'}</p>
+            <p><b>Mode:</b> {run.execute_downloads ? 'GOFF measurement with raw-data download opt-in' : 'Catalog-only dry run, no raw download'}</p>
             {run.conclusion && <p><b>Conclusion:</b> {run.conclusion}</p>}
             {run.notice && <p className="catalog-notice">{run.notice}</p>}
             {pollError && !runTerminal && <p className="action-hint" role="status">{pollError} Automatic status checks will retry.</p>}

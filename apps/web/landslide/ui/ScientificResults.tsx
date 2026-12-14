@@ -7,19 +7,19 @@ import { buildDashboardRouteUrl, type DashboardView } from '../../src/dashboardD
 const dashboardViews: Array<{ id: DashboardView; title: string; audience: string; description: string }> = [
   {
     id: 'public',
-    title: 'Public Discovery',
+    title: 'Plain-language summary',
     audience: 'Communities and general users',
     description: 'A plain-language explanation of the observations, candidate evidence and limitations.',
   },
   {
     id: 'evidence',
-    title: 'Explore the Evidence',
+    title: 'Map and pairs',
     audience: 'Analysts and decision teams',
     description: 'Interactive map layers, real acquisition pairs and observation playback.',
   },
   {
     id: 'science',
-    title: 'Scientific Evidence',
+    title: 'Measurements and provenance',
     audience: 'Researchers and technical reviewers',
     description: 'Measurement diagnostics, quality gates, acquisition networks and provenance.',
   },
@@ -113,7 +113,7 @@ export function ScientificResults({ job, user }: { job: DisplacementJob; user: P
           <div className="dashboard-selection-heading">
             <div>
               <span className="result-kicker">CHOOSE YOUR VIEW</span>
-              <h3>How would you like to explore this result?</h3>
+              <h3>Choose a view</h3>
               <p>Open any view directly. All three use the same verified saved result bundle; only the presentation and level of detail change.</p>
             </div>
           </div>
@@ -162,7 +162,7 @@ export function ScientificResults({ job, user }: { job: DisplacementJob; user: P
           This job's result package is still retained and checksum-verified, but its interactive dashboard did not pass viewer validation. The three audience views are therefore unavailable for this run; the verified result package can still be downloaded.
         </p>
       )}
-      {canOpenDashboard && <p className="scientific-results-note">A processing PASS confirms structural and provenance checks, not independent geophysical accuracy. Candidate patterns are not hazard confirmations; pairwise LOS is not automatically cumulative or 3-D movement.</p>}
+      {canOpenDashboard && <p className="scientific-results-note">A processing PASS covers structural and provenance checks; geophysical accuracy needs independent checking. Candidate patterns need review before any hazard reading. Pairwise LOS is a per-pair, one-direction measurement.</p>}
       {bundleProgress && <p className="scientific-results-note" role="status">{bundleProgress}</p>}
       {bundleError && <p className="scientific-results-error" role="alert">{bundleError}</p>}
       {dashboardError && <p className="scientific-results-error" role="alert">{dashboardError}</p>}

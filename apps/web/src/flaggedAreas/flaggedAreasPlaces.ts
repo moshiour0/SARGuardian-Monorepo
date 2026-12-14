@@ -2,14 +2,14 @@
  * Which flagged-areas data file the /flagged-areas page shows for a
  * ?place= value. Langtang is the default (no parameter): the page's
  * existing copy, detachment pre-fills, stable-ground controls and
- * calibrated-rule wording are Langtang-only and must never be shown
+ * screening-rule wording are Langtang-only and must never be shown
  * for another place. Every other place gets its own run label, run
  * link and honesty note, and the page gates its Langtang-only blocks
  * behind isLangtang.
  *
  * Each file follows the Langtang file's shape
  * (schema_version "sarguardian-flagged-areas/1.0") and was derived the
- * same way — Stage 2 result file + Stage 1 screen geojson — so the
+ * same way, Stage 2 result file + Stage 1 screen geojson, so the
  * page's estimator, panels and map work unchanged. The Weisshorn
  * exception is documented in its file: the two D138-flagged polygons'
  * velocities are measured on the D037 series pairs, following the run
@@ -69,7 +69,7 @@ export const FLAGGED_AREAS_PLACES: FlaggedAreasPlace[] = [
   place(
     'budhi-fd24',
     'Budhi Gandaki (original AOI)',
-    'SARGUARDIAN · BUDHI GANDAKI — FD-24',
+    'SARGUARDIAN · BUDHI GANDAKI, FD-24',
     'FD-24',
     47155273232,
     budhiFd24Raw,
@@ -77,7 +77,7 @@ export const FLAGGED_AREAS_PLACES: FlaggedAreasPlace[] = [
   place(
     'budhi-fd27',
     'Budhi Gandaki (FD-24 re-run)',
-    'SARGUARDIAN · BUDHI GANDAKI — FD-27',
+    'SARGUARDIAN · BUDHI GANDAKI, FD-27',
     'FD-27',
     47548484504,
     budhiFd27Raw,
@@ -85,7 +85,7 @@ export const FLAGGED_AREAS_PLACES: FlaggedAreasPlace[] = [
   place(
     'budhi-fd28',
     'Budhi Gandaki (corrected AOI)',
-    'SARGUARDIAN · BUDHI GANDAKI — FD-28',
+    'SARGUARDIAN · BUDHI GANDAKI, FD-28',
     'FD-28',
     47563465963,
     budhiFd28Raw,

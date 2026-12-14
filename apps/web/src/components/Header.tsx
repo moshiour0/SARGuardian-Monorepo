@@ -25,7 +25,7 @@ export function Header({ user, authState, onSignIn, onSignOut, isArchivePage = f
         <span className="brand-mark" aria-hidden="true"><span className="brand-mountain" /><span className="brand-water" /></span>
         <span className="brand-copy">
           <strong><b>SAR</b>Guardian</strong>
-          <small>EARTH IN SIGHT</small>
+          <small>NISAR SURFACE-CHANGE SCREENING</small>
         </span>
       </a>
 

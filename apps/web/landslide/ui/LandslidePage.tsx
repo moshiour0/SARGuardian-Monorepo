@@ -273,7 +273,7 @@ function MapCanvas({ location, searchText, coordinates, areaClosed, drawing, sel
           <span>MAP CONNECTION</span>
           <strong>The map is unavailable. Continue without it.</strong>
           <small>{mapError}</small>
-          <p>Use WGS84 coordinates: AOI WKT vertices are <code>longitude latitude</code>; target fields are entered as latitude and longitude. No target is guessed automatically.</p>
+          <p>Use WGS84 coordinates: AOI WKT vertices are <code>longitude latitude</code>; target fields are entered as latitude and longitude. Target entry is manual.</p>
           <form className="map-recovery-form" onSubmit={applyManualAoi}>
             <label htmlFor="manual-aoi-wkt">AOI polygon (single-ring WKT)</label>
             <textarea id="manual-aoi-wkt" rows={4} value={manualAoiWkt} onChange={(event) => setManualAoiWkt(event.target.value)} placeholder="POLYGON ((85.50 28.26, 85.51 28.26, 85.51 28.27, 85.50 28.26))" />
@@ -338,10 +338,10 @@ function ResultPanel({ result, onReset }: { result: InvestigationResult; onReset
         </div>
         <button type="button" className="close-result" onClick={onReset} aria-label="Close result">×</button>
       </div>
-      <p className="reference-demo-notice">Reference/demo result only: the current engine uses precomputed fixture data. It did not fetch or process new NISAR products for this request.</p>
+      <p className="reference-demo-notice">Reference/demo result only: the current engine uses precomputed fixture data for this request.</p>
       <div className="evidence-grid">
         <div><span>Location</span><strong>{result.request.location.name}</strong></div>
-        <div><span>Timestamp</span><strong>{typeof result.request.timestamp === 'string' ? result.request.timestamp.slice(0, 10) : `${result.request.timestamp.start.slice(0, 10)} — ${result.request.timestamp.end.slice(0, 10)}`}</strong></div>
+        <div><span>Timestamp</span><strong>{typeof result.request.timestamp === 'string' ? result.request.timestamp.slice(0, 10) : `${result.request.timestamp.start.slice(0, 10)}: ${result.request.timestamp.end.slice(0, 10)}`}</strong></div>
         <div><span>Geometry</span><strong>{result.request.polyline.type}</strong></div>
         <div><span>Observation</span><strong>{result.observability.geometryStatus}</strong></div>
         {result.measurement && <div><span>Measurement</span><strong className="measurement-value">{result.measurement.value} {result.measurement.unit}</strong></div>}
@@ -423,7 +423,7 @@ function CatalogPreflightPanel({
         </div>
       )}
       <details className="catalog-disclaimers">
-        <summary>Important scientific and storage notes</summary>
+        <summary>Scientific and storage notes</summary>
         {result.warnings.map((warning) => <p key={warning}>{warning}</p>)}
       </details>
     </div>
@@ -604,7 +604,7 @@ function HarmonyJobSubmissionPanel({
           <h3>Select a product, submit a layer, receive its Job ID</h3>
         </div>
       </div>
-      <p className="catalog-notice">Select a GUNW product in the archive list above. The backend checks the live Harmony collection/layer capability, submits one granule and one variable, then returns the job ID here. AOI cropping happens later; it is not sent as an extraction subset.</p>
+      <p className="catalog-notice">Select a GUNW product in the archive list above. The backend checks the live Harmony collection/layer capability, submits one granule and one variable, then returns the job ID here. AOI cropping happens later, in a separate step.</p>
       {!product ? (
         <p className="catalog-empty">No product selected yet. Press <b>Select product</b> on a GUNW catalogue result to begin.</p>
       ) : (
@@ -813,7 +813,7 @@ function AoiWindowPanel({
           />
         </label>
         <button className="investigate-button aoi-window-button" type="button" disabled={!areaClosed || coordinates.length < 3 || !jobId.trim() || !granuleName.trim() || qualityStartLoading || Boolean(qualityBundle)} onClick={onStartQualityLayers}>
-          {qualityStartLoading ? 'Submitting quality layers…' : qualityBundle ? 'Companion jobs submitted — check status below' : 'Submit remaining companion layers (batch)'}
+          {qualityStartLoading ? 'Submitting quality layers…' : qualityBundle ? 'Companion jobs submitted, check status below' : 'Submit remaining companion layers (batch)'}
         </button>
         {qualityError && <p className="catalog-error" role="alert">{qualityError}</p>}
         {qualityMessage && <p className="action-hint" role="status">{qualityMessage}</p>}
@@ -906,7 +906,7 @@ function AoiWindowPanel({
             )}
             {qualityAnalysis.layer_diagnostics && (
               <details className="layer-diagnostic-details">
-                <summary>Inspect layer values and NoData (important when zero pixels qualify)</summary>
+                <summary>Inspect layer values and NoData (needed when zero pixels qualify)</summary>
                 <div className="layer-diagnostic-list">
                   {Object.entries(qualityAnalysis.layer_diagnostics).map(([role, diag]) => (
                     <section className="layer-diagnostic-card" key={role}>
@@ -1636,7 +1636,7 @@ export function LandslidePage({ user, onHome, onArchive, onResults, onDisplaceme
       && job.polarization === harmonyWorkflowPolarization
       && !['failed', 'error', 'canceled', 'cancelled'].includes(job.status.toLowerCase()));
     if (existingJob) {
-      setHarmonySubmitError(`A matching ${harmonyLayerRole.replace(/_/g, ' ')} job already exists (${existingJob.job_id}). Refresh or reuse that job rather than submitting a duplicate.`);
+      setHarmonySubmitError(`A matching ${harmonyLayerRole.replace(/_/g, ' ')} job already exists (${existingJob.job_id}). Refresh or reuse that job. Do not submit a duplicate.`);
       setHarmonySubmitMessage('No duplicate job was submitted.');
       return;
     }
@@ -1925,7 +1925,7 @@ export function LandslidePage({ user, onHome, onArchive, onResults, onDisplaceme
         jobs: jobsForAnalysis,
       });
       setQualityAnalysis(response);
-      setQualityMessage('Quality diagnostics completed. Displacement was not calculated.');
+      setQualityMessage('Quality diagnostics completed. Displacement calculation is a separate step.');
     } catch (error) {
       setQualityError(error instanceof Error ? error.message : 'Could not analyze the multi-layer AOI.');
       setQualityMessage('');
@@ -1984,7 +1984,7 @@ export function LandslidePage({ user, onHome, onArchive, onResults, onDisplaceme
       <header className="map-header workspace-header">
         <button className="brand-lockup workspace-brand" type="button" onClick={onHome} aria-label="SARGuardian home">
           <span className="brand-mark" aria-hidden="true"><span className="brand-mountain" /><span className="brand-water" /></span>
-          <span className="brand-copy"><strong><b>SAR</b>Guardian</strong><small>EARTH IN SIGHT</small></span>
+          <span className="brand-copy"><strong><b>SAR</b>Guardian</strong><small>NISAR SURFACE-CHANGE SCREENING</small></span>
         </button>
         <div className="map-title"><span>{title}</span><small>{subtitle}</small></div>
         <nav className="map-header-actions" aria-label="Workspace navigation">
@@ -2125,7 +2125,7 @@ export function LandslidePage({ user, onHome, onArchive, onResults, onDisplaceme
               <section className="nisar-results-summary glass-float" aria-labelledby="nisar-results-heading">
                 <div>
                   <span className="result-kicker">ASF CATALOGUE PREFLIGHT · METADATA ONLY</span>
-                  <h1 id="nisar-results-heading">NISAR Catalogue Results</h1>
+                  <h1 id="nisar-results-heading">NISAR catalogue results</h1>
                   <p>{catalogResult.message}</p>
                 </div>
                 <div className="catalog-family-toggle" role="group" aria-label="NISAR product family">
@@ -2275,12 +2275,12 @@ export function LandslidePage({ user, onHome, onArchive, onResults, onDisplaceme
               </div>
 
               <section className="investigation-modes" aria-labelledby="investigation-mode-title">
-                <h2 id="investigation-mode-title">{isKnownPlaceSetupPage ? 'Known Place Analysis · AOI setup' : 'Choose Investigation Mode'}</h2>
+                <h2 id="investigation-mode-title">{isKnownPlaceSetupPage ? 'Known Place Analysis · AOI setup' : 'Choose investigation mode'}</h2>
                 <div className="investigation-mode-cards">
                   {isKnownPlaceSetupPage ? (
                     <article className="investigation-mode-card known-place-mode">
                       <span className="mode-icon" aria-hidden="true"><Icon name="locate" /></span>
-                      <h3>Measurement + Reference polygons</h3>
+                      <h3>Measurement and reference polygons</h3>
                       <p>First set the outer AOI and observation dates above. The next step lets you draw or paste two separate polygons inside this AOI.</p>
                       <button className="investigate-button" type="button" disabled={!canSubmitCatalogPreflight(catalogValidation, isCatalogLoading)} onClick={onKnownPlaceAnalysis}>
                         {isCatalogLoading ? 'Checking AOI and date window…' : 'Continue to polygon inputs'}
@@ -2290,7 +2290,7 @@ export function LandslidePage({ user, onHome, onArchive, onResults, onDisplaceme
                     <>
                       <article className="investigation-mode-card archive-mode">
                         <span className="mode-icon" aria-hidden="true"><Icon name="layers" /></span>
-                        <h3>Single Product Investigation</h3>
+                        <h3>Single product investigation</h3>
                         <button className="investigate-button" type="button" disabled={!canSubmitCatalogPreflight(catalogValidation, isCatalogLoading)} onClick={() => void runCatalogPreflight()}>{isCatalogLoading ? 'Checking ASF...' : 'Explore NISAR Archive'}</button>
                       </article>
                       <article className="investigation-mode-card displacement-mode">
