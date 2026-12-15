@@ -114,7 +114,7 @@ describe('processing archive', () => {
     for (const id of ['spitze-stei-fd25', 'brienz-fd26', 'mizhirgi-fd29', 'sintaphuchhu-52']) {
       const entry = byId.get(id)!;
       expect(flaggedAreasUrl(entry)).toBeNull();
-      expect(entry.polygonsNote).toContain('No flagged polygons');
+      expect(entry.polygonsNote).toContain('zero flagged polygons');
     }
     // Devastator Creek has flags but no collapse marker — it still has a viewer.
     expect(flaggedAreasUrl(byId.get('devastator-creek-51')!)).toBe(

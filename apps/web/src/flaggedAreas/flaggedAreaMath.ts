@@ -29,13 +29,13 @@
 export type LonLat = [number, number];
 
 /**
- * The flagging rule the page shows. Both rules read the same run #16
- * data file (policy v1.0, 60 polygons); the rule only decides which
- * polygons are shown and measured, by their pixel count — the screen's
- * minimum_component_pixels. 12 px is the calibrated rule (policy v2.0,
- * C1–C7 PASS under the calibration re-runs); 10 px is the exploratory
- * rule the run was flagged under (policy v1.0: one 11 px false positive
- * on stable ground, measured false-positive rate 0.18/km²).
+ * The flagging rule the page shows. Both rules read the same run data
+ * file; the rule only decides which polygons are shown and measured,
+ * by their pixel count, the screen's minimum_component_pixels. The
+ * 12 px rule is the screening rule (policy v2.0) and is not calibrated:
+ * the calibration re-runs flagged nothing on stable ground. The 10 px
+ * rule is exploratory (policy v1.0: one 11 px false positive on stable
+ * ground, measured false-positive rate 0.18/km²).
  */
 export type FlaggingRule = '12px' | '10px';
 
@@ -54,17 +54,17 @@ export type FlaggingRuleDetail = {
 export const FLAGGING_RULES: Record<FlaggingRule, FlaggingRuleDetail> = {
   '12px': {
     minPixels: 12,
-    shortLabel: '12 pixels (calibrated)',
-    longLabel: '12-pixel minimum — calibrated',
+    shortLabel: '12 pixels (screening rule, not calibrated)',
+    longLabel: '12-pixel minimum, not calibrated',
     standingNote:
-      'Calibrated rule (policy v2.0): the calibration re-runs flagged nothing on 5.576 km² of stable ground — false-positive rate 0/km². No areas from this run are hidden: all 46 flagged areas are at or above 12 pixels.',
+      'Screening rule (policy v2.0), not calibrated: the calibration re-runs flagged nothing on 5.576 km² of stable ground, a false-positive rate of 0/km² in those re-runs. No areas from this run are hidden: all 46 flagged areas are at or above 12 pixels.',
   },
   '10px': {
     minPixels: 10,
     shortLabel: '10 pixels (exploratory)',
-    longLabel: '10-pixel minimum — exploratory',
+    longLabel: '10-pixel minimum: exploratory',
     standingNote:
-      'Exploratory rule (policy v1.0): the calibration flagged one 11-pixel patch on stable ground — measured false-positive rate 0.18/km². On this run it shows the same 46 areas as the 12-pixel rule; all are review candidates, not confirmed movement.',
+      'Exploratory rule (policy v1.0): the calibration flagged one 11-pixel patch on stable ground, measured false-positive rate 0.18/km². On this run it shows the same 46 areas as the 12-pixel rule; all are review candidates, not confirmed movement.',
   },
 };
 
@@ -160,6 +160,8 @@ export type FlaggedAreasFile = {
     science_revision_short: string;
     flagging_policy_version: string;
     flagging_policy_status: string;
+    previous_filename?: string;
+    provenance_correction?: string;
     stage2_status: string;
     screen_status: string;
     window: { start_date: string; end_date: string };
@@ -370,7 +372,7 @@ export function adoptionBlockedReason(polygon: FlaggedPolygonRecord): string | n
   if (polygon.status !== 'MEASURED') return null;
   if (isSingleRingGeometry(polygon)) return null;
   return 'This flagged area has more than one ring, so it cannot be adopted as a single-ring target. '
-    + 'It is measured — its rate is shown in the panel below — but adopting it would measure a different area than the flagged one.';
+    + 'It is measured, its rate is shown in the panel below, but adopting it would measure a different area than the flagged one.';
 }
 
 /**
@@ -571,14 +573,14 @@ export function verdictForDrawnArea(
     return {
       kind: 'no-measurement',
       headline: 'Nothing measured here',
-      explanation: 'No measured flagged area falls inside the area you drew, so there is no velocity to show. That is not the same as zero movement — it means nothing was measured here.',
+      explanation: 'No measured flagged area falls inside the area you drew, so there is no velocity to show. That is not the same as zero movement, it means nothing was measured here.',
     };
   }
   if (isImplausibleRate(pooled.rate_mm_day)) {
     return {
       kind: 'not-credible',
       headline: 'Not credible as ground movement',
-      explanation: 'This rate is more than a metre a day, sustained over days. No slope moves like that without it being visible in the field. The satellite offset tracker is picking up something else here — decorrelation, snow or ice, or a bad granule — not a slope moving a metre a day. The number is shown with its interval, but do not quote it as ground movement.',
+      explanation: 'This rate is more than a metre a day, sustained over days. No slope moves like that without it being visible in the field. The satellite offset tracker is picking up something else here, decorrelation, snow or ice, or a bad granule, not a slope moving a metre a day. The number is shown with its interval, but do not quote it as ground movement.',
     };
   }
   const singlePair = pooled.pair_count === 1;
@@ -597,7 +599,7 @@ export function verdictForDrawnArea(
     return {
       kind: 'no-clear-movement',
       headline: 'No clear difference from your reference area',
-      explanation: `The difference between the two areas is ${formatRate(relative.rate_mm_day)} mm/day, but the 95% interval (${formatRate(relative.ci_95pct_mm_day[0])} to ${formatRate(relative.ci_95pct_mm_day[1])} mm/day) covers zero, so no difference is established. That does not prove the ground is still — only that this measurement cannot tell them apart.${weakNote}`,
+      explanation: `The difference between the two areas is ${formatRate(relative.rate_mm_day)} mm/day, but the 95% interval (${formatRate(relative.ci_95pct_mm_day[0])} to ${formatRate(relative.ci_95pct_mm_day[1])} mm/day) covers zero, so no difference is established. That does not prove the ground is still, only that this measurement cannot tell them apart.${weakNote}`,
     };
   }
   if (intervalExcludesZero(pooled.ci_95pct_mm_day)) {
@@ -610,7 +612,7 @@ export function verdictForDrawnArea(
   return {
     kind: 'no-clear-movement',
     headline: 'No clear movement',
-    explanation: `The measured rate is ${formatRate(pooled.rate_mm_day)} mm/day, but the 95% interval (${formatRate(pooled.ci_95pct_mm_day[0])} to ${formatRate(pooled.ci_95pct_mm_day[1])} mm/day) covers zero, so no movement is established. That does not prove the ground is still — only that this measurement cannot tell.${weakNote}`,
+    explanation: `The measured rate is ${formatRate(pooled.rate_mm_day)} mm/day, but the 95% interval (${formatRate(pooled.ci_95pct_mm_day[0])} to ${formatRate(pooled.ci_95pct_mm_day[1])} mm/day) covers zero, so no movement is established. That does not prove the ground is still, only that this measurement cannot tell.${weakNote}`,
   };
 }
 

@@ -7,7 +7,7 @@
  * of silently measuring the wrong ground.
  */
 import { describe, expect, it } from 'vitest';
-import rawData from '../data/langtangRun46733755242FlaggedAreas.json';
+import rawData from '../data/langtangRun47095445346FlaggedAreas.json';
 import {
   aggregateDrawnArea,
   pointInRing,

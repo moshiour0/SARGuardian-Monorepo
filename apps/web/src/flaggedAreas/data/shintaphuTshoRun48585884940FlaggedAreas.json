@@ -14,18 +14,18 @@
       "roadmap-execution/ranking/exploratory/shintaphu-tsho-results/dashboard/dashboard/stage2-flagged-velocity/stage2-result.json (Stage 2 result file)",
       "roadmap-execution/ranking/exploratory/shintaphu-tsho-results/dashboard/dashboard/aoi-wide-displacement-screen/candidates.geojson (Stage 1 screen)",
       "roadmap-execution/ranking/exploratory/shintaphu-tsho-results/analysis.md (run analysis)",
-      "Exploratory screening only — not program evidence. No Supabase job row exists for this run; the job id is the GitHub run id."
+      "Exploratory screening only: not program evidence. No Supabase job row exists for this run; the job id is the GitHub run id."
     ],
     "derived_on": "2026-12-11",
     "dropped_fields": "per-pair granule names, source_sha256, and per-pair background/inside/relative medians (not displayed; they live in the artifact)",
     "flagging_policy_status": "NOT_CALIBRATED",
     "flagging_policy_version": "2.0",
     "honesty": {
-      "detachment_coverage": "Lake only — no collapse marker. The 29 Oct 2026 GLOF trigger is only described as a 'possible'/'likely' ice break-off; no confirmed collapse source exists. The single flag is 100% on glacier ice (RGI2000-v7.0-G-15-09353).",
+      "detachment_coverage": "Lake only, no collapse marker. The 29 Oct 2026 GLOF trigger is only described as a 'possible'/'likely' ice break-off; no confirmed collapse source exists. The single flag is 100% on glacier ice (RGI2000-v7.0-G-15-09353).",
       "gunw": "GUNW velocity withheld for every polygon (no compatible repeated network).",
       "hazard_detected": false,
       "movement_confirmed": false,
-      "validation": "Exploratory screening only — not program evidence. The flagged area is a review candidate, not confirmed displacement."
+      "validation": "Exploratory screening only: not program evidence. The flagged area is a review candidate, not confirmed displacement."
     },
     "job_id": "48585884940-1",
     "place_name": "Shintaphu Tsho, Bhutan",

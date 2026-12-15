@@ -87,7 +87,7 @@ export function ProcessingArchiveMap({ entries }: { entries: ProcessingArchiveEn
               fontSize: '11px',
               fontWeight: '700',
             },
-            title: `${entry.place} — ${entry.runLabel}`,
+            title: `${entry.place}: ${entry.runLabel}`,
             optimized: true,
           });
           markers.push(marker);
@@ -119,7 +119,7 @@ export function ProcessingArchiveMap({ entries }: { entries: ProcessingArchiveEn
   if (marked.length === 0) {
     return (
       <p className="section-status" role="status">
-        No collapse markers in this selection — the listed entries explain why.
+        No collapse markers in this selection, the listed entries explain why.
       </p>
     );
   }
@@ -173,7 +173,7 @@ export function ProcessingArchiveMap({ entries }: { entries: ProcessingArchiveEn
               backgroundColor: '#0284c7',
             }}
           />{' '}
-          Lake only — no collapse marker
+          Lake only, no collapse marker
         </span>
       </div>
       <p className="section-status">

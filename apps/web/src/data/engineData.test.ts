@@ -15,9 +15,9 @@ describe('SARGuardian analysis entry points', () => {
     const river = engines.find((engine) => engine.id === 'river-shift');
     expect(river?.status).toBe('AVAILABLE');
     expect(river?.actionLabel).toBe('Open River Shift engine');
-    expect(river?.description).toContain('global NISAR L-band observation footprint');
+    expect(river?.description).toContain('NISAR L-band footprint');
     expect(river?.description).toContain('GCOV acquisitions');
-    expect(river?.description).toContain('provenance');
+    expect(river?.description).toContain('source details');
   });
 
   it('uses the shared AOI displacement workflow for glacier terrain without claiming a separate model', () => {

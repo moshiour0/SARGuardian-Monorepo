@@ -42,8 +42,8 @@ describe('flagged-areas places', () => {
     }
   });
 
-  it('keeps every non-Langtang place honest: not calibrated, movement not confirmed', () => {
-    for (const place of FLAGGED_AREAS_PLACES.slice(1)) {
+  it('keeps every place honest: not calibrated, movement not confirmed', () => {
+    for (const place of FLAGGED_AREAS_PLACES) {
       expect(place.data.provenance.flagging_policy_status).toBe('NOT_CALIBRATED');
       expect(place.data.provenance.honesty.movement_confirmed).toBe(false);
       expect(place.data.provenance.honesty.hazard_detected).toBe(false);

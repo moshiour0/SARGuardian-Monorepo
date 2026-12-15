@@ -6,7 +6,7 @@ export function HomeSections({ onOpenWorkspace }: {
       <section className="home-section how-section" id="how-it-works" aria-labelledby="how-title">
         <div className="home-section-heading">
           <div>
-            <p className="section-eyebrow">FROM OBSERVATION TO EVIDENCE</p>
+            <p className="section-eyebrow">HOW IT WORKS</p>
             <h2 id="how-title">How SARGuardian works</h2>
             <p>Start with an area and a time window. The system checks what the available radar observations can support.</p>
           </div>
@@ -38,11 +38,11 @@ export function HomeSections({ onOpenWorkspace }: {
       <section className="home-section cases-section" id="cases" aria-labelledby="cases-title">
         <div className="cases-copy">
           <p className="section-eyebrow">RESEARCH RECORDS</p>
-          <h2 id="cases-title">Cases built on traceable evidence</h2>
+          <h2 id="cases-title">Case records</h2>
           <p>Public case studies should be published only with a reproducible result bundle, source-data references and clear validation notes. This section will list those records when they are ready.</p>
           <p className="section-note">No demo detections, invented measurements or placeholder validation scores are presented as research results.</p>
           <p>
-            <a className="section-action secondary" href="/flagged-areas">Explore the Langtang flagged areas — run #16 (exploratory; thresholds uncalibrated)</a>
+            <a className="section-action secondary" href="/flagged-areas">Explore the Langtang flagged areas, run #23 (exploratory; thresholds uncalibrated)</a>
           </p>
         </div>
         <div className="cases-reference">
@@ -57,22 +57,22 @@ export function HomeSections({ onOpenWorkspace }: {
         <div className="home-section-heading">
           <div>
             <p className="section-eyebrow">METHOD</p>
-            <h2 id="method-title">Evidence before interpretation</h2>
+            <h2 id="method-title">Method and limits</h2>
             <p>Each processing output is presented with its measurement scope and quality limits.</p>
           </div>
         </div>
         <div className="method-guardrails">
           <article>
-            <h3>Candidate is not confirmation</h3>
+            <h3>A candidate needs review</h3>
             <p>A spatial anomaly is a review lead. It is not, by itself, measured ground movement or a confirmed hazard.</p>
           </article>
           <article>
-            <h3>LOS is not 3D motion</h3>
+            <h3>Line-of-sight is one direction</h3>
             <p>Pairwise line-of-sight measurements do not automatically represent cumulative, vertical or three-dimensional displacement.</p>
           </article>
           <article>
-            <h3>Withheld is not zero</h3>
-            <p>When coverage, geometry or quality gates fail, the measurement is reported as unavailable or withheld—not as zero.</p>
+            <h3>Withheld means no measurement</h3>
+            <p>When coverage, geometry or quality gates fail, the measurement is reported as unavailable or withheld, not as zero.</p>
           </article>
         </div>
       </section>

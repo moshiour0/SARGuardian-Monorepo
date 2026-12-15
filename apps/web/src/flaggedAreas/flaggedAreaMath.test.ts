@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import rawData from '../data/langtangRun46733755242FlaggedAreas.json';
+import rawData from '../data/langtangRun47095445346FlaggedAreas.json';
 import {
   DEFAULT_FLAGGING_RULE,
   FLAGGING_RULES,
@@ -427,7 +427,7 @@ describe('countsLine', () => {
 });
 
 describe('flagging rule filter', () => {
-  it('opens on the calibrated 12-pixel rule', () => {
+  it('opens on the 12-pixel screening rule', () => {
     expect(DEFAULT_FLAGGING_RULE).toBe('12px');
     expect(FLAGGING_RULES['12px'].minPixels).toBe(12);
     expect(FLAGGING_RULES['10px'].minPixels).toBe(10);

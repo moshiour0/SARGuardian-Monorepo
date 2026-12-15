@@ -412,7 +412,7 @@ def main() -> int:
             # test (apps/web/src/flaggedAreas/*.test.ts,
             # apps/web/src/routing.test.ts).
             (
-                "src/data/langtangRun46733755242FlaggedAreas.json",
+                "src/data/langtangRun47095445346FlaggedAreas.json",
                 "src/flaggedAreas/",
                 "src/pages/FlaggedAreasPage.",
             ),

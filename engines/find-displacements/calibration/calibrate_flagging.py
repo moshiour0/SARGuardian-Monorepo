@@ -213,8 +213,8 @@ def evaluate_threshold_set(
 
     C3 passes when the control flags at most ``target_components``
     components. C4 passes when the positive control still flags (at least
-    one component, retained per :func:`_positive_retained`). A set that
-    passes only one side is not calibrated.
+    one component, retained per :func:`_positive_retained`). This is a
+    C3/C4 criteria outcome only; it is not a formal calibration verdict.
     """
     control_components = int(control.get("candidate_components") or 0)
     positive_components = int(positive.get("candidate_components") or 0)
@@ -226,7 +226,7 @@ def evaluate_threshold_set(
         "positive_components": positive_components,
         "criterion_c3_pass": c3,
         "criterion_c4_pass": c4,
-        "calibrated": bool(c3 and c4),
+        "criteria_c3_c4_pass": bool(c3 and c4),
     }
 
 
@@ -376,14 +376,29 @@ def calibration_report(
     control_job: dict[str, Any] | None,
     positive_job: dict[str, Any] | None,
     mask_comparison: dict[str, Any] | None = None,
+    formal_calibration_status: str = "NOT_CALIBRATED",
+    calibration_scope: str | None = None,
+    scope_note: str | None = None,
 ) -> dict[str, Any]:
     """Assemble the calibration report with criterion statuses C1-C7.
 
     ``mask_comparison`` is the human-supplied, SHA-evidenced C6 mask
     comparison (see :func:`evaluate_mask_comparison`). When it is omitted
-    the manual step is unrecorded and C6 stays NOT_RUN, so the report can
-    never read CALIBRATED on the strength of the other criteria alone.
+    the manual step is unrecorded and C6 stays NOT_RUN.
+
+    The C1-C7 criteria outcome and the formal calibration verdict are
+    separate fields. Passing every criterion records
+    ``criteria_status=C1_C7_ALL_PASS``; it never by itself sets the formal
+    verdict. ``formal_calibration_status`` defaults to NOT_CALIBRATED and
+    may only be set to CALIBRATED as an explicit formal decision, and
+    then only when every criterion passes. The flagging policy remains
+    UNCALIBRATED_EXPLORATORY until that formal decision changes it, and
+    detection capability is unmeasured by this report.
     """
+    if formal_calibration_status not in ("NOT_CALIBRATED", "CALIBRATED"):
+        raise ValueError(
+            "formal_calibration_status must be NOT_CALIBRATED or CALIBRATED"
+        )
     criteria: dict[str, dict[str, Any]] = {
         "C1": {
             "status": "PASS" if control_job else "NOT_RUN",
@@ -452,11 +467,31 @@ def calibration_report(
     all_pass = all(
         item["status"] == "PASS" for item in criteria.values()
     )
+    if formal_calibration_status == "CALIBRATED" and not all_pass:
+        raise ValueError(
+            "formal CALIBRATED verdict requires every C1-C7 criterion to pass"
+        )
+    criteria_status = "C1_C7_ALL_PASS" if all_pass else "C1_C7_NOT_ALL_PASS"
+    if scope_note is None:
+        scope_note = (
+            f"Formal verdict: {formal_calibration_status}. The C1-C7 "
+            "criteria outcome is recorded separately in criteria_status "
+            f"({criteria_status}); passing the criteria is not by itself "
+            "a formal calibration verdict. The flagging policy remains "
+            "UNCALIBRATED_EXPLORATORY, and detection capability is "
+            "unmeasured by this report."
+        )
     return {
         "schema_version": "sarguardian-flagging-calibration-report/1.0",
         "policy_version": policy_version,
         "science_revision": science_revision,
-        "calibration_status": "CALIBRATED" if all_pass else "NOT_CALIBRATED",
+        "calibration_status": formal_calibration_status,
+        "formal_calibration_status": formal_calibration_status,
+        "criteria_status": criteria_status,
+        "criteria_all_pass": all_pass,
+        "flagging_policy_status": "UNCALIBRATED_EXPLORATORY",
+        "calibration_scope": calibration_scope,
+        "scope_note": scope_note,
         "criteria": criteria,
         "threshold_sensitivity": sensitivity,
         "rerun_requirements": [
@@ -500,6 +535,15 @@ def main() -> int:
     parser.add_argument("--pixel-area-m2", type=float, default=None)
     parser.add_argument("--target-components", type=int, default=None)
     parser.add_argument("--policy-version", default="2.0")
+    parser.add_argument(
+        "--formal-calibration-status",
+        default="NOT_CALIBRATED",
+        choices=["NOT_CALIBRATED", "CALIBRATED"],
+        help="Formal calibration verdict. Defaults to NOT_CALIBRATED; "
+        "passing C1-C7 alone never sets CALIBRATED.",
+    )
+    parser.add_argument("--calibration-scope", default=None)
+    parser.add_argument("--scope-note", default=None)
     parser.add_argument("--science-revision", default="006d4cd")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
@@ -552,6 +596,9 @@ def main() -> int:
         control_job=control_job,
         positive_job=positive_job,
         mask_comparison=mask_comparison,
+        formal_calibration_status=args.formal_calibration_status,
+        calibration_scope=args.calibration_scope,
+        scope_note=args.scope_note,
     )
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(
@@ -559,6 +606,7 @@ def main() -> int:
         encoding="utf-8",
     )
     print(f"CALIBRATION_STATUS={report['calibration_status']}")
+    print(f"CRITERIA_STATUS={report['criteria_status']}")
     for key, item in report["criteria"].items():
         print(f"{key}={item['status']}")
     print(f"WROTE {args.out}")

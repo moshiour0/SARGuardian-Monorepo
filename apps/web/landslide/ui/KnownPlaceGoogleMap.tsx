@@ -220,7 +220,7 @@ export function KnownPlaceGoogleMap({ pair }: { pair: KnownPlacePairResult }) {
           fontWeight: '700',
           className: sample.flagged ? 'known-place-map-label is-flagged' : 'known-place-map-label',
         },
-        title: sample.flagged ? 'High-magnitude review flag — open for details' : 'Open measured displacement details',
+        title: sample.flagged ? 'High-magnitude review flag: open for details' : 'Open measured displacement details',
         optimized: true,
       });
       markers.push(marker);

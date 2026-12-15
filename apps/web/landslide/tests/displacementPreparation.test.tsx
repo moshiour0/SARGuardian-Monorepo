@@ -21,15 +21,15 @@ describe('dashboard opens in a new same-origin tab', () => {
       },
     } as never;
     const html = renderToStaticMarkup(<ScientificResults job={job} user={{ getIdToken: vi.fn() } as never} />);
-    expect(html).toContain('How would you like to explore this result?');
-    expect(html).toContain('Public Discovery');
-    expect(html).toContain('Explore the Evidence');
-    expect(html).toContain('Scientific Evidence');
+    expect(html).toContain('Choose a view');
+    expect(html).toContain('Plain-language summary');
+    expect(html).toContain('Map and pairs');
+    expect(html).toContain('Measurements and provenance');
     expect(html).not.toContain('Load dashboard in Processing');
-    expect(html).toContain('aria-label="Open Public Discovery"');
-    expect(html).toContain('aria-label="Open Explore the Evidence"');
-    expect(html).toContain('aria-label="Open Scientific Evidence"');
-    expect(html).not.toContain('Open Public Discovery</button></div>');
+    expect(html).toContain('aria-label="Open Plain-language summary"');
+    expect(html).toContain('aria-label="Open Map and pairs"');
+    expect(html).toContain('aria-label="Open Measurements and provenance"');
+    expect(html).not.toContain('Open Plain-language summary</button></div>');
     expect(html).not.toContain('<iframe');
   });
 });
@@ -51,7 +51,7 @@ describe('saved result viewer readiness', () => {
     expect(html).toContain('result package is still retained and checksum-verified');
     expect(html).toContain('interactive dashboard did not pass viewer validation');
     expect(html).toContain('Download complete result package');
-    expect(html).not.toContain('Public Discovery');
+    expect(html).not.toContain('Plain-language summary');
   });
 });
 
@@ -79,7 +79,7 @@ describe('archive result disclosure layout', () => {
     expect(html).toContain('<details class="archive-item-results">');
     expect(html).not.toContain('<details class="archive-item-results" open');
     expect(html).toContain('Explore saved results');
-    expect(html).toContain('How would you like to explore this result?');
+    expect(html).toContain('Choose a view');
     expect(html).toContain('Download complete result package');
     expect(html).not.toContain('Open verified Drive archive');
     expect(html).not.toContain('https://drive.google.com/drive/folders/');

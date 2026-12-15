@@ -495,12 +495,13 @@
       "source_path": "migration/source-snapshots/dynamic/Frontend/landslide/tests/displacementPreparation.test.tsx",
       "destination_path": "apps/web/landslide/tests/displacementPreparation.test.tsx",
       "source_blob_sha": "581a0190984f6972e758a681746daea1fb454062",
-      "destination_blob_sha": "7dbad6da6b322f5eb4f5d410d06ea6d286d34078",
+      "destination_blob_sha": "05917c2b18a18209d96eb2bf324c14a08be42b5c",
       "mode": "100644",
       "object_type": "blob",
-      "reason": "Replace the obsolete two-second polling expectation with regression assertions for the status-only ten/thirty/sixty-second backoff cadence while preserving the elapsed-age tick behavior.",
+      "reason": "Replace the obsolete two-second polling expectation with regression assertions for the status-only ten/thirty/sixty-second backoff cadence while preserving the elapsed-age tick behavior. Website copy corrections (PR #46) updated the asserted copy strings; destination blob re-pinned to the final file.",
       "implementation_commits": [
-        "b3042714bf45b8d65aa61f8492640c7c2a2b3266"
+        "b3042714bf45b8d65aa61f8492640c7c2a2b3266",
+        "b324a7aecb54dad81b5356abbaf13903c43f1bcc"
       ],
       "verification_paths": [
         "apps/web/src/api/catalog.test.ts"
@@ -531,15 +532,17 @@
       "source_path": "migration/source-snapshots/dynamic/Frontend/src/pages/RiverShiftPage.tsx",
       "destination_path": "apps/web/src/pages/RiverShiftPage.tsx",
       "source_blob_sha": "7ea0a96a6798ada7d348c227bece1b6557f13303",
-      "destination_blob_sha": "c75ad239c556cb098572a3aae229db7beb47cd72",
+      "destination_blob_sha": "e483c9713ce9d180d834c893cae8db9048c52edb",
       "mode": "100644",
       "object_type": "blob",
-      "reason": "Restore one recent job only and poll compact status at an adaptive 15/30/60-second cadence; retrieve the full result and private artifact manifest once after a terminal state. Clearly explain retained .geojson.gz compression and desktop GIS decompression to users.",
+      "reason": "Restore one recent job only and poll compact status at an adaptive 15/30/60-second cadence; retrieve the full result and private artifact manifest once after a terminal state. Clearly explain retained .geojson.gz compression and desktop GIS decompression to users. Website copy corrections (PR #46) changed user-visible copy, and the Cohen's kappa apostrophe was then escaped so the file parses; destination blob re-pinned to the final file.",
       "implementation_commits": [
         "b1c7d99375a169983e7386222e080fcc0f73b070",
         "ca0a10e70d7c9cdd18aa97e0148b6d48963c8e6b",
         "1a35d27a1d5af20560161cd48d36336be2798f12",
-        "8285d1f6f939f3c526b8e9ffef278e01fd69a15c"
+        "8285d1f6f939f3c526b8e9ffef278e01fd69a15c",
+        "b324a7aecb54dad81b5356abbaf13903c43f1bcc",
+        "09f2d4aa37c9d91a70feaebef76d90a049138c8b"
       ],
       "verification_paths": [
         "apps/web/src/api/catalog.test.ts"
@@ -711,16 +714,17 @@
       "source_path": "migration/source-snapshots/backend-main/tools/tests/test_aoi_wide_displacement_screen.py",
       "destination_path": "engines/find-displacements/tools/tests/test_aoi_wide_displacement_screen.py",
       "source_blob_sha": "5a3666c0b430758f7f21c00f75d1a791a9cee545",
-      "destination_blob_sha": "31a6c0108c3e014872bd62e6e6612e672493cbbf",
+      "destination_blob_sha": "3d2d2a4504fdee846857cab0594905a6faf63ce7",
       "mode": "100644",
       "object_type": "blob",
-      "reason": "P1 tests: flagging-policy conformance (JSON matches code), calibration machinery (noise-only control flags nothing, control metrics, reader-floor summary, threshold sensitivity, uncalibrated report, proposed control polygons), and Stage 2 (flagged-only GOFF rate, uncertainty always present, noise-only control consistent with zero, GUNW withheld without a repeated network, GUNW OLS inside-only, mask audit, no-flagged-polygons, polygon validation). Policy v2.0 (2026-12-03): the conformance test now pins the v2.0 JSON (12 px) with a guard that v1.0 stays frozen at 10 px; the C4 tests cover the top-level-status fix with a real-shaped screen summary. Stage-2 multi-ring fix (PR #26, 2026-12-04): the test file now covers holed-mask exclusion (area check), multipolygon-as-one-candidate and the widened validator, and pins the FD-23 acceptance outcome (46 measured, 0 invalid) with the 31 previously measured home rates bit-identical. Later merged work changed the file without re-pinning the snapshot: PR #37 calibration C6 (2026-12-09). PR #43 did not touch this file.",
+      "reason": "P1 tests: flagging-policy conformance (JSON matches code), calibration machinery (noise-only control flags nothing, control metrics, reader-floor summary, threshold sensitivity, uncalibrated report, proposed control polygons), and Stage 2 (flagged-only GOFF rate, uncertainty always present, noise-only control consistent with zero, GUNW withheld without a repeated network, GUNW OLS inside-only, mask audit, no-flagged-polygons, polygon validation). Policy v2.0 (2026-12-03): the conformance test now pins the v2.0 JSON (12 px) with a guard that v1.0 stays frozen at 10 px; the C4 tests cover the top-level-status fix with a real-shaped screen summary. Stage-2 multi-ring fix (PR #26, 2026-12-04): the test file now covers holed-mask exclusion (area check), multipolygon-as-one-candidate and the widened validator, and pins the FD-23 acceptance outcome (46 measured, 0 invalid) with the 31 previously measured home rates bit-identical. Later merged work changed the file without re-pinning the snapshot: PR #37 calibration C6 (2026-12-09). PR #43 did not touch this file. Calibration status tests now record the C1-C7 criteria outcome separately from the formal NOT_CALIBRATED verdict; destination blob re-pinned to the final file.",
       "implementation_commits": [
         "c6add322614b81fcd607111378de0434ddd2da88",
         "1eff9e109f344d0191c579fd4039d487f95a565f",
         "c830d6619749b6aca74d07899b776d580cdeafd1",
         "59ef109586e4baf5896e87fa62c2c6150b89c3e1",
-        "1db715629e1d5b0dfc64f409acbe8f4e8379e27e"
+        "1db715629e1d5b0dfc64f409acbe8f4e8379e27e",
+        "6be005ec0b6debdfa1c160745714a0017ec9628b"
       ],
       "verification_paths": [
         "engines/find-displacements/tools/tests/test_aoi_wide_displacement_screen.py"
@@ -890,13 +894,14 @@
       "source_path": "migration/source-snapshots/dynamic/Frontend/src/pages/HomeSections.tsx",
       "destination_path": "apps/web/src/pages/HomeSections.tsx",
       "source_blob_sha": "f5d6f1f01f1a94b90b8da0ff9ae05855143db112",
-      "destination_blob_sha": "f42d733c708702b75976573e43341d82edec32c5",
+      "destination_blob_sha": "670b8034bc45f186531fd20862577b6303c7505a",
       "mode": "100644",
       "object_type": "blob",
-      "reason": "Flagged-areas page (PR #20): link the Langtang flagged-areas map from the Home cases section, labelled exploratory with uncalibrated thresholds.",
+      "reason": "Flagged-areas page (PR #20): link the Langtang flagged-areas map from the Home cases section, labelled exploratory with uncalibrated thresholds. Website copy corrections (PR #46) changed user-visible copy and corrected the home page Langtang link to run #23; destination blob re-pinned to the final file.",
       "implementation_commits": [
         "26fe9916b7bd68c06744275343ce50da525106cd",
-        "4487a9240370833c240ec5a6ad96388c8abf523c"
+        "4487a9240370833c240ec5a6ad96388c8abf523c",
+        "b324a7aecb54dad81b5356abbaf13903c43f1bcc"
       ],
       "verification_paths": [
         "apps/web/src/routing.test.ts"
@@ -907,13 +912,14 @@
       "source_path": "migration/source-snapshots/dynamic/Frontend/src/routing.test.ts",
       "destination_path": "apps/web/src/routing.test.ts",
       "source_blob_sha": "bdacc8df528a01434bc00f0b404e6f1059e95b56",
-      "destination_blob_sha": "d50b8affde2f1ac90b474695262d2e40ed49c952",
+      "destination_blob_sha": "2e151f5ff7bec9456136218953fb3d6a26c1fb92",
       "mode": "100644",
       "object_type": "blob",
-      "reason": "Flagged-areas page (PR #20): test that /flagged-areas is recognised as its own public route and not a landslide route.",
+      "reason": "Flagged-areas page (PR #20): test that /flagged-areas is recognised as its own public route and not a landslide route. The flagged-areas route test now uses run 47095445346, the run recorded in the renamed Langtang data file; destination blob re-pinned to the final file.",
       "implementation_commits": [
         "26fe9916b7bd68c06744275343ce50da525106cd",
-        "4487a9240370833c240ec5a6ad96388c8abf523c"
+        "4487a9240370833c240ec5a6ad96388c8abf523c",
+        "6be005ec0b6debdfa1c160745714a0017ec9628b"
       ],
       "verification_paths": [
         "apps/web/src/routing.test.ts"
@@ -961,12 +967,13 @@
       "source_path": "migration/source-snapshots/dynamic/Frontend/landslide/ui/LandslidePage.tsx",
       "destination_path": "apps/web/landslide/ui/LandslidePage.tsx",
       "source_blob_sha": "3cf0ff435e26485ca5ed3ba7d6d65f9902ef9d88",
-      "destination_blob_sha": "ab15547016de0dba64573a9e8f9114341349f80a",
+      "destination_blob_sha": "702cc30ee14c54f2e7beecc62166245fc0917e18",
       "mode": "100644",
       "object_type": "blob",
-      "reason": "Processing archive: add an Archive button to the workspace header (onArchive prop) so the /landslide processing workspace links to /archive in one tap; no existing workspace option changes.",
+      "reason": "Processing archive: add an Archive button to the workspace header (onArchive prop) so the /landslide processing workspace links to /archive in one tap; no existing workspace option changes. Website copy corrections (PR #46) changed user-visible copy in this file; destination blob re-pinned to the final file.",
       "implementation_commits": [
-        "aea47dc92e3cb7458621dcccf2cbd0a3b220efbb"
+        "aea47dc92e3cb7458621dcccf2cbd0a3b220efbb",
+        "b324a7aecb54dad81b5356abbaf13903c43f1bcc"
       ],
       "verification_paths": [
         "apps/web/src/flaggedAreas/processingArchive.test.ts",
@@ -990,6 +997,182 @@
       "verification_paths": [
         "apps/api/tests/test_science_adapter.py"
       ]
+    },
+    {
+      "source_path": "migration/source-snapshots/dynamic/Frontend/index.html",
+      "destination_path": "apps/web/index.html",
+      "source_blob_sha": "478df47b103e1d3bffabcea617393fd7bab96ba6",
+      "destination_blob_sha": "39c10ca556f02d168e17f324f019103761d5f3df",
+      "mode": "100644",
+      "object_type": "blob",
+      "reason": "Website copy corrections (PR #46): plain-language copy and corrected calibrated wording in this promoted frontend file. No threshold, measured number or identifier changed. Destination blob re-pinned to the final reviewed file.",
+      "implementation_commits": [
+        "b324a7aecb54dad81b5356abbaf13903c43f1bcc"
+      ],
+      "verification_paths": [
+        "apps/web/src/routing.test.ts"
+      ],
+      "promotion_scope": "Dynamic frontend promotion"
+    },
+    {
+      "source_path": "migration/source-snapshots/dynamic/Frontend/landslide/ui/KnownPlaceAnalysisPanel.tsx",
+      "destination_path": "apps/web/landslide/ui/KnownPlaceAnalysisPanel.tsx",
+      "source_blob_sha": "1c4cc1660d3ee6b24aaff96bd13326213b7d3ec2",
+      "destination_blob_sha": "a6827026c3feade6321c6b3f8e1e294bca717764",
+      "mode": "100644",
+      "object_type": "blob",
+      "reason": "Website copy corrections (PR #46): plain-language copy and corrected calibrated wording in this promoted frontend file. No threshold, measured number or identifier changed. Destination blob re-pinned to the final reviewed file.",
+      "implementation_commits": [
+        "b324a7aecb54dad81b5356abbaf13903c43f1bcc"
+      ],
+      "verification_paths": [
+        "apps/web/src/routing.test.ts"
+      ],
+      "promotion_scope": "Dynamic frontend promotion"
+    },
+    {
+      "source_path": "migration/source-snapshots/dynamic/Frontend/landslide/ui/KnownPlaceGoogleMap.tsx",
+      "destination_path": "apps/web/landslide/ui/KnownPlaceGoogleMap.tsx",
+      "source_blob_sha": "fe37553f5a6a51a068b1cbabe1e1f15df86a8534",
+      "destination_blob_sha": "711b6b9e054958c751535eb86adff7db7e06420a",
+      "mode": "100644",
+      "object_type": "blob",
+      "reason": "Website copy corrections (PR #46): plain-language copy and corrected calibrated wording in this promoted frontend file. No threshold, measured number or identifier changed. Destination blob re-pinned to the final reviewed file.",
+      "implementation_commits": [
+        "b324a7aecb54dad81b5356abbaf13903c43f1bcc"
+      ],
+      "verification_paths": [
+        "apps/web/src/routing.test.ts"
+      ],
+      "promotion_scope": "Dynamic frontend promotion"
+    },
+    {
+      "source_path": "migration/source-snapshots/dynamic/Frontend/landslide/ui/KnownPlaceResultsDashboard.tsx",
+      "destination_path": "apps/web/landslide/ui/KnownPlaceResultsDashboard.tsx",
+      "source_blob_sha": "1502f365a96d672615d7e50a30e707084323d5ad",
+      "destination_blob_sha": "dcbc57f03b5ab5f46f40c4f0daec052ef022c8cf",
+      "mode": "100644",
+      "object_type": "blob",
+      "reason": "Website copy corrections (PR #46): plain-language copy and corrected calibrated wording in this promoted frontend file. No threshold, measured number or identifier changed. Destination blob re-pinned to the final reviewed file.",
+      "implementation_commits": [
+        "b324a7aecb54dad81b5356abbaf13903c43f1bcc"
+      ],
+      "verification_paths": [
+        "apps/web/src/routing.test.ts"
+      ],
+      "promotion_scope": "Dynamic frontend promotion"
+    },
+    {
+      "source_path": "migration/source-snapshots/dynamic/Frontend/landslide/ui/ScientificResults.tsx",
+      "destination_path": "apps/web/landslide/ui/ScientificResults.tsx",
+      "source_blob_sha": "d7fb46fc69db5b531a5fcbf6f8f1c0fd3bdc9c20",
+      "destination_blob_sha": "3e29d14f18ffeb93be5bfee5d577b47ecc0576e9",
+      "mode": "100644",
+      "object_type": "blob",
+      "reason": "Website copy corrections (PR #46): plain-language copy and corrected calibrated wording in this promoted frontend file. No threshold, measured number or identifier changed. Destination blob re-pinned to the final reviewed file.",
+      "implementation_commits": [
+        "b324a7aecb54dad81b5356abbaf13903c43f1bcc"
+      ],
+      "verification_paths": [
+        "apps/web/src/routing.test.ts"
+      ],
+      "promotion_scope": "Dynamic frontend promotion"
+    },
+    {
+      "source_path": "migration/source-snapshots/dynamic/Frontend/src/components/Footer.tsx",
+      "destination_path": "apps/web/src/components/Footer.tsx",
+      "source_blob_sha": "57bfee99e9afc1cbd0fce8a1bb0d4612b19c8214",
+      "destination_blob_sha": "e430e19ca80f291ebf90519a1e0ad90e73fbd7a5",
+      "mode": "100644",
+      "object_type": "blob",
+      "reason": "Website copy corrections (PR #46): plain-language copy and corrected calibrated wording in this promoted frontend file. No threshold, measured number or identifier changed. Destination blob re-pinned to the final reviewed file.",
+      "implementation_commits": [
+        "b324a7aecb54dad81b5356abbaf13903c43f1bcc"
+      ],
+      "verification_paths": [
+        "apps/web/src/routing.test.ts"
+      ],
+      "promotion_scope": "Dynamic frontend promotion"
+    },
+    {
+      "source_path": "migration/source-snapshots/dynamic/Frontend/src/components/Header.tsx",
+      "destination_path": "apps/web/src/components/Header.tsx",
+      "source_blob_sha": "f3242ae5ee0a63be20be34756cfeb9c0d325ba8c",
+      "destination_blob_sha": "d9211614dc25581bd37b7f5351e9243111a2ad16",
+      "mode": "100644",
+      "object_type": "blob",
+      "reason": "Website copy corrections (PR #46): plain-language copy and corrected calibrated wording in this promoted frontend file. No threshold, measured number or identifier changed. Destination blob re-pinned to the final reviewed file.",
+      "implementation_commits": [
+        "b324a7aecb54dad81b5356abbaf13903c43f1bcc"
+      ],
+      "verification_paths": [
+        "apps/web/src/routing.test.ts"
+      ],
+      "promotion_scope": "Dynamic frontend promotion"
+    },
+    {
+      "source_path": "migration/source-snapshots/dynamic/Frontend/src/components/Hero.tsx",
+      "destination_path": "apps/web/src/components/Hero.tsx",
+      "source_blob_sha": "b3a2387d193d882f2ddd9aa1e281a0cbc9e8f7aa",
+      "destination_blob_sha": "cb0136944e44c791bb36193c739fbff14cc33385",
+      "mode": "100644",
+      "object_type": "blob",
+      "reason": "Website copy corrections (PR #46): plain-language copy and corrected calibrated wording in this promoted frontend file. No threshold, measured number or identifier changed. Destination blob re-pinned to the final reviewed file.",
+      "implementation_commits": [
+        "b324a7aecb54dad81b5356abbaf13903c43f1bcc"
+      ],
+      "verification_paths": [
+        "apps/web/src/routing.test.ts"
+      ],
+      "promotion_scope": "Dynamic frontend promotion"
+    },
+    {
+      "source_path": "migration/source-snapshots/dynamic/Frontend/src/data/engineData.test.ts",
+      "destination_path": "apps/web/src/data/engineData.test.ts",
+      "source_blob_sha": "fd74d6d881dbdef21fff566b8de2a7fb2ee514d3",
+      "destination_blob_sha": "e3552df3c38f087d10a0ae5ab6e03a05023cc6f7",
+      "mode": "100644",
+      "object_type": "blob",
+      "reason": "Website copy corrections (PR #46): plain-language copy and corrected calibrated wording in this promoted frontend file. No threshold, measured number or identifier changed. Destination blob re-pinned to the final reviewed file.",
+      "implementation_commits": [
+        "b324a7aecb54dad81b5356abbaf13903c43f1bcc"
+      ],
+      "verification_paths": [
+        "apps/web/src/data/engineData.test.ts"
+      ],
+      "promotion_scope": "Dynamic frontend promotion"
+    },
+    {
+      "source_path": "migration/source-snapshots/dynamic/Frontend/src/data/engineData.ts",
+      "destination_path": "apps/web/src/data/engineData.ts",
+      "source_blob_sha": "cd3fa8a3d676879f224bf066e96e86bd1854d18d",
+      "destination_blob_sha": "cdfbed05b497d178b34a76fedcf8aadd2a281dae",
+      "mode": "100644",
+      "object_type": "blob",
+      "reason": "Website copy corrections (PR #46): plain-language copy and corrected calibrated wording in this promoted frontend file. No threshold, measured number or identifier changed. Destination blob re-pinned to the final reviewed file.",
+      "implementation_commits": [
+        "b324a7aecb54dad81b5356abbaf13903c43f1bcc"
+      ],
+      "verification_paths": [
+        "apps/web/src/data/engineData.test.ts"
+      ],
+      "promotion_scope": "Dynamic frontend promotion"
+    },
+    {
+      "source_path": "migration/source-snapshots/dynamic/Frontend/src/demoData.ts",
+      "destination_path": "apps/web/src/demoData.ts",
+      "source_blob_sha": "e7eb82308a2ecc40060da77fbfecd488c01c945b",
+      "destination_blob_sha": "a12a42cee84f737857fa510186d007ffea1c173d",
+      "mode": "100644",
+      "object_type": "blob",
+      "reason": "Website copy corrections (PR #46): plain-language copy and corrected calibrated wording in this promoted frontend file. No threshold, measured number or identifier changed. Destination blob re-pinned to the final reviewed file.",
+      "implementation_commits": [
+        "b324a7aecb54dad81b5356abbaf13903c43f1bcc"
+      ],
+      "verification_paths": [
+        "apps/web/src/routing.test.ts"
+      ],
+      "promotion_scope": "Dynamic frontend promotion"
     }
   ]
 }

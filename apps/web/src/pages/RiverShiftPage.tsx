@@ -90,7 +90,7 @@ function metricLabel(key: string): string {
     recall_producer_accuracy: 'Recall',
     f1_score: 'F1 score',
     intersection_over_union: 'Intersection over Union',
-    cohen_kappa: 'Cohen’s kappa',
+    cohen_kappa: 'Cohen\'s kappa',
     area_bias_percent: 'Area bias',
     mean_signed_displacement_m: 'Mean signed bank displacement',
     median_signed_displacement_m: 'Median signed bank displacement',
@@ -346,7 +346,7 @@ function ScientificReadinessPanel({
   return (
     <section className="rs-readiness-panel" aria-label="Scientific validation readiness">
       <div className="rs-section-heading">
-        <div><p className="rs-kicker">VALIDATION READINESS</p><h3>What has passed — and what has not</h3></div>
+        <div><p className="rs-kicker">VALIDATION READINESS</p><h3>Validation checks and open items</h3></div>
         <span className="rs-chip">{releaseStatus}</span>
       </div>
       <div className="rs-readiness-list">
@@ -1325,7 +1325,7 @@ export function RiverShiftPage({ onHome, user, firebaseConfigured, authState, on
       <section className="rs-hero">
         <div>
           <p className="rs-kicker">GLOBAL NISAR L-BAND OBSERVATION WORKFLOW</p>
-          <h1>Explore rivers worldwide.<br /><em>Measure observed change.</em></h1>
+          <h1>River change from NISAR observations</h1>
           <p className="rs-intro">
             Select a river reach within NISAR's global L-band land-observation footprint. RiverShift discovers
             the compatible GCOV acquisitions available for your AOI and date window, then screens actual
@@ -1340,14 +1340,14 @@ export function RiverShiftPage({ onHome, user, firebaseConfigured, authState, on
           <div className="rs-river-contour rs-contour-two" />
           <div className="rs-river-contour rs-contour-three" />
           <div className="rs-river-dot rs-dot-one" /><div className="rs-river-dot rs-dot-two" /><div className="rs-river-dot rs-dot-three" />
-          <span>GLOBAL RIVER SYSTEM<br />CHANGE OBSERVATORY</span>
+          <span>NISAR RIVER-CHANGE SCREENING</span>
         </div>
       </section>
 
       <section className="rs-quick-start" aria-label="RiverShift quick start">
         <div><span>01</span><strong>Find a river or region</strong><small>Search a place on the map, zoom to it, then draw one WGS84 river-reach AOI, up to 1,000 km².</small></div>
         <div><span>02</span><strong>Choose observation dates</strong><small>Find at least four compatible NISAR acquisition dates within a window of up to 366 days.</small></div>
-        <div><span>03</span><strong>Review evidence, not just colours</strong><small>Check source dates, overlap QA and independent-reference status.</small></div>
+        <div><span>03</span><strong>Review the evidence behind the colours</strong><small>Check source dates, overlap QA and independent-reference status.</small></div>
       </section>
 
       <section className="rs-workspace-grid">
@@ -1376,7 +1376,7 @@ export function RiverShiftPage({ onHome, user, firebaseConfigured, authState, on
                 </button>
                 <button className="rs-secondary-button" type="button" disabled={!drawingAoi || aoiVertices.length < 3} onClick={finishAoiDrawing}>Finish AOI</button>
                 <button className="rs-secondary-button" type="button" onClick={() => { setDrawingAoi(false); setAoiVertices([]); setAoiWkt(''); setAoiError(''); setAoiSearchError(''); setAoiSearchSelection(''); aoiSearchMarker.current?.setMap(null); aoiSearchMarker.current = null; }}>Clear</button>
-                <span>{drawingAoi ? `${aoiVertices.length} vertex/vertices added` : 'Click “Start drawing” to place vertices'}</span>
+                <span>{drawingAoi ? `${aoiVertices.length} vertex/vertices added` : 'Click "Start drawing" to place vertices'}</span>
               </div>
               {aoiError && <p className="rs-error" role="alert">{aoiError}</p>}
               {!GOOGLE_MAPS_KEY && <p className="rs-warning-inline">Set VITE_GOOGLE_MAPS_API_KEY in Frontend/.env.local and restart the frontend to enable the map.</p>}
@@ -1502,7 +1502,7 @@ export function RiverShiftPage({ onHome, user, firebaseConfigured, authState, on
 
         <aside className="rs-panel rs-pipeline-panel">
           <p className="rs-kicker">02 · SCIENTIFIC WORKFLOW</p>
-          <h2>From radar to evidence</h2>
+          <h2>How the result is built</h2>
           <ol className="rs-pipeline">
             <li><b>Discover</b><span>Find actual NISAR GCOV products in ASF DAAC.</span></li>
             <li><b>Prepare</b><span>Inspect HDF5, check maturity, extract the same diagonal term and clip the same AOI.</span></li>
@@ -1603,7 +1603,7 @@ export function RiverShiftPage({ onHome, user, firebaseConfigured, authState, on
 
       <section className="rs-panel rs-results-panel">
         <div className="rs-section-heading">
-          <div><p className="rs-kicker">03 · RESULTS EXPLORER</p><h2>Inspect reproducible outputs</h2></div>
+          <div><p className="rs-kicker">03 · RESULTS EXPLORER</p><h2>Inspect the outputs</h2></div>
           <span className="rs-chip">NO SYNTHETIC METRICS</span>
         </div>
         <p className="rs-muted">
@@ -1686,7 +1686,7 @@ export function RiverShiftPage({ onHome, user, firebaseConfigured, authState, on
                     </label>
                     <label className="rs-overlay-toggle rs-overlay-unavailable">
                       <input type="checkbox" disabled />
-                      <span><strong>Exposed bar / char</strong><small>Unavailable — detection method not yet validated or implemented.</small></span>
+                      <span><strong>Exposed bar / char</strong><small>Unavailable: detection method still to be validated and built.</small></span>
                     </label>
                   </div>
                 </>
@@ -1750,7 +1750,7 @@ export function RiverShiftPage({ onHome, user, firebaseConfigured, authState, on
                 ? <p className="rs-warning-inline">No candidate preview polygons are available to compare. Sparse marker points are deliberately excluded from this area-intersection screen.</p>
                 : <div className="rs-impact-results">
                   <article className="rs-impact-total"><span>Unique points inside any candidate preview polygon</span><strong>{impactSummary.uniqueFeaturesInsideAnyCandidate.toLocaleString()}</strong><small>of {impactSummary.exposureFeatureCount.toLocaleString()} uploaded point feature(s)</small></article>
-                  {impactSummary.populationField && <article className="rs-impact-total"><span>Sum of “{impactSummary.populationField}” inside candidate preview polygons</span><strong>{impactSummary.populationValueSum?.toLocaleString(undefined, { maximumFractionDigits: 2 }) ?? 'Not available'}</strong><small>{impactSummary.featuresMissingPopulationValue.toLocaleString()} matched feature(s) had no valid non-negative numeric value</small></article>}
+                  {impactSummary.populationField && <article className="rs-impact-total"><span>Sum of "{impactSummary.populationField}" inside candidate preview polygons</span><strong>{impactSummary.populationValueSum?.toLocaleString(undefined, { maximumFractionDigits: 2 }) ?? 'Not available'}</strong><small>{impactSummary.featuresMissingPopulationValue.toLocaleString()} matched feature(s) had no valid non-negative numeric value</small></article>}
                   {(['erosion', 'deposition', 'newWater'] as const).map((category) => (
                     <article className="rs-impact-class" key={category}>
                       <span>{category === 'newWater' ? 'New-water candidate' : category[0].toUpperCase() + category.slice(1) + ' candidate'}</span>
@@ -1779,7 +1779,7 @@ export function RiverShiftPage({ onHome, user, firebaseConfigured, authState, on
       </section>
 
       <footer className="rs-footer">
-        <span>SARGuardian · RiverShift</span><span>Open science · Reproducible processing · Evidence before claims</span>
+        <span>SARGuardian · RiverShift</span><span>NISAR river-change screening</span>
       </footer>
     </main>
   );

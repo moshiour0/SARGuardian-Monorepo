@@ -40,7 +40,7 @@ export const engines: Engine[] = [
     id: 'river-shift',
     name: 'River Shift',
     status: 'AVAILABLE',
-    description: 'Explore eligible river reaches across the global NISAR L-band observation footprint. Discover compatible GCOV acquisitions and review observed-date water and persistent land–water change candidates with source provenance.',
+    description: 'Check eligible river reaches in the NISAR L-band footprint. Find matching GCOV acquisitions and review water and land-water change candidates from the observed dates, with source details for each result.',
     actionLabel: 'Open River Shift engine',
     image: 'https://images.unsplash.com/photo-1437482078695-73f5ca6c96e2?auto=format&fit=crop&w=900&q=88',
     icon: 'river',

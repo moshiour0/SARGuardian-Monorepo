@@ -14,18 +14,18 @@
       "roadmap-execution/ranking/exploratory/iliamna-results/dashboard/stage2-flagged-velocity/stage2-result.json (Stage 2 result file)",
       "roadmap-execution/ranking/exploratory/iliamna-results/dashboard/aoi-wide-displacement-screen/candidates.geojson (Stage 1 screen)",
       "roadmap-execution/ranking/exploratory/iliamna-results/analysis.md (run analysis)",
-      "Exploratory screening only — not program evidence. No Supabase job row exists for this run; the job id is the GitHub run id."
+      "Exploratory screening only: not program evidence. No Supabase job row exists for this run; the job id is the GitHub run id."
     ],
     "derived_on": "2026-12-11",
     "dropped_fields": "per-pair granule names, source_sha256, and per-pair background/inside/relative medians (not displayed; they live in the artifact)",
     "flagging_policy_status": "NOT_CALIBRATED",
     "flagging_policy_version": "2.0",
     "honesty": {
-      "detachment_coverage": "No scar outline has been published for the 13 Nov 2026 avalanche, so no flag can be tied to the avalanche source. The northeast-flank flag (D015-C001) is on the same flank as the avalanche (Lateral Glacier) — a location fact, not a source identification. All four flags are 100% on glacier ice (Lateral, Umbrella, Tuxedni glaciers): the flags are glacier flow, not rock movement.",
+      "detachment_coverage": "No scar outline has been published for the 13 Nov 2026 avalanche, so no flag can be tied to the avalanche source. The northeast-flank flag (D015-C001) is on the same flank as the avalanche (Lateral Glacier), a location fact, not a source identification. All four flags are 100% on glacier ice (Lateral, Umbrella, Tuxedni glaciers): the flags are glacier flow, not rock movement.",
       "gunw": "GUNW velocity withheld for every polygon (no compatible repeated network; all GUNW exports rejected).",
       "hazard_detected": false,
       "movement_confirmed": false,
-      "validation": "Exploratory screening only — not program evidence. Window ends 20 Oct 2026, 24 days before the avalanche; the final weeks are unobserved. The four flagged areas are review candidates, not confirmed displacement, and not a precursor demonstration: the avalanche's only documented precursor was hours of seismic cracking, which a 12-day pair cannot resolve. D015-C001 is 17 px in the Stage 2 mask record vs 18 px (pixels_approx) in the screen file; the screen value is used here."
+      "validation": "Exploratory screening only: not program evidence. Window ends 20 Oct 2026, 24 days before the avalanche; the final weeks are unobserved. The four flagged areas are review candidates, not confirmed displacement, and not a precursor demonstration: the avalanche's only documented precursor was hours of seismic cracking, which a 12-day pair cannot resolve. D015-C001 is 17 px in the Stage 2 mask record vs 18 px (pixels_approx) in the screen file; the screen value is used here."
     },
     "job_id": "48536578326-1",
     "place_name": "Iliamna, Alaska",
