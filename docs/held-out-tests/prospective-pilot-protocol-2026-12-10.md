@@ -178,7 +178,7 @@ the AOI and target were frozen before any pilot acquisition.
 **AOI WKT** (the FD-23 AOI; recomputed area 954.69 km² UTM45N vs scorecard
 956.4 km² geodesic — the 0.18% difference is projection, not a different
 polygon; source file
-`apps/web/src/data/langtangRun46733755242FlaggedAreas.json`, field `aoi_wkt`):
+`apps/web/src/data/langtangRun47095445346FlaggedAreas.json`, field `aoi_wkt`):
 
 ```
 POLYGON ((85.389753999999996 28.359010999999999, 85.204359999999994 28.188479000000001, 85.402113999999997 28.081909, 85.731703999999993 28.189689000000001, 85.690505000000002 28.296151999999999, 85.389753999999996 28.359010999999999))

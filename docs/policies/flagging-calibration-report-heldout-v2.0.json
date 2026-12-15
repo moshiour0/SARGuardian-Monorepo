@@ -2,7 +2,11 @@
   "schema_version": "sarguardian-flagging-calibration-report/1.0",
   "policy_version": "2.0",
   "science_revision": "006d4cd1485cf80e509eaf8717c12e9c6390ac09",
-  "calibration_status": "CALIBRATED",
+  "calibration_status": "NOT_CALIBRATED",
+  "formal_calibration_status": "NOT_CALIBRATED",
+  "criteria_status": "C1_C7_ALL_PASS",
+  "criteria_all_pass": true,
+  "flagging_policy_status": "UNCALIBRATED_EXPLORATORY",
   "criteria": {
     "C1": {
       "status": "PASS",
@@ -810,7 +814,7 @@
     "Owner-approved C3 target (criterion C3) recorded BEFORE the calibration run, not after seeing its results."
   ],
   "calibration_scope": "OUT_OF_SAMPLE_FALSE_POSITIVE_SIDE",
-  "scope_note": "CALIBRATED here is the C1-C7 verdict on the held-out H1/H2/B set for the FALSE-POSITIVE side only: the 12-px floor holds (0 flags) on 196.0511 km2 of steep bedrock / glacier margin that was never used to set any threshold, so the in-sample circle of the FD-20-FD-22 set is broken for C2/C3. The zero is gate-produced, not signal-free: 25 persistent pixels sit below the 12-px gate across the pooled set (H1 5, H2-0 7, H2-2 4, B1 8, B2 1), as control-01's 11 did under v2.0. This says NOTHING about detection capability: stable-ground zero-flags are never proof of detection (Part 15 rule 8); detection is bounded separately by the injection matrix (B5). C6 rests on the B4 repeat pair (#44 screen vs #45) only; the other 11 units have no repeat run.",
+  "scope_note": "Formal verdict: NOT_CALIBRATED. The C1-C7 criteria all pass on the held-out H1/H2/B set for the false-positive side only, and that criteria outcome is recorded separately in criteria_status; it is not a formal calibration verdict. The 12-px floor holds (0 flags) on 196.0511 km2 of steep bedrock / glacier margin that was never used to set any threshold, so the in-sample circle of the FD-20-FD-22 set is broken for C2/C3. The zero is gate-produced, not signal-free: 25 persistent pixels sit below the 12-px gate across the pooled set (H1 5, H2-0 7, H2-2 4, B1 8, B2 1), as control-01's 11 did under v2.0. Detection capability is unmeasured here: stable-ground zero flags are never proof of detection (Part 15 rule 8); detection is bounded separately by the injection matrix (B5). C6 rests on the B4 repeat pair (#44 screen vs #45) only; the other 11 units have no repeat run. The policy remains UNCALIBRATED_EXPLORATORY.",
   "heldout_set": {
     "units": [
       {
@@ -1004,6 +1008,7 @@
   },
   "provenance": {
     "recomputed": "2026-12-10",
+    "status_correction": "2026-12-15: root calibration_status corrected from CALIBRATED to NOT_CALIBRATED. The earlier root value recorded the C1-C7 criteria outcome as if it were the formal verdict. Criteria, evidence and numbers are unchanged; the criteria outcome now sits in criteria_status, the formal verdict is NOT_CALIBRATED, and the policy remains UNCALIBRATED_EXPLORATORY.",
     "method": "calibrate_flagging.py (new C6 parameter) via the module, not hand-edited",
     "code_branch": "roadmap/calibration-c6-heldout",
     "code_base": "main c9f5862f301399a00815b2fd4d8d4c0f34775c05",

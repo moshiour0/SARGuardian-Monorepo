@@ -2,7 +2,11 @@
   "schema_version": "sarguardian-flagging-calibration-report/1.0",
   "policy_version": "2.0",
   "science_revision": "006d4cd1485cf80e509eaf8717c12e9c6390ac09",
-  "calibration_status": "CALIBRATED",
+  "calibration_status": "NOT_CALIBRATED",
+  "formal_calibration_status": "NOT_CALIBRATED",
+  "criteria_status": "C1_C7_ALL_PASS",
+  "criteria_all_pass": true,
+  "flagging_policy_status": "UNCALIBRATED_EXPLORATORY",
   "criteria": {
     "C1": {
       "status": "PASS",
@@ -259,9 +263,10 @@
     "Owner-approved C3 target (criterion C3) recorded BEFORE the calibration run, not after seeing its results."
   ],
   "calibration_scope": "IN_SAMPLE",
-  "scope_note": "CALIBRATED here is the C1-C7 verdict on the FD-20-FD-22 in-sample control set: the 12-pixel floor was tuned on these same controls (one 11-px false positive under v1.0), so this is IN-SAMPLE calibration, not calibration in full. The out-of-sample evidence is recorded separately in the held-out H1/H2/B calibration report (roadmap workstream B, B4): 0 flags on 196.0511 km2 of steep bedrock / glacier margin never used to set any threshold. The policy file (docs/policies/flagging-policy-v2.0.json) keeps calibration_status UNCALIBRATED_EXPLORATORY until that out-of-sample record is merged alongside this one.",
+  "scope_note": "Formal verdict: NOT_CALIBRATED. The C1-C7 criteria all pass on the FD-20-FD-22 in-sample control set, and that criteria outcome is recorded separately in criteria_status; it is not a formal calibration verdict. The 12-pixel floor was tuned on these same controls (one 11-px false positive under v1.0), so this is in-sample evidence, not calibration in full. The out-of-sample false-positive evidence is recorded separately in the held-out H1/H2/B report: 0 flags on 196.0511 km2 of steep bedrock / glacier margin never used to set any threshold. Detection capability is unmeasured by this report. The policy (docs/policies/flagging-policy-v2.0.json) remains UNCALIBRATED_EXPLORATORY.",
   "provenance": {
     "recomputed": "2026-12-10",
+    "status_correction": "2026-12-15: root calibration_status corrected from CALIBRATED to NOT_CALIBRATED. The earlier root value recorded the C1-C7 criteria outcome as if it were the formal verdict. Criteria, evidence and numbers are unchanged; the criteria outcome now sits in criteria_status, the formal verdict is NOT_CALIBRATED, and the policy remains UNCALIBRATED_EXPLORATORY.",
     "method": "calibrate_flagging.py CLI (module as run, not hand-edited)",
     "code_branch": "roadmap/calibration-c6-heldout",
     "code_base": "main c9f5862f301399a00815b2fd4d8d4c0f34775c05",

@@ -160,6 +160,8 @@ export type FlaggedAreasFile = {
     science_revision_short: string;
     flagging_policy_version: string;
     flagging_policy_status: string;
+    previous_filename?: string;
+    provenance_correction?: string;
     stage2_status: string;
     screen_status: string;
     window: { start_date: string; end_date: string };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import rawData from '../data/langtangRun46733755242FlaggedAreas.json';
+import rawData from '../data/langtangRun47095445346FlaggedAreas.json';
 import {
   DEFAULT_FLAGGING_RULE,
   FLAGGING_RULES,

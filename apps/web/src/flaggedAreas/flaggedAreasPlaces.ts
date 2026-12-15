@@ -15,7 +15,7 @@
  * velocities are measured on the D037 series pairs, following the run
  * analysis, and their home series in the file is D037.
  */
-import langtangRaw from '../data/langtangRun46733755242FlaggedAreas.json';
+import langtangRaw from '../data/langtangRun47095445346FlaggedAreas.json';
 import budhiFd24Raw from './data/budhiGandakiFd24Run47155273232FlaggedAreas.json';
 import budhiFd27Raw from './data/budhiGandakiFd27Run47548484504FlaggedAreas.json';
 import budhiFd28Raw from './data/budhiGandakiFd28Run47563465963FlaggedAreas.json';

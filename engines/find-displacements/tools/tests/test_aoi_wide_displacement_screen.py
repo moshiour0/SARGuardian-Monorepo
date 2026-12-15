@@ -491,6 +491,8 @@ def test_calibration_report_marks_uncalibrated_without_control() -> None:
         control_job=None, positive_job=None,
     )
     assert report["calibration_status"] == "NOT_CALIBRATED"
+    assert report["formal_calibration_status"] == "NOT_CALIBRATED"
+    assert report["criteria_status"] == "C1_C7_NOT_ALL_PASS"
     assert report["criteria"]["C1"]["status"] == "NOT_RUN"
     assert report["criteria"]["C3"]["status"] == "OPEN_TARGET_NOT_APPROVED"
     assert report["criteria"]["C7"]["status"] == "PASS"
@@ -500,12 +502,12 @@ def test_calibration_report_marks_uncalibrated_without_control() -> None:
         {"candidate_components": 2, "run_status": "EXPLORATORY_RANKING_ONLY"},
         target_components=0,
     )
-    assert evaluation["calibrated"] is True
+    assert evaluation["criteria_c3_c4_pass"] is True
     assert evaluate_threshold_set(
         {"candidate_components": 1, "run_status": "COMPLETED_EXPLORATORY_RANKING"},
         {"candidate_components": 2, "run_status": "EXPLORATORY_RANKING_ONLY"},
         target_components=0,
-    )["calibrated"] is False
+    )["criteria_c3_c4_pass"] is False
 
 
 def _valid_mask_comparison() -> dict:
@@ -548,22 +550,63 @@ def test_c6_pass_with_valid_sha_evidence() -> None:
     assert report["criteria"]["C6"]["evidence"]["masks_identical"] is True
 
 
-def test_c6_calibrated_when_all_criteria_pass_with_evidence() -> None:
-    """With C6 evidenced, an otherwise-passing report reads CALIBRATED."""
+def test_c6_all_criteria_pass_keeps_formal_verdict_not_calibrated() -> None:
+    """C1-C7 all passing is a criteria outcome, not the formal verdict.
+
+    Anti-regression guard: the generator must never read CALIBRATED on
+    the strength of the criteria alone. The formal verdict defaults to
+    NOT_CALIBRATED and the policy stays UNCALIBRATED_EXPLORATORY.
+    """
     report = _report_with_c6(_valid_mask_comparison())
-    assert report["calibration_status"] == "CALIBRATED"
     assert all(item["status"] == "PASS" for item in report["criteria"].values())
+    assert report["criteria_status"] == "C1_C7_ALL_PASS"
+    assert report["criteria_all_pass"] is True
+    assert report["calibration_status"] == "NOT_CALIBRATED"
+    assert report["formal_calibration_status"] == "NOT_CALIBRATED"
+    assert report["flagging_policy_status"] == "UNCALIBRATED_EXPLORATORY"
+    assert "Formal verdict: NOT_CALIBRATED" in report["scope_note"]
+    assert "detection capability is unmeasured" in report["scope_note"]
+
+
+def test_formal_calibrated_verdict_needs_explicit_decision_and_all_pass() -> None:
+    """CALIBRATED is reachable only as an explicit formal decision."""
+    from calibration.calibrate_flagging import calibration_report, control_metrics
+
+    positive = control_metrics(_real_shaped_positive_summary(), label="positive")
+    control = {"candidate_components": 0, "run_status": "COMPLETED_EXPLORATORY_RANKING"}
+    common = dict(
+        policy_version="2.0", science_revision="006d4cd",
+        control=control, positive=positive,
+        positive_floors={"detect_floor_mm_day": {"n": 1}},
+        sensitivity=None, target_components=0,
+        control_job={"job_id": "control"}, positive_job={"job_id": "positive"},
+    )
+    explicit = calibration_report(
+        **common, mask_comparison=_valid_mask_comparison(),
+        formal_calibration_status="CALIBRATED",
+    )
+    assert explicit["formal_calibration_status"] == "CALIBRATED"
+    assert explicit["criteria_status"] == "C1_C7_ALL_PASS"
+    # Without C6 evidence the criteria do not all pass, so an explicit
+    # CALIBRATED verdict is refused instead of recorded.
+    try:
+        calibration_report(
+            **common, mask_comparison=None,
+            formal_calibration_status="CALIBRATED",
+        )
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("CALIBRATED without all criteria passing must fail")
 
 
 def test_c6_not_run_without_evidence() -> None:
-    """Without mask evidence C6 stays NOT_RUN and the verdict stays NOT_CALIBRATED.
-
-    This is the pre-existing behaviour: the function can never return
-    CALIBRATED on the other criteria alone.
-    """
+    """Without mask evidence C6 stays NOT_RUN and the verdict stays NOT_CALIBRATED."""
     report = _report_with_c6(None)
     assert report["criteria"]["C6"]["status"] == "NOT_RUN"
     assert report["criteria"]["C6"]["evidence"] is None
+    assert report["criteria_status"] == "C1_C7_NOT_ALL_PASS"
+    assert report["criteria_all_pass"] is False
     assert report["calibration_status"] == "NOT_CALIBRATED"
 
 
@@ -652,7 +695,7 @@ def test_c4_accepts_real_top_level_status_with_exploratory_series() -> None:
     control = {"candidate_components": 0, "run_status": "COMPLETED_EXPLORATORY_RANKING"}
     evaluation = evaluate_threshold_set(control, positive, target_components=0)
     assert evaluation["criterion_c4_pass"] is True
-    assert evaluation["calibrated"] is True
+    assert evaluation["criteria_c3_c4_pass"] is True
 
     report = calibration_report(
         policy_version="2.0", science_revision="006d4cd",
@@ -679,7 +722,7 @@ def test_c4_rejects_completed_status_without_exploratory_series() -> None:
     control = {"candidate_components": 0, "run_status": "COMPLETED_EXPLORATORY_RANKING"}
     evaluation = evaluate_threshold_set(control, positive, target_components=0)
     assert evaluation["criterion_c4_pass"] is False
-    assert evaluation["calibrated"] is False
+    assert evaluation["criteria_c3_c4_pass"] is False
 
 
 def test_propose_control_polygons_synthetic() -> None:
