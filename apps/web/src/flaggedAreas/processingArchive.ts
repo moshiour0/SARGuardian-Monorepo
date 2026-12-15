@@ -104,7 +104,7 @@ export const PROCESSING_ARCHIVE: ProcessingArchiveEntry[] = [
     markerSource: 'Meena detachment point (also UNOSAT outline D, 1.9568 km²)',
     eventDate: '26 Aug 2026, 02:52:10 UTC',
     markerNote:
-      '46/46 is the acceptance re-run under contract v1.1; the run's own Stage 2 was 31 measured / 15 invalid under v1.0. Flagged-area rates are in the flagged-areas view; the C009 Known Place velocity (~206 mm/day) is a separate Known Place measurement.',
+      '46/46 is the acceptance re-run under contract v1.1; the run\'s own Stage 2 was 31 measured / 15 invalid under v1.0. Flagged-area rates are in the flagged-areas view; the C009 Known Place velocity (~206 mm/day) is a separate Known Place measurement.',
     placeSlug: 'langtang',
     polygonsNote: null,
   },
@@ -125,7 +125,7 @@ export const PROCESSING_ARCHIVE: ProcessingArchiveEntry[] = [
     markerSource: 'Optically pinned scar centroid (scar polygon 0.4286 km²)',
     eventDate: '11 Oct 2026 ~04:20 NPT (10 Oct 22:35 UTC)',
     markerNote:
-      'Sah's source location (4.07 km away, on a different slope) is not marked, it is the wrong slope.',
+      'Sah\'s source location (4.07 km away, on a different slope) is not marked, it is the wrong slope.',
     placeSlug: 'budhi-fd24',
     polygonsNote: null,
   },
@@ -209,7 +209,7 @@ export const PROCESSING_ARCHIVE: ProcessingArchiveEntry[] = [
     markerSource: '',
     eventDate: 'No collapse: control site',
     markerNote:
-      'No marker: no collapse at this control site. The pre-registered target box (9.57–9.62 E, 46.665–46.695 N) is the authors' construction, not a published outline.',
+      'No marker: no collapse at this control site. The pre-registered target box (9.57–9.62 E, 46.665–46.695 N) is the authors\' construction, not a published outline.',
     placeSlug: null,
     polygonsNote: 'This run produced zero flagged polygons.',
   },
@@ -271,7 +271,7 @@ export const PROCESSING_ARCHIVE: ProcessingArchiveEntry[] = [
     markerSource: 'Weisshorn summit; east face, Bisgletscher area',
     eventDate: 'Final block 24 Nov 2026',
     markerNote:
-      'One inventory line says 25 Nov 2026. No published source outline. The flags are the glacier moving, not the monitored rock block, which is why the rates exceed the press-reported 20 cm/day for the block. The two D138-flagged polygons' velocities are D037-track measurements (see the flagged-areas view).',
+      'One inventory line says 25 Nov 2026. No published source outline. The flags are the glacier moving, not the monitored rock block, which is why the rates exceed the press-reported 20 cm/day for the block. The two D138-flagged polygons\' velocities are D037-track measurements (see the flagged-areas view).',
     placeSlug: 'weisshorn',
     polygonsNote: null,
   },

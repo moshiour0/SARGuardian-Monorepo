@@ -90,7 +90,7 @@ function metricLabel(key: string): string {
     recall_producer_accuracy: 'Recall',
     f1_score: 'F1 score',
     intersection_over_union: 'Intersection over Union',
-    cohen_kappa: 'Cohen's kappa',
+    cohen_kappa: 'Cohen\'s kappa',
     area_bias_percent: 'Area bias',
     mean_signed_displacement_m: 'Mean signed bank displacement',
     median_signed_displacement_m: 'Median signed bank displacement',
