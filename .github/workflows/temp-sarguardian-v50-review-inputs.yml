@@ -1,0 +1,196 @@
+name: TEMP — retrieve SARGuardian Version 50 review inputs from Drive
+
+on:
+  push:
+    branches:
+      - tmp-sarguardian-v50-review-20261216
+
+permissions:
+  contents: write
+
+jobs:
+  retrieve-review-inputs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GOOGLE_DRIVE_OAUTH_CLIENT_JSON: \${{ secrets.GOOGLE_DRIVE_OAUTH_CLIENT_JSON }}
+      GOOGLE_DRIVE_REFRESH_TOKEN: \${{ secrets.GOOGLE_DRIVE_REFRESH_TOKEN }}
+      DRIVE_FILE_ID_1: 13aFJCNWE3r-Ca_GJ_14Fhu19FwRFFz_k
+      DRIVE_FILE_ID_2: 1VKvxwzG_6CgUerUIo6gTuh4o1jppvx9h
+      GH_TOKEN: \${{ github.token }}
+      GH_REPOSITORY: \${{ github.repository }}
+      TEMP_BRANCH: \${{ github.ref_name }}
+      EXPECTED_DRIVE_ACCOUNT: sarguardian.org@gmail.com
+
+    steps:
+      - name: Download and validate the two Version 50 Drive files
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import hashlib, json, os, re, urllib.error, urllib.parse, urllib.request, zipfile
+          from pathlib import Path
+
+          diag = {"status":"NOT_STARTED","version":50,"oauth_secrets_present":False,
+                  "token_refresh_http_status":None,"drive_about_http_status":None,
+                  "drive_account_matches_expected":None,"files":[],"zip_crc":"NOT_CHECKED",
+                  "prompt_utf8":"NOT_CHECKED"}
+          diag_path = Path("sarguardian-v50-retrieval-diagnostic.json")
+
+          def save():
+              diag_path.write_text(json.dumps(diag,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
+          def fail(code, **extra):
+              diag.update({"status":"FAIL","error_code":code,**extra}); save()
+              print("DRIVE_V50_RETRIEVAL=FAIL"); print("ERROR_CODE="+code); raise SystemExit(1)
+          def get_json(url, headers, data=None, method=None):
+              req=urllib.request.Request(url,headers=headers,data=data,method=method)
+              try:
+                  with urllib.request.urlopen(req,timeout=60) as r:
+                      return r.status,json.loads(r.read() or b"{}")
+              except urllib.error.HTTPError as e: return e.code,None
+              except (urllib.error.URLError,TimeoutError,OSError,ValueError): return 0,None
+
+          raw_client=os.environ.get("GOOGLE_DRIVE_OAUTH_CLIENT_JSON","").strip()
+          raw_refresh=os.environ.get("GOOGLE_DRIVE_REFRESH_TOKEN","").strip()
+          diag["oauth_secrets_present"]=bool(raw_client and raw_refresh)
+          if not raw_client or not raw_refresh: fail("GOOGLE_DRIVE_OAUTH_SECRETS_MISSING")
+          try:
+              doc=json.loads(raw_client); client=doc.get("installed") or doc.get("web") or doc
+          except (json.JSONDecodeError,AttributeError,TypeError): fail("GOOGLE_DRIVE_OAUTH_CLIENT_JSON_INVALID")
+          if not isinstance(client,dict): fail("GOOGLE_DRIVE_OAUTH_CLIENT_JSON_INVALID")
+          try: parsed=json.loads(raw_refresh)
+          except json.JSONDecodeError: parsed=raw_refresh
+          refresh=parsed.get("refresh_token") if isinstance(parsed,dict) else parsed if isinstance(parsed,str) else None
+          if not all(isinstance(v,str) and v.strip() for v in (client.get("client_id"),client.get("client_secret"),refresh)):
+              fail("GOOGLE_DRIVE_OAUTH_CREDENTIAL_FORMAT_INVALID")
+          token_data=urllib.parse.urlencode({"client_id":client["client_id"],"client_secret":client["client_secret"],
+              "refresh_token":refresh.strip(),"grant_type":"refresh_token"}).encode()
+          token_req=urllib.request.Request(client.get("token_uri") or "https://oauth2.googleapis.com/token",
+              data=token_data,headers={"Content-Type":"application/x-www-form-urlencoded"},method="POST")
+          try:
+              with urllib.request.urlopen(token_req,timeout=45) as r:
+                  diag["token_refresh_http_status"]=r.status; token=json.loads(r.read())
+          except urllib.error.HTTPError as e: fail("GOOGLE_OAUTH_TOKEN_HTTP_"+str(e.code))
+          except (urllib.error.URLError,TimeoutError,OSError,ValueError): fail("GOOGLE_OAUTH_TOKEN_REQUEST_FAILED")
+          access=token.get("access_token") if isinstance(token,dict) else None
+          if not isinstance(access,str) or not access: fail("GOOGLE_OAUTH_ACCESS_TOKEN_MISSING")
+          headers={"Authorization":"Bearer "+access}
+          about_url="https://www.googleapis.com/drive/v3/about?"+urllib.parse.urlencode({"fields":"user(emailAddress)"})
+          about_status,about=get_json(about_url,headers); diag["drive_about_http_status"]=about_status
+          u=about.get("user") if isinstance(about,dict) else None
+          email=u.get("emailAddress") if isinstance(u,dict) else None
+          diag["drive_account_matches_expected"]=isinstance(email,str) and email.lower()==os.environ["EXPECTED_DRIVE_ACCOUNT"].lower()
+          if about_status!=200 or not diag["drive_account_matches_expected"]: fail("GOOGLE_DRIVE_ACCOUNT_IDENTITY_NOT_CONFIRMED")
+
+          metas=[]
+          for file_id in (os.environ["DRIVE_FILE_ID_1"],os.environ["DRIVE_FILE_ID_2"]):
+              url="https://www.googleapis.com/drive/v3/files/"+urllib.parse.quote(file_id,safe="")+"?"+urllib.parse.urlencode(
+                  {"fields":"id,name,mimeType,size,md5Checksum","supportsAllDrives":"true"})
+              status,m=get_json(url,headers)
+              if status!=200 or not isinstance(m,dict): fail("GOOGLE_DRIVE_FILE_METADATA_HTTP_"+str(status))
+              if m.get("id")!=file_id: fail("DRIVE_FILE_ID_MISMATCH")
+              name=m.get("name"); norm=re.sub(r"[^a-z0-9]+"," ",str(name).lower()).strip()
+              if not ({"v50"}&set(norm.split()) or "version 50" in norm): fail("DRIVE_FILE_NAME_DOES_NOT_IDENTIFY_VERSION_50",file_name=name)
+              try: size=int(m.get("size","0"))
+              except (TypeError,ValueError): fail("DRIVE_FILE_SIZE_METADATA_INVALID",file_name=name)
+              if size<=0: fail("DRIVE_FILE_SIZE_METADATA_INVALID",file_name=name)
+              metas.append({"id":file_id,"name":name,"mime":m.get("mimeType",""),"size":size,"md5":m.get("md5Checksum")})
+
+          zips=[]; prompts=[]
+          for m in metas:
+              suffix=Path(m["name"]).suffix.lower(); mime=m["mime"].lower()
+              if suffix==".zip" or mime in {"application/zip","application/x-zip-compressed"}: zips.append(m)
+              elif suffix in {".txt",".md"} or mime.startswith("text/"): prompts.append(m)
+          if len(zips)!=1 or len(prompts)!=1:
+              fail("INPUTS_NOT_ONE_ZIP_AND_ONE_TEXT_PROMPT",detected=[{"name":m["name"],"mime":m["mime"]} for m in metas])
+
+          def download(m,path,limit):
+              if m["size"]>limit: fail("DRIVE_FILE_SIZE_OUTSIDE_ALLOWED_RANGE",file_name=m["name"])
+              url="https://www.googleapis.com/drive/v3/files/"+urllib.parse.quote(m["id"],safe="")+"?"+urllib.parse.urlencode(
+                  {"alt":"media","supportsAllDrives":"true"})
+              sha=hashlib.sha256(); md5=hashlib.md5(); n=0
+              try:
+                  with urllib.request.urlopen(urllib.request.Request(url,headers=headers),timeout=300) as r,path.open("wb") as f:
+                      while True:
+                          chunk=r.read(1024*1024)
+                          if not chunk: break
+                          n+=len(chunk)
+                          if n>limit: raise ValueError("LIMIT")
+                          f.write(chunk); sha.update(chunk); md5.update(chunk)
+              except urllib.error.HTTPError as e: path.unlink(missing_ok=True); fail("DRIVE_DOWNLOAD_HTTP_"+str(e.code),file_name=m["name"])
+              except ValueError: path.unlink(missing_ok=True); fail("DRIVE_DOWNLOAD_SIZE_LIMIT",file_name=m["name"])
+              except (urllib.error.URLError,TimeoutError,OSError): path.unlink(missing_ok=True); fail("DRIVE_DOWNLOAD_FAILED",file_name=m["name"])
+              if n<=0 or n!=m["size"]: path.unlink(missing_ok=True); fail("DRIVE_DOWNLOAD_SIZE_MISMATCH",file_name=m["name"])
+              actual=md5.hexdigest(); expected=m["md5"]
+              if expected and actual.lower()!=str(expected).lower():
+                  path.unlink(missing_ok=True); fail("DRIVE_DOWNLOAD_MD5_MISMATCH",file_name=m["name"])
+              return {"drive_file_id":m["id"],"drive_file_name":m["name"],"mimeType":m["mime"],
+                      "download_bytes":n,"md5":actual,"md5_match":actual.lower()==str(expected).lower() if expected else None,
+                      "sha256":sha.hexdigest()}
+
+          zip_path=Path("sarguardian-v50-review-package.zip")
+          prompt_path=Path("sarguardian-v50-review-prompt.txt")
+          zr=download(zips[0],zip_path,512*1024*1024)
+          pr=download(prompts[0],prompt_path,5*1024*1024)
+          try:
+              with zipfile.ZipFile(zip_path) as archive:
+                  bad=archive.testzip()
+                  if bad is not None: fail("ZIP_CRC_FAILED",bad_member=bad)
+                  if not archive.namelist(): fail("ZIP_ARCHIVE_EMPTY")
+                  member_count=len(archive.namelist())
+              diag["zip_crc"]="PASS"
+          except zipfile.BadZipFile: fail("DOWNLOADED_FILE_IS_NOT_A_VALID_ZIP")
+          try: prompt=prompt_path.read_text(encoding="utf-8-sig")
+          except UnicodeDecodeError: fail("PROMPT_FILE_NOT_UTF8")
+          if not prompt.strip(): fail("PROMPT_FILE_EMPTY")
+          diag.update({"status":"PASS","zip":zr,"prompt":pr,"zip_member_count":member_count,
+                       "prompt_characters":len(prompt)})
+          Path("sarguardian-v50-download-receipt.json").write_text(
+              json.dumps(diag,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
+          save()
+          print("DRIVE_V50_RETRIEVAL=PASS")
+          print("ZIP_FILE="+zr["drive_file_name"])
+          print("PROMPT_FILE="+pr["drive_file_name"])
+          print("ZIP_BYTES="+str(zr["download_bytes"]))
+          print("PROMPT_BYTES="+str(pr["download_bytes"]))
+          print("ZIP_CRC=PASS"); print("PROMPT_UTF8=PASS")
+          PY
+
+      - name: Upload both Version 50 inputs and receipt as a short-lived artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sar_guardian_v50_review_inputs
+          path: |
+            sarguardian-v50-review-package.zip
+            sarguardian-v50-review-prompt.txt
+            sarguardian-v50-download-receipt.json
+            sarguardian-v50-retrieval-diagnostic.json
+          if-no-files-found: warn
+          retention-days: 1
+          compression-level: 0
+
+      - name: Delete only this temporary branch
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import os,urllib.error,urllib.parse,urllib.request
+          repository=os.environ["GH_REPOSITORY"]
+          branch=urllib.parse.quote(os.environ["TEMP_BRANCH"],safe="/")
+          request=urllib.request.Request(
+              f"https://api.github.com/repos/{repository}/git/refs/heads/{branch}",
+              headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],
+                       "Accept":"application/vnd.github+json",
+                       "X-GitHub-Api-Version":"2022-11-28"},method="DELETE")
+          try:
+              with urllib.request.urlopen(request,timeout=30) as response: status=response.status
+          except urllib.error.HTTPError as exc:
+              if exc.code==404: print("TEMP_BRANCH_CLEANUP=PASS_ALREADY_ABSENT"); raise SystemExit(0)
+              print("TEMP_BRANCH_CLEANUP=FAILED_HTTP_"+str(exc.code)); raise SystemExit(1)
+          except (urllib.error.URLError,TimeoutError,OSError):
+              print("TEMP_BRANCH_CLEANUP=FAILED_REQUEST"); raise SystemExit(1)
+          if status!=204: print("TEMP_BRANCH_CLEANUP=FAILED_HTTP_"+str(status)); raise SystemExit(1)
+          print("TEMP_BRANCH_CLEANUP=PASS")
+          PY
