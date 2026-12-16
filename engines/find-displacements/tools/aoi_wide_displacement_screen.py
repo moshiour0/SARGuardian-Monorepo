@@ -24,10 +24,14 @@ from tools.observability import derive_observability_state
 SCHEMA = "sarguardian-find-displacements-aoi-screen/1.0"
 
 # Frozen flagging policy v2.0 (docs/policies/flagging-policy-v2.0.md).
-# These are the thresholds as implemented, frozen as a versioned record.
-# They are UNCALIBRATED code defaults, not calibrated values: the v2.0
-# threshold set (minimum_component_pixels 12, owner decision 2026-12-03)
-# has not been run against a stable-ground control yet. Any change to a
+# These are the thresholds as implemented, frozen as a versioned record
+# on 2026-12-03 (minimum_component_pixels 12, owner decision that day).
+# At the freeze they had not been run against a stable-ground control.
+# Since then the controls FD-20 to FD-22 ran (2026-12-03) and the formal
+# recomputation was recorded on 2026-12-10. The verdict is still
+# NOT_CALIBRATED, so these remain uncalibrated values, not calibrated
+# ones. The chronology is in
+# docs/policies/flagging-calibration-report-v2.0.md. Any change to a
 # value here is a policy change and must issue a new policy version;
 # see docs/policies/flagging-policy-v2.0.json, which must match this dict
 # exactly (enforced by test_flagging_policy_matches_code).

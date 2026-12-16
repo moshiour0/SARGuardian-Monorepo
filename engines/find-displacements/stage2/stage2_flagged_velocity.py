@@ -1,4 +1,8 @@
-"""Stage 2: flagged-only velocity measurement (flagging policy v1.0).
+"""Stage 2: flagged-only velocity measurement.
+
+Flagging policy v2.0 governs Stage 1 flagging. This module implements
+the Stage 2 contract v1.1 (STAGE2_CONTRACT_VERSION below), which is
+versioned separately from the flagging policy.
 
 Stage 1 finds displacements across the whole AOI and flags persistent
 candidates. Stage 2 takes a flagged polygon as its input, restricts a

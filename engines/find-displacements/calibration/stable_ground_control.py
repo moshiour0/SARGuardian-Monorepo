@@ -18,7 +18,7 @@ Method (all inputs are real stored data, never invented):
   * Comparability: candidate cells must lie inside the AOI and have slope
     inside the grid's interquartile range, so the control is neither
     artificially flat nor steeper than the study terrain.
-  * Polygons are the union of qualifying grid cells (8-connected clusters),
+  * Polygons are the union of qualifying grid cells (4-connected clusters),
     extracted with rasterio.features.shapes on the exact grid, so the
     boundary is the data, not a hand drawing.
 """
@@ -510,7 +510,7 @@ def main() -> int:
                 "the grid interquartile range, at least the scar buffer from "
                 "every DETACHMENT-like scar, at least the river buffer from "
                 "the dam-site river corridor. Polygons are unions of "
-                "qualifying grid cells (8-connected clusters)."
+                "qualifying grid cells (4-connected clusters)."
             ),
             "note": "PROPOSED, not approved. The owner must approve the exact "
                     "polygons before any control run (flagging policy v1.0, D3).",
