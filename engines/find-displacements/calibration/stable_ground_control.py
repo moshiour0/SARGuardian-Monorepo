@@ -2,7 +2,7 @@
 """Stable-ground control-area selection for the SARGuardian flagging policy.
 
 A control area must be independently stable, comparable to the study AOI,
-and separate from the moving area (flagging policy v1.0, section 5).
+and separate from the moving area (flagging policy v2.0, section 5).
 This module implements the selection from stored terrain data; it does not
 decide the control areas. The proposed polygons it emits are PROPOSED:
 the owner must approve the exact polygons before any control run.
@@ -513,7 +513,7 @@ def main() -> int:
                 "qualifying grid cells (4-connected clusters)."
             ),
             "note": "PROPOSED, not approved. The owner must approve the exact "
-                    "polygons before any control run (flagging policy v1.0, D3).",
+                    "polygons before any control run (flagging policy v2.0, D3).",
         },
         "features": [
             {
