@@ -1,0 +1,187 @@
+name: Temporary Drive review-input transfer
+
+on:
+  push:
+    branches:
+      - review/temporary-drive-review-20261216
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: temporary-drive-review-input-transfer
+  cancel-in-progress: false
+
+jobs:
+  download-review-inputs:
+    name: Download the two owner-supplied Drive files
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      GOOGLE_DRIVE_OAUTH_CLIENT_JSON: ${{ secrets.GOOGLE_DRIVE_OAUTH_CLIENT_JSON }}
+      GOOGLE_DRIVE_REFRESH_TOKEN: ${{ secrets.GOOGLE_DRIVE_REFRESH_TOKEN }}
+      DRIVE_FILE_ID_1: 1zAzO_4S5BFmwaaGFL4f2ODcejIgo1G-Z
+      DRIVE_FILE_ID_2: 1DVgNwxfpmgfcj_dHka4AwBihJbbUg0df
+    steps:
+      - name: Check out only the temporary review branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Download both Drive files through the existing OAuth client
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${GOOGLE_DRIVE_OAUTH_CLIENT_JSON:-}" || -z "${GOOGLE_DRIVE_REFRESH_TOKEN:-}" ]]; then
+            echo "::error::Required Google Drive OAuth Actions secrets are unavailable. No credential values were printed."
+            exit 1
+          fi
+          python - <<'PY'
+          import hashlib
+          import json
+          import os
+          import re
+          import sys
+          from pathlib import Path
+          from urllib.parse import quote
+          from urllib.request import urlopen
+
+          sys.path.insert(0, str(Path("engines/known-place").resolve()))
+          from app.storage.drive_client import DriveClient
+
+          FILE_IDS = [
+              os.environ["DRIVE_FILE_ID_1"],
+              os.environ["DRIVE_FILE_ID_2"],
+          ]
+          EXPORTS = {
+              "application/vnd.google-apps.document": ("application/pdf", ".pdf"),
+              "application/vnd.google-apps.spreadsheet": (
+                  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ".xlsx"
+              ),
+              "application/vnd.google-apps.presentation": (
+                  "application/vnd.openxmlformats-officedocument.presentationml.presentation", ".pptx"
+              ),
+              "application/vnd.google-apps.drawing": ("application/pdf", ".pdf"),
+          }
+          OUTPUT = Path("drive-review-inputs")
+          OUTPUT.mkdir(mode=0o700, parents=True, exist_ok=True)
+          MAX_FILE_BYTES = 1_500_000_000
+          manifest = {"schema_version": "sarguardian-drive-review-transfer/1.0", "files": []}
+
+          def safe_name(value: str) -> str:
+              value = re.sub(r"[^A-Za-z0-9._-]+", "_", value).strip("._")
+              return (value or "drive-file")[:140]
+
+          client = DriveClient.from_environment()
+          client.refresh_access_token()
+
+          for index, file_id in enumerate(FILE_IDS, start=1):
+              if not re.fullmatch(r"[A-Za-z0-9_-]{10,200}", file_id):
+                  raise SystemExit("ERROR=DRIVE_FILE_ID_INVALID")
+              metadata = client.get_file(file_id)
+              original_name = metadata.get("name")
+              mime_type = metadata.get("mimeType")
+              if not isinstance(original_name, str) or not original_name.strip():
+                  raise SystemExit("ERROR=DRIVE_FILE_METADATA_INVALID")
+              if not isinstance(mime_type, str):
+                  raise SystemExit("ERROR=DRIVE_FILE_MIMETYPE_MISSING")
+
+              if mime_type in EXPORTS:
+                  export_mime, extension = EXPORTS[mime_type]
+                  url = (
+                      f"https://www.googleapis.com/drive/v3/files/{quote(file_id, safe='')}/export"
+                      f"?mimeType={quote(export_mime, safe='')}"
+                  )
+                  output_name = safe_name(original_name) + extension
+              elif mime_type.startswith("application/vnd.google-apps."):
+                  raise SystemExit("ERROR=UNSUPPORTED_GOOGLE_NATIVE_FILE_TYPE")
+              else:
+                  url = (
+                      f"https://www.googleapis.com/drive/v3/files/{quote(file_id, safe='')}"
+                      "?alt=media&supportsAllDrives=true"
+                  )
+                  output_name = safe_name(original_name)
+                  if not Path(output_name).suffix:
+                      output_name += ".bin"
+
+              destination = OUTPUT / f"{index:02d}_{output_name}"
+              request = client._authorized_request(url)
+              digest = hashlib.sha256()
+              byte_count = 0
+              try:
+                  with urlopen(request, timeout=300) as response, destination.open("wb") as stream:
+                      while True:
+                          block = response.read(1024 * 1024)
+                          if not block:
+                              break
+                          byte_count += len(block)
+                          if byte_count > MAX_FILE_BYTES:
+                              raise SystemExit("ERROR=DRIVE_FILE_EXCEEDS_TRANSFER_SIZE_LIMIT")
+                          digest.update(block)
+                          stream.write(block)
+              except Exception:
+                  destination.unlink(missing_ok=True)
+                  raise
+
+              if byte_count == 0:
+                  destination.unlink(missing_ok=True)
+                  raise SystemExit("ERROR=DRIVE_FILE_DOWNLOAD_EMPTY")
+
+              manifest["files"].append({
+                  "index": index,
+                  "source_file_id": file_id,
+                  "source_name": original_name,
+                  "source_mime_type": mime_type,
+                  "downloaded_name": destination.name,
+                  "bytes": byte_count,
+                  "sha256": digest.hexdigest(),
+              })
+              print(f"DRIVE_FILE_{index}_DOWNLOAD=PASS")
+              print(f"DRIVE_FILE_{index}_BYTES={byte_count}")
+              print(f"DRIVE_FILE_{index}_SHA256={digest.hexdigest()}")
+
+          (OUTPUT / "transfer-manifest.json").write_text(
+              json.dumps(manifest, indent=2, ensure_ascii=False) + "\n",
+              encoding="utf-8",
+          )
+          print("DRIVE_INPUT_COUNT=2")
+          print("DRIVE_TRANSFER_STATUS=PASS")
+          PY
+
+      - name: Upload the two downloaded inputs as a short-lived Actions artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: sarguardian-drive-review-inputs-${{ github.run_id }}
+          path: drive-review-inputs/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
+  delete-temporary-branch:
+    name: Delete the isolated transfer branch after successful artifact creation
+    needs: download-review-inputs
+    if: ${{ needs.download-review-inputs.result == 'success' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Delete only this temporary branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH_NAME: review/temporary-drive-review-fetch-20261216
+        shell: bash
+        run: |
+          set -euo pipefail
+          encoded_branch="$(python -c 'import os, urllib.parse; print(urllib.parse.quote(os.environ["BRANCH_NAME"], safe=""))')"
+          status="$(curl --silent --show-error --output "$RUNNER_TEMP/branch-delete-response.txt" --write-out "%{http_code}" \
+            --request DELETE \
+            --header "Accept: application/vnd.github+json" \
+            --header "Authorization: Bearer $GH_TOKEN" \
+            --header "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/git/refs/heads/$encoded_branch")"
+          if [[ "$status" != "204" ]]; then
+            echo "::error::Temporary branch deletion failed (HTTP $status)."
+            cat "$RUNNER_TEMP/branch-delete-response.txt"
+            exit 1
+          fi
+          echo "TEMPORARY_BRANCH_CLEANUP=PASS"
