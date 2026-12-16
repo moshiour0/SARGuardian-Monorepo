@@ -109,7 +109,7 @@ def public_media(file_id, index, path):
                 last = "EMPTY_OR_TOO_LARGE"
                 continue
             # Retry a Drive confirmation page when present.
-            m = re.search(rb'name=["\\']confirm["\\']\\s+value=["\\']([^"\\']+)', body[:256 * 1024], re.I)
+            m = re.search(rb'name="confirm"\s+value="([^"]+)', body[:256 * 1024], re.I)
             cookie = next((c.value for c in jar if c.name.startswith("download_warning_")), None)
             confirmation = m.group(1).decode("ascii", "ignore") if m else cookie
             looks_html = "text/html" in ctype.lower() or body.lstrip()[:32].lower().startswith((b"<!doctype html", b"<html", b"<head", b"<body"))
@@ -182,7 +182,7 @@ if prompt_path.exists():
         prompt_text = raw.decode("utf-8-sig")
         htmlish = prompt_text.lstrip().lower().startswith(("<!doctype html", "<html", "<head", "<body"))
         prompt_ok = bool(prompt_text.strip()) and not htmlish and "\x00" not in prompt_text and len(prompt_text) <= 2_000_000
-        has_v49 = bool(re.search(r"(?i)\\bv\\s*49\\b|package\\s+v49", prompt_text))
+        has_v49 = ("v49" in prompt_text.lower() or "v 49" in prompt_text.lower() or "package version 49" in prompt_text.lower())
         has_topic = "SARGuardian" in prompt_text and ("review" in prompt_text.lower() or "reviewing" in prompt_text.lower())
         prompt_ok = prompt_ok and has_v49 and has_topic
         (OUT / "01_prompt_decoded.txt").write_text(prompt_text, encoding="utf-8")
