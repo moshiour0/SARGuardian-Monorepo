@@ -92,7 +92,7 @@ class AOIRequest:
             },
             "geometry_policy": {
                 "constant_hae_m": self.geometry_height_m,
-                "source": "explicit_user_constant_hae" if self.geometry_height_m is not None else "product_height_axis_midpoint_approximation",
+                "source": "explicit_user_constant_hae" if self.geometry_height_m is not None else "product_geometry_height_axis_median_approximation_not_DEM",
                 "warning": "A constant height is an approximation, not a DEM-derived per-pixel terrain height.",
             },
             "quality_policy": {

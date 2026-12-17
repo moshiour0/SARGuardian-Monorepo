@@ -679,14 +679,15 @@
       "source_path": "migration/source-snapshots/backend-main/tools/aoi_wide_displacement_screen.py",
       "destination_path": "engines/find-displacements/tools/aoi_wide_displacement_screen.py",
       "source_blob_sha": "cea9a8bd7f95a3107f3aec0bbc66f9bdce253141",
-      "destination_blob_sha": "dcc88225734c6ee635e6d960637946275b5a43a6",
+      "destination_blob_sha": "852d696b45759d84b60d0816567764a41af6bc79",
       "mode": "100644",
       "object_type": "blob",
-      "reason": "P1 flagging policy v1.0: thresholds are now sourced from a frozen FLAGGING_POLICY dict (version 1.0, status UNCALIBRATED_EXPLORATORY) and the screen summary records the policy version and status. No threshold value changed. Policy v2.0 (2026-12-03, owner decision): minimum_component_pixels 10 -> 12; the screen records policy version 2.0. v1.0 stays frozen. Later merged work changed the file without re-pinning the snapshot: round-27 observability (2026-12-08). PR #43 did not touch this file.",
+      "reason": "P1 flagging policy v1.0: thresholds are now sourced from a frozen FLAGGING_POLICY dict (version 1.0, status UNCALIBRATED_EXPLORATORY) and the screen summary records the policy version and status. No threshold value changed. Policy v2.0 (2026-12-03, owner decision): minimum_component_pixels 10 -> 12; the screen records policy version 2.0. v1.0 stays frozen. Later merged work changed the file without re-pinning the snapshot: round-27 observability (2026-12-08). PR #43 did not touch this file. PR #52 (2026-12-16) changed only the policy comment above FLAGGING_POLICY: it dates the 2026-12-03 freeze and records the FD-20 to FD-22 controls and the 2026-12-10 formal recomputation, verdict still NOT_CALIBRATED. No threshold value or code changed. Destination blob re-pinned to that comment-only revision.",
       "implementation_commits": [
         "c6add322614b81fcd607111378de0434ddd2da88",
         "1eff9e109f344d0191c579fd4039d487f95a565f",
-        "5261000903a3eb7f496d1a13236934b743f990b0"
+        "5261000903a3eb7f496d1a13236934b743f990b0",
+        "ae77ebcfc7bb09488a080bb3a6a345f638194493"
       ],
       "verification_paths": [
         "engines/find-displacements/tools/tests/test_aoi_wide_displacement_screen.py"

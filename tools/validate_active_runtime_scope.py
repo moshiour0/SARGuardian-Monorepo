@@ -66,8 +66,11 @@ def validate_known_place_active_pin() -> None:
         if not target.is_file():
             fail(f"active Known Place overlay file is missing: {destination}")
         actual = git_blob_sha(target.read_bytes())
-        if actual != source_sha:
-            fail(f"active Known Place source blob mismatch: {destination}; expected={source_sha}; actual={actual}")
+        expected_actual = row.get("destination_blob_sha", source_sha)
+        if actual != expected_actual:
+            fail(f"active Known Place source blob mismatch: {destination}; expected={expected_actual}; actual={actual}")
+        if expected_actual != source_sha and not row.get("divergence_reason"):
+            fail(f"active Known Place divergence lacks a reason: {destination}")
     expected = {
         "engines/known-place/tools/know_place/aoi_request.py": "8fcfdf635994ceb6093160931f21ae6cf0f986de",
         "engines/known-place/tools/know_place/aoi_runner.py": "9364b94d6629c67e44f007a0e2634824aa7e1f9f",

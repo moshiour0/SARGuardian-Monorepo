@@ -450,6 +450,9 @@ def main() -> int:
                 "tools/tests/test_know_place_series.py",
                 "tools/tests/test_know_place_upload_bundle.py",
                 "app/storage/drive_client.py",
+                # Monorepo-only serialization test for the corrected
+                # geometry height source label in aoi_request.py.
+                "tools/tests/test_know_place_aoi_request.py",
             ),
         ),
         (
