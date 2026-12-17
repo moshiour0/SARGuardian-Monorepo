@@ -28,7 +28,10 @@
       "source_path": "tools/know_place/aoi_request.py",
       "destination_path": "engines/known-place/tools/know_place/aoi_request.py",
       "source_blob_sha": "8fcfdf635994ceb6093160931f21ae6cf0f986de",
-      "source_bytes": 20321
+      "source_bytes": 20321,
+      "destination_blob_sha": "8caa684a96b5e941628a84a6da41a4ac5c9b15b9",
+      "destination_bytes": 20336,
+      "divergence_reason": "Monorepo-only provenance label correction: request serialization now records product_geometry_height_axis_median_approximation_not_DEM, matching the executed runner label. No measurement change."
     },
     {
       "source_path": "tools/know_place/aoi_runner.py",
