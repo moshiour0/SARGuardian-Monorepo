@@ -150,6 +150,14 @@ def test_allowed_maturity_and_geometry_policy_are_preserved_in_request_provenanc
     assert serialized["geometry_policy"]["constant_hae_m"] == pytest.approx(5151.0)
     assert "A constant height is an approximation" in serialized["geometry_policy"]["warning"]
 
+def test_default_geometry_height_source_matches_runner_median_label():
+    serialized = validate_aoi_request(request()).to_dict()
+
+    assert serialized["geometry_policy"]["constant_hae_m"] is None
+    assert serialized["geometry_policy"]["source"] == (
+        "product_geometry_height_axis_median_approximation_not_DEM"
+    )
+
 
 def test_operational_monitoring_fails_closed_until_dem_backed_geometry_is_available():
     payload = request()
